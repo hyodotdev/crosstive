@@ -60,17 +60,17 @@ jsi::Value NetworkStateCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
 void CellularNetworkCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
   auto object = crosstive::asObject(rt, value, what);
   crosstive::Opt<CellularGenerationCodec>::write(rt, object.getProperty(rt, "generation"), w, "generation");
-  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "carrier"), w, "carrier");
-  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "country"), w, "country");
-  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "operatorCode"), w, "operatorCode");
+  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "carrierAndroid"), w, "carrierAndroid");
+  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "countryAndroid"), w, "countryAndroid");
+  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "operatorCodeAndroid"), w, "operatorCodeAndroid");
 }
 
 jsi::Value CellularNetworkCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   jsi::Object object(rt);
   object.setProperty(rt, "generation", crosstive::Opt<CellularGenerationCodec>::read(rt, r));
-  object.setProperty(rt, "carrier", crosstive::Opt<crosstive::Str>::read(rt, r));
-  object.setProperty(rt, "country", crosstive::Opt<crosstive::Str>::read(rt, r));
-  object.setProperty(rt, "operatorCode", crosstive::Opt<crosstive::Str>::read(rt, r));
+  object.setProperty(rt, "carrierAndroid", crosstive::Opt<crosstive::Str>::read(rt, r));
+  object.setProperty(rt, "countryAndroid", crosstive::Opt<crosstive::Str>::read(rt, r));
+  object.setProperty(rt, "operatorCodeAndroid", crosstive::Opt<crosstive::Str>::read(rt, r));
   return object;
 }
 
@@ -104,15 +104,15 @@ jsi::Value ipAddress_(jsi::Runtime &rt, react::TurboModule &turboModule, const j
 #endif
 }
 
-jsi::Value airplaneModeAndroid_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+jsi::Value isAirplaneModeAndroid_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_ANDROID
-  crosstive::requireArgs(rt, count, 0, "Network.airplaneModeAndroid");
+  crosstive::requireArgs(rt, count, 0, "Network.isAirplaneModeAndroid");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_network_airplane_mode_android(context, &crosstive::complete<Abi, crosstive::Bool, crosstive::NoError>);
+    cts_network_is_airplane_mode_android(context, &crosstive::complete<Abi, crosstive::Bool, crosstive::NoError>);
   });
 #else
-  return crosstive::rejectUnavailable(rt, Abi::name, "airplaneModeAndroid");
+  return crosstive::rejectUnavailable(rt, Abi::name, "isAirplaneModeAndroid");
 #endif
 }
 
@@ -141,7 +141,7 @@ CrosstiveNetwork::CrosstiveNetwork(std::shared_ptr<facebook::react::CallInvoker>
   session = std::make_shared<crosstive::Session<&cts_network_javascript_stopped>>();
   methodMap_["state"] = MethodMetadata{0, crosstive::generated::network::state_};
   methodMap_["ipAddress"] = MethodMetadata{0, crosstive::generated::network::ipAddress_};
-  methodMap_["airplaneModeAndroid"] = MethodMetadata{0, crosstive::generated::network::airplaneModeAndroid_};
+  methodMap_["isAirplaneModeAndroid"] = MethodMetadata{0, crosstive::generated::network::isAirplaneModeAndroid_};
   methodMap_["cellular"] = MethodMetadata{0, crosstive::generated::network::cellular_};
   methodMap_["onChanged"] = MethodMetadata{1, crosstive::generated::network::onChanged_};
 }

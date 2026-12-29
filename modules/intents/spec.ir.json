@@ -97,7 +97,7 @@
               "kind": "string"
             }
           },
-          "docs": "The full name of the screen's class in that app. Without\n`package_name` the call fails with the code `internal`."
+          "docs": "The full name of the screen's class in that app. Without\n`package_name` the call fails with `InvalidInput`."
         },
         {
           "name": "categories",
@@ -123,7 +123,7 @@
               }
             }
           },
-          "docs": "More values, by their full names. A whole number goes as an `int`, or\nas a `long` when it is too large for one, and a list of texts as a\n`String[]`. A list of numbers goes as an `ArrayList<Integer>`, a `long[]`,\nor a `double[]`. Any other list fails with the code `internal`."
+          "docs": "More values, by their full names. A whole number goes as an `int`, or\nas a `long` when it is too large for one, and a list of texts as a\n`String[]`. A list of numbers goes as an `ArrayList<Integer>`, a `long[]`,\nor a `double[]`. Any other list fails with `InvalidInput`."
         },
         {
           "name": "flags",
@@ -185,11 +185,11 @@
       "docs": "Why an Intents operation failed.",
       "variants": [
         {
-          "name": "NoApp",
+          "name": "Unavailable",
           "docs": "No app opens this."
         },
         {
-          "name": "NotAllowed",
+          "name": "PermissionDenied",
           "docs": "The screen is not open to other apps, or needs a permission this app\ndoes not have.",
           "fields": [
             {
@@ -206,7 +206,20 @@
           "docs": "The app is not on screen, or a screen that `start` opened still is."
         },
         {
-          "name": "FileUnreadable",
+          "name": "InvalidInput",
+          "docs": "A value of the intent is wrong.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "Which one, and why."
+            }
+          ]
+        },
+        {
+          "name": "Unreadable",
           "docs": "`data` names a file that is not there or cannot be read."
         }
       ]

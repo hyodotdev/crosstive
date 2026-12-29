@@ -21,7 +21,7 @@ pub enum AppIconError {
     /// The app came with no icon of this name.
     NotFound,
     /// The app is not on screen.
-    NotVisible,
+    Busy,
     /// The system reported a failure.
     Failed {
         /// What the system reported.

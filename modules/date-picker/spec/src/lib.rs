@@ -16,7 +16,7 @@ pub trait DatePicker {
 }
 
 /// A picker that sits in the screen. Android shows the calendar or the
-/// clock, and iOS the style `display` names.
+/// clock, and iOS the style `display_ios` names.
 #[crosstive::view(name = "DatePickerView", props = DatePickerViewProps)]
 pub trait DatePickerView {
     /// The user chose another value.
@@ -45,8 +45,8 @@ pub struct PickOptions {
     pub hour24: Option<bool>,
     /// Steps between minutes the user can choose: a divisor of 60 up to
     /// `30`, such as `5` or `15`. `1` unless set. Only iOS applies it;
-    /// every platform rejects another value with `InvalidValue`.
-    pub minute_interval: Option<u32>,
+    /// every platform rejects another value with `InvalidInput`.
+    pub minute_interval_ios: Option<u32>,
     /// Text above the picker. A browser shows none.
     pub title: Option<String>,
     /// Text of the button that confirms. The system's unless set, and always
@@ -55,8 +55,8 @@ pub struct PickOptions {
     /// Text of the button that cancels. The system's unless set, and always
     /// in a browser.
     pub cancel_text: Option<String>,
-    /// Light or dark. The app's appearance unless set.
-    pub appearance: Option<PickerAppearance>,
+    /// Whether it is dark, light with `false`. The app's appearance unless set.
+    pub dark: Option<bool>,
 }
 
 /// What a `DatePickerView` shows.
@@ -69,7 +69,7 @@ pub struct DatePickerViewProps {
     /// `DateTime` and shows the date.
     pub mode: Option<DateMode>,
     /// How iOS draws the picker. `Wheels` unless set.
-    pub display: Option<PickerDisplay>,
+    pub display_ios: Option<PickerDisplay>,
     /// The earliest value the user can choose.
     pub minimum: Option<String>,
     /// The latest value the user can choose.
@@ -82,12 +82,12 @@ pub struct DatePickerViewProps {
     pub hour24: Option<bool>,
     /// Steps between minutes, a divisor of 60 up to `30`. `1` unless set.
     /// Only iOS applies it.
-    pub minute_interval: Option<u32>,
+    pub minute_interval_ios: Option<u32>,
     /// Color of the chosen day and the controls, as `#RRGGBB`. iOS and the
     /// web.
     pub accent_color: Option<String>,
-    /// Light or dark. The app's appearance unless set.
-    pub appearance: Option<PickerAppearance>,
+    /// Whether it is dark, light with `false`. The app's appearance unless set.
+    pub dark: Option<bool>,
     /// Whether the user can change the value. `true` unless set.
     pub enabled: Option<bool>,
 }
@@ -114,15 +114,6 @@ pub enum PickerDisplay {
     Compact,
 }
 
-/// Light or dark.
-#[crosstive::enumeration]
-pub enum PickerAppearance {
-    /// Dark text on a light background.
-    Light,
-    /// Light text on a dark background.
-    Dark,
-}
-
 /// A value the user chose.
 #[crosstive::record]
 pub struct DateChange {
@@ -137,10 +128,10 @@ pub enum DatePickerError {
     Busy,
     /// The browser opens a picker only from the user's tap or key press,
     /// and `pick` was called outside one.
-    NotAllowed,
+    Unavailable,
     /// A value is not in the form of its mode, `minimum` is after
-    /// `maximum`, or `minute_interval` is not a divisor of 60 up to `30`.
-    InvalidValue {
+    /// `maximum`, or `minute_interval_ios` is not a divisor of 60 up to `30`.
+    InvalidInput {
         /// Which value, and why.
         message: String,
     },

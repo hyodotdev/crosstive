@@ -13,7 +13,7 @@ const module: PlatformModule = {
     {kind: 'unavailable', name: 'permission', call: 'async'},
     {kind: 'unavailable', name: 'start', call: 'async'},
     {kind: 'unavailable', name: 'stop', call: 'async'},
-    {kind: 'unavailable', name: 'tracking', call: 'async'},
+    {kind: 'unavailable', name: 'isTracking', call: 'async'},
     {kind: 'unavailable', name: 'onMoved', call: 'event'},
     {kind: 'unavailable', name: 'setAreas', call: 'async'},
     {kind: 'unavailable', name: 'areas', call: 'async'},

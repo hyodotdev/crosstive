@@ -13,24 +13,25 @@ pub trait Nfc {
 
     /// Waits for a tag and returns what is on it. iOS shows its own sheet
     /// meanwhile, on the other platforms the app tells the user what to do.
+    /// Returns nothing when the user closed the sheet or `close` ended the wait.
     #[crosstive::requires(ios = "NFCReaderUsageDescription")]
-    async fn read(&self, options: Option<NfcOptions>) -> Result<NfcTag, NfcError>;
+    async fn read(&self, options: Option<NfcOptions>) -> Result<Option<NfcTag>, NfcError>;
 
     /// Waits for a tag and puts these records on it, in place of what was
-    /// there. Returns the tag as it was before; in a browser, without its
-    /// records.
+    /// there. Returns the tag as it was before, in a browser without its
+    /// records, or nothing as `read` does.
     #[crosstive::requires(ios = "NFCReaderUsageDescription")]
     async fn write(
         &self,
         records: Vec<NewRecord>,
         options: Option<WriteOptions>,
-    ) -> Result<NfcTag, NfcError>;
+    ) -> Result<Option<NfcTag>, NfcError>;
 
     /// Waits for a tag and keeps the connection to it, for `send`, until
-    /// `close`.
+    /// `close`. Returns nothing as `read` does.
     #[crosstive::platforms(android, ios)]
     #[crosstive::requires(ios = "NFCReaderUsageDescription")]
-    async fn open(&self, options: Option<NfcOptions>) -> Result<NfcTag, NfcError>;
+    async fn open(&self, options: Option<NfcOptions>) -> Result<Option<NfcTag>, NfcError>;
 
     /// Sends a command to the tag of `open` in the tag's own language, and
     /// returns its answer.
@@ -38,7 +39,7 @@ pub trait Nfc {
     async fn send(&self, command: Vec<u8>) -> Result<Vec<u8>, NfcError>;
 
     /// Ends `open`, and also a `read` or `write` that waits for a tag, which
-    /// then fails with `Cancelled`. Without one, nothing happens.
+    /// then returns nothing. Without one, nothing happens.
     async fn close(&self, options: Option<CloseOptions>) -> Result<(), NfcError>;
 }
 
@@ -57,20 +58,20 @@ pub enum NfcState {
 #[crosstive::record]
 pub struct NfcOptions {
     /// The text in the sheet of iOS. A plain one unless set.
-    pub message: Option<String>,
+    pub message_ios: Option<String>,
     /// The text in the sheet of iOS once the tag was read. The first text
     /// stays unless set.
-    pub done_message: Option<String>,
+    pub done_message_ios: Option<String>,
 }
 
 /// How to write.
 #[crosstive::record]
 pub struct WriteOptions {
     /// The text in the sheet of iOS. A plain one unless set.
-    pub message: Option<String>,
+    pub message_ios: Option<String>,
     /// The text in the sheet of iOS once the tag was written. The first text
     /// stays unless set.
-    pub done_message: Option<String>,
+    pub done_message_ios: Option<String>,
     /// Locks the tag, so nobody can ever write it again. This cannot be undone.
     /// `false` unless set.
     pub locks: Option<bool>,
@@ -80,7 +81,7 @@ pub struct WriteOptions {
 #[crosstive::record]
 pub struct CloseOptions {
     /// The text in the sheet of iOS as it closes.
-    pub message: Option<String>,
+    pub message_ios: Option<String>,
     /// Shows the text as a failure. `false` unless set.
     pub failed: Option<bool>,
 }
@@ -97,8 +98,8 @@ pub struct NfcTag {
     pub records: Vec<NfcRecord>,
     /// Whether records can be put on it.
     pub writable: bool,
-    /// How many bytes of records it holds. `0` when the tag does not tell.
-    pub capacity: u32,
+    /// How many bytes of records it holds. `None` when the tag does not tell.
+    pub capacity: Option<u32>,
 }
 
 /// A language that a tag speaks.
@@ -154,12 +155,10 @@ pub enum NfcError {
     /// NFC is off.
     Off,
     /// The device or browser cannot read tags.
-    Unsupported,
+    Unavailable,
     /// The user did not allow it to the page.
     PermissionDenied,
-    /// The user closed the sheet, or `close` ended the wait.
-    Cancelled,
-    /// Another call waits for a tag, or holds one.
+    /// Another call waits for a tag or holds one, or the app is not on screen.
     Busy,
     /// No tag is open.
     NotOpen,
@@ -168,9 +167,14 @@ pub enum NfcError {
     /// The tag cannot be written.
     ReadOnly,
     /// The records do not fit on the tag.
-    TooLong,
+    TooLarge,
     /// The user held no tag to the phone in the time that iOS gives.
     TimedOut,
+    /// There is no record to write, or one lacks a text, a url, and a kind.
+    InvalidInput {
+        /// Which one, and why.
+        message: String,
+    },
     /// The system reported a failure.
     Failed {
         /// What it reported.

@@ -23,7 +23,7 @@ struct AppIconErrorCodec {
       case 0:
         crosstive::throwError(rt, module, "AppIconError", "not-found", std::move(fields));
       case 1:
-        crosstive::throwError(rt, module, "AppIconError", "not-visible", std::move(fields));
+        crosstive::throwError(rt, module, "AppIconError", "busy", std::move(fields));
       case 2:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "AppIconError", "failed", std::move(fields));

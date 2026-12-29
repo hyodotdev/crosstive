@@ -47,9 +47,9 @@
       "error": "GoogleSignInError"
     },
     {
-      "name": "revoke",
+      "name": "unlink",
       "kind": "async",
-      "docs": "Takes back what the user allowed the app, and signs out. Google asks\nagain at the next sign-in. Call it when the user deletes their account.\nIt is about the account that signed in last on this device, and fails\nwith `SignedOut` when there is none.",
+      "docs": "Takes back what the user allowed the app, and signs out. Google asks\nagain at the next sign-in. Call it when the user deletes their account.\nIt is about the account that signed in last on this device, and fails\nwith `NotSignedIn` when there is none.",
       "params": [],
       "returns": {
         "kind": "unit"
@@ -133,7 +133,7 @@
           "docs": "Family name."
         },
         {
-          "name": "photo_url",
+          "name": "profile_image_url",
           "type": {
             "kind": "option",
             "of": {
@@ -164,7 +164,7 @@
           "docs": "The device cannot sign in: it has no Google Play services, or no\nGoogle account can be added."
         },
         {
-          "name": "SignedOut",
+          "name": "NotSignedIn",
           "docs": "No account is signed in on this device. Sign in first."
         },
         {

@@ -68,9 +68,13 @@ struct QuickActionsErrorCodec {
         fields.setProperty(rt, "limit", crosstive::U32::read(rt, r));
         crosstive::throwError(rt, module, "QuickActionsError", "too-many", std::move(fields));
       case 1:
-        crosstive::throwError(rt, module, "QuickActionsError", "icon-unreadable", std::move(fields));
+        crosstive::throwError(rt, module, "QuickActionsError", "unreadable", std::move(fields));
       case 2:
-        crosstive::throwError(rt, module, "QuickActionsError", "refused", std::move(fields));
+        fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
+        crosstive::throwError(rt, module, "QuickActionsError", "invalid-input", std::move(fields));
+      case 3:
+        fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
+        crosstive::throwError(rt, module, "QuickActionsError", "failed", std::move(fields));
       default:
         crosstive::malformed();
     }

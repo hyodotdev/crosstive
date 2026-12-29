@@ -35,21 +35,21 @@ struct AuthOptionsCodec {
 void BrowserOptionsCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
   auto object = crosstive::asObject(rt, value, what);
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "toolbarColor"), w, "toolbarColor");
-  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "controlsColor"), w, "controlsColor");
-  crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "readerMode"), w, "readerMode");
+  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "controlsColorIOS"), w, "controlsColorIOS");
+  crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "readerModeIOS"), w, "readerModeIOS");
   crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "barCollapsing"), w, "barCollapsing");
-  crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "showTitle"), w, "showTitle");
-  crosstive::Opt<BrowserPresentationCodec>::write(rt, object.getProperty(rt, "presentation"), w, "presentation");
+  crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "showTitleAndroid"), w, "showTitleAndroid");
+  crosstive::Opt<BrowserPresentationCodec>::write(rt, object.getProperty(rt, "presentationIOS"), w, "presentationIOS");
 }
 
 jsi::Value BrowserOptionsCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   jsi::Object object(rt);
   object.setProperty(rt, "toolbarColor", crosstive::Opt<crosstive::Str>::read(rt, r));
-  object.setProperty(rt, "controlsColor", crosstive::Opt<crosstive::Str>::read(rt, r));
-  object.setProperty(rt, "readerMode", crosstive::Opt<crosstive::Bool>::read(rt, r));
+  object.setProperty(rt, "controlsColorIOS", crosstive::Opt<crosstive::Str>::read(rt, r));
+  object.setProperty(rt, "readerModeIOS", crosstive::Opt<crosstive::Bool>::read(rt, r));
   object.setProperty(rt, "barCollapsing", crosstive::Opt<crosstive::Bool>::read(rt, r));
-  object.setProperty(rt, "showTitle", crosstive::Opt<crosstive::Bool>::read(rt, r));
-  object.setProperty(rt, "presentation", crosstive::Opt<BrowserPresentationCodec>::read(rt, r));
+  object.setProperty(rt, "showTitleAndroid", crosstive::Opt<crosstive::Bool>::read(rt, r));
+  object.setProperty(rt, "presentationIOS", crosstive::Opt<BrowserPresentationCodec>::read(rt, r));
   return object;
 }
 
@@ -71,13 +71,11 @@ struct WebBrowserErrorCodec {
       case 0:
         crosstive::throwError(rt, module, "WebBrowserError", "busy", std::move(fields));
       case 1:
-        crosstive::throwError(rt, module, "WebBrowserError", "invalid-url", std::move(fields));
-      case 2:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
-        crosstive::throwError(rt, module, "WebBrowserError", "invalid-option", std::move(fields));
-      case 3:
+        crosstive::throwError(rt, module, "WebBrowserError", "invalid-input", std::move(fields));
+      case 2:
         crosstive::throwError(rt, module, "WebBrowserError", "unavailable", std::move(fields));
-      case 4:
+      case 3:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "WebBrowserError", "failed", std::move(fields));
       default:

@@ -29,7 +29,7 @@ pub trait Updates {
 
     /// How far a download is, also one that the app started by itself.
     #[crosstive::event]
-    fn progress(&self) -> UpdateProgress;
+    fn progressed(&self) -> UpdateProgress;
 
     /// An update is ready to run, also one that the app got by itself. One
     /// that came before anyone listens is not sent again; `check` has it.
@@ -70,24 +70,24 @@ pub struct Update {
     /// Names it. No other export has the same.
     pub id: String,
     /// When it was made, in milliseconds since 1970.
-    pub created_ms: f64,
+    pub created_at: f64,
     /// The text of `--message`.
     pub message: Option<String>,
     /// The size of all its files, of which the app gets only those it lacks.
-    pub size_bytes: f64,
+    pub size: f64,
     /// It goes back to the JavaScript in the app: `updates export --built-in`.
-    pub is_built_in: bool,
+    pub built_in: bool,
     /// It is on the device: it runs now, or from the next start.
-    pub is_downloaded: bool,
+    pub downloaded: bool,
 }
 
 /// How far a download is.
 #[crosstive::record]
 pub struct UpdateProgress {
     /// What came so far.
-    pub received_bytes: f64,
+    pub bytes: f64,
     /// What has to be downloaded, without the files the app already has.
-    pub total_bytes: f64,
+    pub total: f64,
 }
 
 /// Errors of the Updates module.

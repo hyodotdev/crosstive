@@ -11,7 +11,7 @@ const heard = SpeechRecognition.onHeard((text) => console.log(text));
 
 if ((await SpeechRecognition.requestPermission()) === "granted") {
   // Returns when the user stops speaking.
-  const text = await SpeechRecognition.listen({ locale: "en-US" });
+  const text = await SpeechRecognition.listen({ language: "en-US" });
 }
 heard.remove();
 ```

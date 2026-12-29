@@ -68,11 +68,16 @@ pub struct BatteryState {
 #[crosstive::error]
 pub enum DeviceError {
     /// The device has no biometric hardware, or it is disabled.
-    BiometricsUnavailable,
+    Unavailable,
     /// No fingerprint or face is enrolled.
-    BiometricsNotEnrolled,
+    NotEnrolled,
+    /// `reason` is empty.
+    InvalidInput {
+        /// Which one, and why.
+        message: String,
+    },
     /// The system prompt could not be shown or failed.
-    AuthenticationFailed {
+    Failed {
         /// What the operating system reported.
         message: String,
     },

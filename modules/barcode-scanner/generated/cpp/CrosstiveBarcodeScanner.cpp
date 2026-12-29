@@ -16,11 +16,11 @@ struct Abi {
   static constexpr crosstive::FreeFn free = &cts_barcode_scanner_free;
 };
 
-struct CameraAccessNames {
+struct CameraPermissionNames {
   static constexpr const char *names[] = {"granted", "denied", "not-asked"};
   static constexpr const char *expected = "'granted', 'denied', or 'not-asked'";
 };
-using CameraAccessCodec = crosstive::PlainEnum<CameraAccessNames>;
+using CameraPermissionCodec = crosstive::PlainEnum<CameraPermissionNames>;
 
 struct CameraSideNames {
   static constexpr const char *names[] = {"back", "front"};
@@ -35,8 +35,8 @@ struct BarcodeFormatNames {
 using BarcodeFormatCodec = crosstive::PlainEnum<BarcodeFormatNames>;
 
 struct CameraFailureReasonNames {
-  static constexpr const char *names[] = {"permission-denied", "unavailable", "in-use", "other"};
-  static constexpr const char *expected = "'permission-denied', 'unavailable', 'in-use', or 'other'";
+  static constexpr const char *names[] = {"permission-denied", "unavailable", "busy", "failed"};
+  static constexpr const char *expected = "'permission-denied', 'unavailable', 'busy', or 'failed'";
 };
 using CameraFailureReasonCodec = crosstive::PlainEnum<CameraFailureReasonNames>;
 
@@ -83,7 +83,7 @@ struct BarcodeScannerViewFailedEventCodec {
 void BarcodeScannerViewPropsCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
   auto object = crosstive::asObject(rt, value, what);
   crosstive::Opt<crosstive::List<BarcodeFormatCodec>>::write(rt, object.getProperty(rt, "formats"), w, "formats");
-  crosstive::Opt<CameraSideCodec>::write(rt, object.getProperty(rt, "camera"), w, "camera");
+  crosstive::Opt<CameraSideCodec>::write(rt, object.getProperty(rt, "side"), w, "side");
   crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "torch"), w, "torch");
   crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "zoom"), w, "zoom");
   crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "paused"), w, "paused");
@@ -92,7 +92,7 @@ void BarcodeScannerViewPropsCodec::write(jsi::Runtime &rt, const jsi::Value &val
 jsi::Value BarcodeScannerViewPropsCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   jsi::Object object(rt);
   object.setProperty(rt, "formats", crosstive::Opt<crosstive::List<BarcodeFormatCodec>>::read(rt, r));
-  object.setProperty(rt, "camera", crosstive::Opt<CameraSideCodec>::read(rt, r));
+  object.setProperty(rt, "side", crosstive::Opt<CameraSideCodec>::read(rt, r));
   object.setProperty(rt, "torch", crosstive::Opt<crosstive::Bool>::read(rt, r));
   object.setProperty(rt, "zoom", crosstive::Opt<crosstive::F64>::read(rt, r));
   object.setProperty(rt, "paused", crosstive::Opt<crosstive::Bool>::read(rt, r));
@@ -201,7 +201,7 @@ struct BarcodeScannerErrorCodec {
     jsi::Object fields(rt);
     switch (r.take<uint32_t>()) {
       case 0:
-        crosstive::throwError(rt, module, "BarcodeScannerError", "image-unreadable", std::move(fields));
+        crosstive::throwError(rt, module, "BarcodeScannerError", "unreadable", std::move(fields));
       case 1:
         crosstive::throwError(rt, module, "BarcodeScannerError", "unavailable", std::move(fields));
       case 2:
@@ -235,15 +235,15 @@ struct CrosstiveBarcodeScanner::Events {
 
 namespace crosstive::generated::barcode_scanner {
 
-jsi::Value available_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+jsi::Value isAvailable_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_WEB
-  crosstive::requireArgs(rt, count, 0, "BarcodeScanner.available");
+  crosstive::requireArgs(rt, count, 0, "BarcodeScanner.isAvailable");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_barcode_scanner_available(context, &crosstive::complete<Abi, crosstive::Bool, crosstive::NoError>);
+    cts_barcode_scanner_is_available(context, &crosstive::complete<Abi, crosstive::Bool, crosstive::NoError>);
   });
 #else
-  return crosstive::rejectUnavailable(rt, Abi::name, "available");
+  return crosstive::rejectUnavailable(rt, Abi::name, "isAvailable");
 #endif
 }
 
@@ -252,7 +252,7 @@ jsi::Value requestPermission_(jsi::Runtime &rt, react::TurboModule &turboModule,
   crosstive::requireArgs(rt, count, 0, "BarcodeScanner.requestPermission");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_barcode_scanner_request_permission(context, &crosstive::complete<Abi, CameraAccessCodec, BarcodeScannerErrorCodec>);
+    cts_barcode_scanner_request_permission(context, &crosstive::complete<Abi, CameraPermissionCodec, BarcodeScannerErrorCodec>);
   });
 #else
   return crosstive::rejectUnavailable(rt, Abi::name, "requestPermission");
@@ -264,7 +264,7 @@ jsi::Value permission_(jsi::Runtime &rt, react::TurboModule &turboModule, const 
   crosstive::requireArgs(rt, count, 0, "BarcodeScanner.permission");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_barcode_scanner_permission(context, &crosstive::complete<Abi, CameraAccessCodec, crosstive::NoError>);
+    cts_barcode_scanner_permission(context, &crosstive::complete<Abi, CameraPermissionCodec, crosstive::NoError>);
   });
 #else
   return crosstive::rejectUnavailable(rt, Abi::name, "permission");
@@ -355,7 +355,7 @@ CrosstiveBarcodeScanner::CrosstiveBarcodeScanner(std::shared_ptr<facebook::react
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_WEB
   session = std::make_shared<crosstive::Session<&cts_barcode_scanner_javascript_stopped>>();
 #endif
-  methodMap_["available"] = MethodMetadata{0, crosstive::generated::barcode_scanner::available_};
+  methodMap_["isAvailable"] = MethodMetadata{0, crosstive::generated::barcode_scanner::isAvailable_};
   methodMap_["requestPermission"] = MethodMetadata{0, crosstive::generated::barcode_scanner::requestPermission_};
   methodMap_["permission"] = MethodMetadata{0, crosstive::generated::barcode_scanner::permission_};
   methodMap_["read"] = MethodMetadata{2, crosstive::generated::barcode_scanner::read_};

@@ -66,7 +66,10 @@ pub enum FileSystemError {
     /// The app may not read or write there.
     PermissionDenied,
     /// The location is not a `file://` URI or a path.
-    InvalidUri,
+    InvalidInput {
+        /// Which value, and why.
+        message: String,
+    },
     /// The file is not UTF-8 text.
     NotText,
     /// The operating system reported another failure, such as for a location

@@ -176,7 +176,7 @@
           "docs": "The app is not on screen."
         },
         {
-          "name": "Unsupported",
+          "name": "Unavailable",
           "docs": "The device or the app's configuration does not allow this lock, as\non an iPad that shows apps side by side, or the browser has no\nlock."
         },
         {

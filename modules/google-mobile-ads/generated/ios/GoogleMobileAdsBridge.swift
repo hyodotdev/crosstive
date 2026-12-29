@@ -33,7 +33,7 @@ public func cts_google_mobile_ads_start(_ context: UnsafeMutableRawPointer?, _ d
     let completion = Completion(context, done)
     calls.start {
         guard let module = completion.module(instance) else { return }
-        do throws(AdsError) {
+        do throws(GoogleMobileAdsError) {
             try await module.start()
             completion.resolve()
         } catch {
@@ -48,7 +48,7 @@ public func cts_google_mobile_ads_configure(_ a0: UnsafePointer<UInt8>?, _ a0Len
     guard let v0: AdSettings = completion.decode(a0, a0Len) else { return }
     calls.start {
         guard let module = completion.module(instance) else { return }
-        do throws(AdsError) {
+        do throws(GoogleMobileAdsError) {
             try await module.configure(settings: v0)
             completion.resolve()
         } catch {
@@ -63,7 +63,7 @@ public func cts_google_mobile_ads_update_consent(_ a0: UnsafePointer<UInt8>?, _ 
     guard let v0: ConsentOptions = completion.decode(a0, a0Len) else { return }
     calls.start {
         guard let module = completion.module(instance) else { return }
-        do throws(AdsError) {
+        do throws(GoogleMobileAdsError) {
             completion.resolve(try await module.updateConsent(options: v0))
         } catch {
             completion.reject(error)
@@ -76,7 +76,7 @@ public func cts_google_mobile_ads_show_consent_form(_ context: UnsafeMutableRawP
     let completion = Completion(context, done)
     calls.start {
         guard let module = completion.module(instance) else { return }
-        do throws(AdsError) {
+        do throws(GoogleMobileAdsError) {
             completion.resolve(try await module.showConsentForm())
         } catch {
             completion.reject(error)
@@ -89,7 +89,7 @@ public func cts_google_mobile_ads_show_privacy_options(_ context: UnsafeMutableR
     let completion = Completion(context, done)
     calls.start {
         guard let module = completion.module(instance) else { return }
-        do throws(AdsError) {
+        do throws(GoogleMobileAdsError) {
             completion.resolve(try await module.showPrivacyOptions())
         } catch {
             completion.reject(error)
@@ -124,7 +124,7 @@ public func cts_google_mobile_ads_load(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int
     guard let v2: AdRequest = completion.decode(a2, a2Len) else { return }
     calls.start {
         guard let module = completion.module(instance) else { return }
-        do throws(AdsError) {
+        do throws(GoogleMobileAdsError) {
             try await module.load(format: v0, unitId: v1, options: v2)
             completion.resolve()
         } catch {
@@ -133,13 +133,13 @@ public func cts_google_mobile_ads_load(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int
     }
 }
 
-@_cdecl("cts_google_mobile_ads_loaded")
-public func cts_google_mobile_ads_loaded(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
+@_cdecl("cts_google_mobile_ads_is_loaded")
+public func cts_google_mobile_ads_is_loaded(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
     let v0 = Abi.string(a0, a0Len)
     calls.start {
         guard let module = completion.module(instance) else { return }
-        completion.resolve(await module.loaded(unitId: v0))
+        completion.resolve(await module.isLoaded(unitId: v0))
     }
 }
 
@@ -149,7 +149,7 @@ public func cts_google_mobile_ads_show(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int
     let v0 = Abi.string(a0, a0Len)
     calls.start {
         guard let module = completion.module(instance) else { return }
-        do throws(AdsError) {
+        do throws(GoogleMobileAdsError) {
             completion.resolve(try await module.show(unitId: v0))
         } catch {
             completion.reject(error)
@@ -162,7 +162,7 @@ public func cts_google_mobile_ads_open_ad_inspector(_ context: UnsafeMutableRawP
     let completion = Completion(context, done)
     calls.start {
         guard let module = completion.module(instance) else { return }
-        do throws(AdsError) {
+        do throws(GoogleMobileAdsError) {
             try await module.openAdInspector()
             completion.resolve()
         } catch {
@@ -255,17 +255,17 @@ public func cts_google_mobile_ads_banner_ad_view_event_failed_unsubscribe(_ cont
     bannerAdViewEventFailedSources.unsubscribe(context)
 }
 
-private let bannerAdViewEventImpressionSources = EventSources()
+private let bannerAdViewEventImpressionRecordedSources = EventSources()
 
-@_cdecl("cts_google_mobile_ads_banner_ad_view_event_impression_subscribe")
-public func cts_google_mobile_ads_banner_ad_view_event_impression_subscribe(_ context: UnsafeMutableRawPointer?, _ emit: Abi.Emit, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
-    bannerAdViewEventImpressionSources.subscribe(context, emit, BannerAdChannels.impression.stream())
+@_cdecl("cts_google_mobile_ads_banner_ad_view_event_impression_recorded_subscribe")
+public func cts_google_mobile_ads_banner_ad_view_event_impression_recorded_subscribe(_ context: UnsafeMutableRawPointer?, _ emit: Abi.Emit, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
+    bannerAdViewEventImpressionRecordedSources.subscribe(context, emit, BannerAdChannels.impressionRecorded.stream())
     return Abi.ok
 }
 
-@_cdecl("cts_google_mobile_ads_banner_ad_view_event_impression_unsubscribe")
-public func cts_google_mobile_ads_banner_ad_view_event_impression_unsubscribe(_ context: UnsafeMutableRawPointer?) {
-    bannerAdViewEventImpressionSources.unsubscribe(context)
+@_cdecl("cts_google_mobile_ads_banner_ad_view_event_impression_recorded_unsubscribe")
+public func cts_google_mobile_ads_banner_ad_view_event_impression_recorded_unsubscribe(_ context: UnsafeMutableRawPointer?) {
+    bannerAdViewEventImpressionRecordedSources.unsubscribe(context)
 }
 
 private let bannerAdViewEventClickedSources = EventSources()
@@ -348,17 +348,17 @@ public func cts_google_mobile_ads_native_ad_view_event_failed_unsubscribe(_ cont
     nativeAdViewEventFailedSources.unsubscribe(context)
 }
 
-private let nativeAdViewEventImpressionSources = EventSources()
+private let nativeAdViewEventImpressionRecordedSources = EventSources()
 
-@_cdecl("cts_google_mobile_ads_native_ad_view_event_impression_subscribe")
-public func cts_google_mobile_ads_native_ad_view_event_impression_subscribe(_ context: UnsafeMutableRawPointer?, _ emit: Abi.Emit, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
-    nativeAdViewEventImpressionSources.subscribe(context, emit, NativeAdChannels.impression.stream())
+@_cdecl("cts_google_mobile_ads_native_ad_view_event_impression_recorded_subscribe")
+public func cts_google_mobile_ads_native_ad_view_event_impression_recorded_subscribe(_ context: UnsafeMutableRawPointer?, _ emit: Abi.Emit, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
+    nativeAdViewEventImpressionRecordedSources.subscribe(context, emit, NativeAdChannels.impressionRecorded.stream())
     return Abi.ok
 }
 
-@_cdecl("cts_google_mobile_ads_native_ad_view_event_impression_unsubscribe")
-public func cts_google_mobile_ads_native_ad_view_event_impression_unsubscribe(_ context: UnsafeMutableRawPointer?) {
-    nativeAdViewEventImpressionSources.unsubscribe(context)
+@_cdecl("cts_google_mobile_ads_native_ad_view_event_impression_recorded_unsubscribe")
+public func cts_google_mobile_ads_native_ad_view_event_impression_recorded_unsubscribe(_ context: UnsafeMutableRawPointer?) {
+    nativeAdViewEventImpressionRecordedSources.unsubscribe(context)
 }
 
 private let nativeAdViewEventClickedSources = EventSources()

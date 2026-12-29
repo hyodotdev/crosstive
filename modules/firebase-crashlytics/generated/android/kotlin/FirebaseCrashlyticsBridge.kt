@@ -47,7 +47,7 @@ internal object FirebaseCrashlyticsBridge {
 
     @JvmStatic
     fun setUserId(a0: ByteArray, context: Long, done: Long) = calls.launch(context, done) {
-        firebaseCrashlyticsErrorOr { module.setUserId(a0.decodeToString()); ByteArray(0) }
+        firebaseCrashlyticsErrorOr { module.setUserId(decode(a0) { option { string() } }); ByteArray(0) }
     }
 
     @JvmStatic
@@ -61,13 +61,13 @@ internal object FirebaseCrashlyticsBridge {
     }
 
     @JvmStatic
-    fun collectionEnabled(context: Long, done: Long) = calls.launch(context, done) {
-        firebaseCrashlyticsErrorOr { val value = module.collectionEnabled(); encode { bool(value) } }
+    fun isCollectionEnabled(context: Long, done: Long) = calls.launch(context, done) {
+        firebaseCrashlyticsErrorOr { val value = module.isCollectionEnabled(); encode { bool(value) } }
     }
 
     @JvmStatic
-    fun crashedLastRun(context: Long, done: Long) = calls.launch(context, done) {
-        firebaseCrashlyticsErrorOr { val value = module.crashedLastRun(); encode { bool(value) } }
+    fun didCrashLastRun(context: Long, done: Long) = calls.launch(context, done) {
+        firebaseCrashlyticsErrorOr { val value = module.didCrashLastRun(); encode { bool(value) } }
     }
 
     @JvmStatic
@@ -81,8 +81,8 @@ internal object FirebaseCrashlyticsBridge {
     }
 
     @JvmStatic
-    fun deleteUnsentReports(context: Long, done: Long) = calls.launch(context, done) {
-        firebaseCrashlyticsErrorOr { module.deleteUnsentReports(); ByteArray(0) }
+    fun removeUnsentReports(context: Long, done: Long) = calls.launch(context, done) {
+        firebaseCrashlyticsErrorOr { module.removeUnsentReports(); ByteArray(0) }
     }
 
     @JvmStatic

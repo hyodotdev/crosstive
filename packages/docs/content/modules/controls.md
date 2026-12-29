@@ -164,7 +164,7 @@ export function MessageRow({
             id: "delete",
             title: "Delete",
             iconIOS: "trash",
-            destructive: true,
+            destructiveIOS: true,
           },
         ]}
         onChosen={({ id }) => (id === "copy" ? copy() : remove())}
@@ -179,7 +179,7 @@ export function MessageRow({
 - `checked` puts a check mark on an item, for a setting inside the menu.
 - `iconIOS` is the name of an
   [SF Symbol](https://developer.apple.com/sf-symbols/). Android's menus have no
-  icons, and Android shows a `destructive` item as the others.
+  icons, and Android shows a `destructiveIOS` item as the others.
 - The area takes the touches of what lies under it. A row that also opens on a tap
   keeps its `onPress` when the area covers only its menu button.
 

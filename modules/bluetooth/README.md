@@ -12,8 +12,8 @@ import { Bluetooth } from "@crosstive/bluetooth";
 // A heart rate sensor, with the short UUIDs of the Bluetooth standard
 export async function followHeartRate(device: string) {
   await Bluetooth.connect(device);
-  Bluetooth.onValueChanged(({ bytes }) => {
-    const view = new DataView(bytes);
+  Bluetooth.onValueChanged(({ data }) => {
+    const view = new DataView(data);
     // The first bit tells whether the number takes one byte or two.
     const isLong = view.getUint8(0) & 1;
     const beats = isLong ? view.getUint16(1, true) : view.getUint8(1);

@@ -4,10 +4,10 @@
 
 ### Methods
 
-#### `available`
+#### `isAvailable`
 
 ```ts
-DocumentScanner.available(): Promise<boolean>
+DocumentScanner.isAvailable(): Promise<boolean>
 ```
 
 Whether this device can scan. `false` on the iOS simulator, and on
@@ -74,5 +74,5 @@ Why a scan failed.
 | --- | --- | --- |
 | `busy` |  | The scanner is already open, or the app is not on screen. |
 | `permission-denied` |  | The user does not allow the app to use the camera. iOS only: on Android the scanner is not part of the app. |
-| `unavailable` |  | This device cannot scan: see `available`. |
+| `unavailable` |  | This device cannot scan: see `isAvailable`. |
 | `failed` | `message: string` | The scanner failed, or a page could not be saved. |

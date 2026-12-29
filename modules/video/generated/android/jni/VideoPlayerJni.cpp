@@ -17,7 +17,7 @@ struct Bridge {
   jmethodID javaScriptStopped;
   jmethodID videoViewProps_;
   jmethodID videoViewDrop_;
-  jmethodID videoViewCallSeek_;
+  jmethodID videoViewCallSeekTo_;
   jmethodID videoViewCallEnterFullscreen_;
   jmethodID videoViewCallExitFullscreen_;
   jmethodID videoViewCallEnterPictureInPicture_;
@@ -50,7 +50,7 @@ const Bridge &bridge(JNIEnv *env) {
         env->GetStaticMethodID(cls, "javaScriptStopped", "()V"),
         env->GetStaticMethodID(cls, "videoViewProps", "(I[B)V"),
         env->GetStaticMethodID(cls, "videoViewDrop", "(I)V"),
-        env->GetStaticMethodID(cls, "videoViewCallSeek", "(ID)V"),
+        env->GetStaticMethodID(cls, "videoViewCallSeekTo", "(ID)V"),
         env->GetStaticMethodID(cls, "videoViewCallEnterFullscreen", "(I)V"),
         env->GetStaticMethodID(cls, "videoViewCallExitFullscreen", "(I)V"),
         env->GetStaticMethodID(cls, "videoViewCallEnterPictureInPicture", "(I)V"),
@@ -114,11 +114,11 @@ int32_t cts_video_player_video_view_drop(int32_t a0, uint8_t **cts_error, size_t
   return 0;
 }
 
-int32_t cts_video_player_video_view_call_seek(int32_t a0, double a1, uint8_t **cts_error, size_t *cts_error_len) {
+int32_t cts_video_player_video_view_call_seek_to(int32_t a0, double a1, uint8_t **cts_error, size_t *cts_error_len) {
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  env->CallStaticVoidMethod(b.cls, b.videoViewCallSeek_, static_cast<jint>(a0), static_cast<jdouble>(a1));
+  env->CallStaticVoidMethod(b.cls, b.videoViewCallSeekTo_, static_cast<jint>(a0), static_cast<jdouble>(a1));
   if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
     return status;
   }

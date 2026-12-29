@@ -12,19 +12,19 @@ const PasskeysError = c.error('PasskeysError', [
   ['exists', []],
   ['not-found', []],
   ['busy', []],
-  ['invalid-options', [['message', () => c.string]]],
+  ['invalid-input', [['message', () => c.string]]],
   ['failed', [['message', () => c.string]]],
 ]);
 
 const module: PlatformModule = {
   kind: 'platform',
   name: 'Passkeys',
-  implementation: web satisfies Pick<PasskeysModule, 'supported' | 'create' | 'get'>,
+  implementation: web satisfies Pick<PasskeysModule, 'isAvailable' | 'create' | 'get'>,
   members: [
     {
       kind: 'sync',
-      name: 'supported',
-      symbol: 'supported',
+      name: 'isAvailable',
+      symbol: 'is_available',
       params: [],
       returns: c.bool,
       error: null,

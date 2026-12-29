@@ -36,6 +36,7 @@
       "getting-started/release",
       "guides/codemagic",
       "guides/upgrading",
+      "guides/upgrading-0-3",
       "guides/troubleshooting"
     ]
   },

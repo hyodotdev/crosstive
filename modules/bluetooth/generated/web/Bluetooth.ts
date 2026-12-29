@@ -11,7 +11,7 @@ const ChooseOptions: c.Codec = c.record([['services', () => c.option(c.list(c.st
 
 const ChosenDevice: c.Codec = c.record([['id', () => c.string], ['name', () => c.option(c.string)]]);
 
-const ConnectOptions: c.Codec = c.record([['timeout', () => c.option(c.f64)]]);
+const ConnectOptions: c.Codec = c.record([['timeoutMs', () => c.option(c.f64)]]);
 
 const Service: c.Codec = c.record([['id', () => c.string], ['values', () => c.list(ValueInfo)]]);
 
@@ -19,23 +19,22 @@ const ValueInfo: c.Codec = c.record([['id', () => c.string], ['readable', () => 
 
 const ValueId: c.Codec = c.record([['device', () => c.string], ['service', () => c.string], ['value', () => c.string]]);
 
-const ValueChange: c.Codec = c.record([['device', () => c.string], ['service', () => c.string], ['value', () => c.string], ['bytes', () => c.bytes]]);
+const ValueChange: c.Codec = c.record([['device', () => c.string], ['service', () => c.string], ['value', () => c.string], ['data', () => c.bytes]]);
 
 const Disconnection: c.Codec = c.record([['device', () => c.string], ['message', () => c.string]]);
 
 const BluetoothState: c.Codec = c.plainEnum(['on', 'off', 'denied', 'not-asked', 'unavailable']);
 
-const BluetoothAccess: c.Codec = c.plainEnum(['granted', 'denied']);
+const BluetoothPermission: c.Codec = c.plainEnum(['granted', 'denied']);
 
 const BluetoothError = c.error('BluetoothError', [
   ['permission-denied', []],
   ['off', []],
-  ['unsupported', []],
-  ['cancelled', []],
-  ['no-such-device', []],
+  ['unavailable', []],
+  ['not-found', []],
   ['not-connected', []],
-  ['no-such-value', []],
   ['timed-out', []],
+  ['invalid-input', [['message', () => c.string]]],
   ['failed', [['message', () => c.string]]],
 ]);
 
@@ -58,7 +57,7 @@ const module: PlatformModule = {
       name: 'requestPermission',
       symbol: 'request_permission',
       params: [],
-      returns: BluetoothAccess,
+      returns: BluetoothPermission,
       error: BluetoothError,
     },
     {kind: 'unavailable', name: 'startScan', call: 'async'},
@@ -69,7 +68,7 @@ const module: PlatformModule = {
       name: 'chooseWeb',
       symbol: 'choose_web',
       params: [['options', ChooseOptions]],
-      returns: ChosenDevice,
+      returns: c.option(ChosenDevice),
       error: BluetoothError,
     },
     {
@@ -101,7 +100,7 @@ const module: PlatformModule = {
       kind: 'async',
       name: 'write',
       symbol: 'write',
-      params: [['value', ValueId], ['bytes', c.bytes]],
+      params: [['value', ValueId], ['data', c.bytes]],
       returns: c.unit,
       error: BluetoothError,
     },

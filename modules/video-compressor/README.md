@@ -8,10 +8,10 @@ Smaller H.264 copies of videos for upload, implemented in Swift and Kotlin with 
 import { ImagePicker } from "@crosstive/image-picker";
 import { VideoCompressor } from "@crosstive/video-compressor";
 
-const progress = VideoCompressor.onProgress(({ fraction }) => {
-  console.log(`${Math.round(fraction * 100)}%`); // a few times a second
+const progress = VideoCompressor.onProgressed(({ progress }) => {
+  console.log(`${Math.round(progress * 100)}%`); // a few times a second
 });
-const [video] = await ImagePicker.pick("videos", 1); // undefined when closed
+const [video] = await ImagePicker.pick({ media: "videos", limit: 1 }); // undefined when closed
 if (video) {
   const small = await VideoCompressor.compress(video.uri, { maxSize: 1280 });
   console.log(small.uri, small.size); // also width, height, and durationMs

@@ -24,7 +24,7 @@ Available on Android and iOS only. On other platforms it rejects with a
 #### `requestPermission`
 
 ```ts
-Contacts.requestPermission(): Promise<ContactAccess>
+Contacts.requestPermission(): Promise<ContactsPermission>
 ```
 
 Asks to read and change the contacts the first time, and returns the
@@ -41,7 +41,7 @@ Requires `android.permission.READ_CONTACTS` on Android and `android.permission.W
 #### `permission`
 
 ```ts
-Contacts.permission(): Promise<ContactAccess>
+Contacts.permission(): Promise<ContactsPermission>
 ```
 
 The access the user gave so far, without asking.
@@ -92,10 +92,10 @@ Throws [`ContactsError`](#contactserror).
 Available on Android and iOS only. On other platforms it rejects with a
 `CrosstiveError` with code `unavailable`.
 
-#### `picture`
+#### `image`
 
 ```ts
-Contacts.picture(id: string): Promise<string | null>
+Contacts.image(id: string): Promise<string | null>
 ```
 
 The picture of a contact as a `file://` URI in the cache directory,
@@ -203,7 +203,7 @@ A person or a company in the contacts.
 | `emails` | `LabeledValue[]` | Email addresses. |
 | `addresses` | `PostalAddress[]` | Postal addresses. |
 | `birthday` | `string \| null` | Birthday as `1990-04-01`, or `--04-01` without a year. |
-| `hasPicture` | `boolean` | Whether it has a picture. |
+| `hasImage` | `boolean` | Whether it has a picture. |
 
 #### `ContactDetails`
 
@@ -272,7 +272,7 @@ Tells that the contacts changed. Read them again to see how.
 | --- | --- | --- |
 | `at` | `number` | When, in milliseconds since 1970. |
 
-#### `ContactAccess`
+#### `ContactsPermission`
 
 The access the user gave to the contacts.
 
@@ -294,5 +294,6 @@ Why a Contacts operation failed.
 | `permission-denied` |  | The user did not allow the contacts. |
 | `not-found` |  | No contact the app may read has this ID. |
 | `busy` |  | The app is not on screen, or another screen of this module is open. |
-| `invalid-contact` | `message: string` | A birthday is not in its form, or a contact to add has no field. |
+| `invalid-input` | `message: string` | A birthday is not in its form, or a contact to add has no field. |
+| `unavailable` |  | The device has no contacts app. |
 | `failed` | `message: string` | The operating system reported a failure. |

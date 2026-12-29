@@ -73,4 +73,4 @@ The color is behind the app's first view. It shows while the keyboard moves,
 the device rotates, or one screen slides over another. Set it again when the
 app changes its theme. In a browser it is the color behind the page, which shows
 where the user scrolls past its end. It takes `#RRGGBB`; anything else fails with
-`invalid-color`.
+`invalid-input`.

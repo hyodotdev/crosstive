@@ -50,12 +50,12 @@ internal object VideoCompressorBridge {
         module.cancel()
     }
 
-    private val progressSources = EventSources()
+    private val progressedSources = EventSources()
 
     @JvmStatic
-    fun progressSubscribe(context: Long, emit: Long) =
-        progressSources.subscribe(context, emit, module.progress()) { compressProgress(it) }
+    fun progressedSubscribe(context: Long, emit: Long) =
+        progressedSources.subscribe(context, emit, module.progressed()) { compressProgress(it) }
 
     @JvmStatic
-    fun progressUnsubscribe(context: Long) = progressSources.unsubscribe(context)
+    fun progressedUnsubscribe(context: Long) = progressedSources.unsubscribe(context)
 }

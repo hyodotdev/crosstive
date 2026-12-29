@@ -8,8 +8,7 @@ import type {WebViewEvents, WebViewHandle, WebViewProps, WebViewsModule} from '.
 import * as web from '../../web';
 
 const WebViewsError = c.error('WebViewsError', [
-  ['invalid-url', []],
-  ['invalid-cookie', []],
+  ['invalid-input', [['message', () => c.string]]],
   ['unavailable', []],
 ]);
 

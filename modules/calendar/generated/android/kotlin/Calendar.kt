@@ -82,14 +82,14 @@ data class EventDetails(
     /** Text about it. */
     val notes: String?,
     /** A link. iOS only. */
-    val url: String?,
+    val urlIOS: String?,
     /**
      * The calendar it goes into. A new event goes into the default one
      * unless set.
      */
     val calendarId: String?,
     /** Minutes before the start at which the user is reminded. */
-    val reminders: List<UInt>?,
+    val reminderMinutes: List<UInt>?,
     /**
      * How it repeats. A new event happens once unless set. A `count` of 1
      * makes a repeating event happen once.
@@ -148,9 +148,9 @@ data class CalendarEvent(
     /** Text about it. */
     val notes: String?,
     /** A link. iOS only. */
-    val url: String?,
+    val urlIOS: String?,
     /** Minutes before the start at which the user is reminded. */
-    val reminders: List<UInt>,
+    val reminderMinutes: List<UInt>,
     /** The time zone it is written in. None for an all-day event. */
     val timeZone: String?,
     /** Whether it repeats. */
@@ -170,7 +170,7 @@ data class CalendarEvent(
 )
 
 /** The access the user gave to the calendars. */
-enum class CalendarAccess {
+enum class CalendarPermission {
     /** Read and change every event. */
     GRANTED,
     /** Add events, and read none. iOS 17 or later. */
@@ -207,18 +207,15 @@ sealed class CalendarError : Exception() {
     /** The app is not on screen, or the screen is already open. */
     class Busy : CalendarError()
     /**
-     * A title, a time, a day, a time zone, or a recurrence is missing or
-     * wrong, or does not go with the options.
+     * A title, a time, a day, a time zone, a recurrence, or a color is
+     * missing or wrong, or does not go with the options.
      */
-    class InvalidEvent(
+    class InvalidInput(
         /** Which field, and why. */
         override val message: String,
     ) : CalendarError()
-    /** The title of a new calendar is empty, or its color is not `#RRGGBB`. */
-    class InvalidCalendar(
-        /** Which field, and why. */
-        override val message: String,
-    ) : CalendarError()
+    /** The device has no calendar app. */
+    class Unavailable : CalendarError()
     /** The operating system reported a failure. */
     class Failed(
         /** What it reported. */
@@ -240,7 +237,7 @@ interface CalendarSpec {
      * Opens the system's screen for a new event, filled in, for the user
      * to save. Needs no permission, except on iOS 15 and 16, which ask for
      * it. Returns whether they saved it; Android does not tell and returns
-     * `None`, and does not take `reminders`. iOS 15 and 16 look up guests in
+     * `None`, and does not take `reminder_minutes`. iOS 15 and 16 look up guests in
      * the contacts, and stop an app without the text for them.
      */
     @Throws(CalendarError::class)
@@ -252,10 +249,10 @@ interface CalendarSpec {
      * which asks once more after a refusal.
      */
     @Throws(CalendarError::class)
-    suspend fun requestPermission(): CalendarAccess
+    suspend fun requestPermission(): CalendarPermission
 
     /** The access the user gave so far, without asking. */
-    suspend fun permission(): CalendarAccess
+    suspend fun permission(): CalendarPermission
 
     /** The calendars on the device, the default one for new events first. */
     @Throws(CalendarError::class)
@@ -370,9 +367,9 @@ internal fun WireWriter.eventDetails(value: EventDetails) {
     option(value.timeZone) { string(it) }
     option(value.location) { string(it) }
     option(value.notes) { string(it) }
-    option(value.url) { string(it) }
+    option(value.urlIOS) { string(it) }
     option(value.calendarId) { string(it) }
-    option(value.reminders) { list(it) { u32(it) } }
+    option(value.reminderMinutes) { list(it) { u32(it) } }
     option(value.repeats) { recurrenceDetails(it) }
 }
 
@@ -385,9 +382,9 @@ internal fun WireReader.eventDetails(): EventDetails = EventDetails(
     timeZone = option { string() },
     location = option { string() },
     notes = option { string() },
-    url = option { string() },
+    urlIOS = option { string() },
     calendarId = option { string() },
-    reminders = option { list { u32() } },
+    reminderMinutes = option { list { u32() } },
     repeats = option { recurrenceDetails() },
 )
 
@@ -429,8 +426,8 @@ internal fun WireWriter.calendarEvent(value: CalendarEvent) {
     option(value.lastDay) { string(it) }
     option(value.location) { string(it) }
     option(value.notes) { string(it) }
-    option(value.url) { string(it) }
-    list(value.reminders) { u32(it) }
+    option(value.urlIOS) { string(it) }
+    list(value.reminderMinutes) { u32(it) }
     option(value.timeZone) { string(it) }
     bool(value.recurring)
     option(value.repeats) { recurrence(it) }
@@ -448,8 +445,8 @@ internal fun WireReader.calendarEvent(): CalendarEvent = CalendarEvent(
     lastDay = option { string() },
     location = option { string() },
     notes = option { string() },
-    url = option { string() },
-    reminders = list { u32() },
+    urlIOS = option { string() },
+    reminderMinutes = list { u32() },
     timeZone = option { string() },
     recurring = bool(),
     repeats = option { recurrence() },
@@ -457,10 +454,10 @@ internal fun WireReader.calendarEvent(): CalendarEvent = CalendarEvent(
     seriesFirstDay = option { string() },
 )
 
-internal fun WireWriter.calendarAccess(value: CalendarAccess) = i32(value.ordinal)
+internal fun WireWriter.calendarPermission(value: CalendarPermission) = i32(value.ordinal)
 
-internal fun WireReader.calendarAccess(): CalendarAccess =
-    CalendarAccess.entries.getOrNull(i32()) ?: throw WireException("unknown `CalendarAccess` variant")
+internal fun WireReader.calendarPermission(): CalendarPermission =
+    CalendarPermission.entries.getOrNull(i32()) ?: throw WireException("unknown `CalendarPermission` variant")
 
 internal fun WireWriter.recurrenceUnit(value: RecurrenceUnit) = i32(value.ordinal)
 
@@ -481,13 +478,12 @@ internal fun WireWriter.calendarError(value: CalendarError) {
         is CalendarError.Busy -> {
             i32(3)
         }
-        is CalendarError.InvalidEvent -> {
+        is CalendarError.InvalidInput -> {
             i32(4)
             string(value.message)
         }
-        is CalendarError.InvalidCalendar -> {
+        is CalendarError.Unavailable -> {
             i32(5)
-            string(value.message)
         }
         is CalendarError.Failed -> {
             i32(6)
@@ -501,12 +497,10 @@ internal fun WireReader.calendarError(): CalendarError = when (i32()) {
     1 -> CalendarError.NotFound()
     2 -> CalendarError.ReadOnly()
     3 -> CalendarError.Busy()
-    4 -> CalendarError.InvalidEvent(
+    4 -> CalendarError.InvalidInput(
         message = string(),
     )
-    5 -> CalendarError.InvalidCalendar(
-        message = string(),
-    )
+    5 -> CalendarError.Unavailable()
     6 -> CalendarError.Failed(
         message = string(),
     )

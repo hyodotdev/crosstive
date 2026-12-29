@@ -264,16 +264,18 @@ public enum CallsError: Error, Equatable, Sendable {
     /// This device cannot show calls: a browser, or Android before 8.
     case unavailable
     /// The `id` is no UUID, or a text is empty.
-    case invalidInput
+    ///
+    /// - `message`: Which value, and why.
+    case invalidInput(message: String)
     /// No call has this `id`, or it is over.
-    case noSuchCall
+    case notFound
     /// iOS did not let it ring: the user blocked the caller or turned on Do Not
     /// Disturb. Android does not tell.
     case filtered
     /// The app is not set up for calls. On iOS it lacks the background mode
     /// `voip`, on Android the permission `MANAGE_OWN_CALLS`, which the module
     /// brings.
-    case notAllowed
+    case notConfigured
     /// The operating system reported a failure.
     ///
     /// - `message`: What it reported.
@@ -284,10 +286,13 @@ extension CallsError: Wire {
     public init(from reader: inout WireReader) throws {
         switch try UInt32(from: &reader) {
         case 0: self = .unavailable
-        case 1: self = .invalidInput
-        case 2: self = .noSuchCall
+        case 1:
+            self = .invalidInput(
+                message: try String(from: &reader)
+            )
+        case 2: self = .notFound
         case 3: self = .filtered
-        case 4: self = .notAllowed
+        case 4: self = .notConfigured
         case 5:
             self = .failed(
                 message: try String(from: &reader)
@@ -300,13 +305,14 @@ extension CallsError: Wire {
         switch self {
         case .unavailable:
             UInt32(0).write(to: &writer)
-        case .invalidInput:
+        case let .invalidInput(message):
             UInt32(1).write(to: &writer)
-        case .noSuchCall:
+            message.write(to: &writer)
+        case .notFound:
             UInt32(2).write(to: &writer)
         case .filtered:
             UInt32(3).write(to: &writer)
-        case .notAllowed:
+        case .notConfigured:
             UInt32(4).write(to: &writer)
         case let .failed(message):
             UInt32(5).write(to: &writer)

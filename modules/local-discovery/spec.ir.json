@@ -224,11 +224,20 @@
           "docs": "This platform cannot look for services."
         },
         {
-          "name": "InvalidType",
-          "docs": "The type is not one such as `_ipp._tcp`."
+          "name": "InvalidInput",
+          "docs": "The type is not one such as `_ipp._tcp`.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "Which value, and why."
+            }
+          ]
         },
         {
-          "name": "NotAllowed",
+          "name": "PermissionDenied",
           "docs": "The app may not do this: the user said no to the local network, or on\niOS the type is missing from `NSBonjourServices`."
         },
         {

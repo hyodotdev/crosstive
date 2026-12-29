@@ -35,13 +35,16 @@ fn read_digest_algorithm(r: &mut wire::Reader<'_>) -> wire::Result<DigestAlgorit
 
 fn write_crypto_error(w: &mut wire::Writer, value: &CryptoError) {
     match value {
-        CryptoError::LengthTooLarge { max } => {
+        CryptoError::TooLarge { max } => {
             w.u32(0);
             w.u32(*max);
         }
-        CryptoError::InvalidKey => w.u32(1),
+        CryptoError::InvalidInput { message } => {
+            w.u32(1);
+            w.string(message);
+        }
         CryptoError::DecryptionFailed => w.u32(2),
-        CryptoError::RandomUnavailable { message } => {
+        CryptoError::Failed { message } => {
             w.u32(3);
             w.string(message);
         }
@@ -50,12 +53,14 @@ fn write_crypto_error(w: &mut wire::Writer, value: &CryptoError) {
 
 fn read_crypto_error(r: &mut wire::Reader<'_>) -> wire::Result<CryptoError> {
     Ok(match r.u32()? {
-        0 => CryptoError::LengthTooLarge {
+        0 => CryptoError::TooLarge {
             max: r.u32()?,
         },
-        1 => CryptoError::InvalidKey,
+        1 => CryptoError::InvalidInput {
+            message: r.string()?,
+        },
         2 => CryptoError::DecryptionFailed,
-        3 => CryptoError::RandomUnavailable {
+        3 => CryptoError::Failed {
             message: r.string()?,
         },
         _ => return Err(wire::WireError("unknown `CryptoError` variant")),

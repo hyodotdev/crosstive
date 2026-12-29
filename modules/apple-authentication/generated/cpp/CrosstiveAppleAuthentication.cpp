@@ -104,8 +104,8 @@ jsi::Value AppleButtonPropsCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
 
 void AppleCredentialCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
   auto object = crosstive::asObject(rt, value, what);
-  crosstive::Str::write(rt, object.getProperty(rt, "user"), w, "user");
-  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "identityToken"), w, "identityToken");
+  crosstive::Str::write(rt, object.getProperty(rt, "id"), w, "id");
+  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "idToken"), w, "idToken");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "authorizationCode"), w, "authorizationCode");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "email"), w, "email");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "givenName"), w, "givenName");
@@ -114,8 +114,8 @@ void AppleCredentialCodec::write(jsi::Runtime &rt, const jsi::Value &value, cros
 
 jsi::Value AppleCredentialCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   jsi::Object object(rt);
-  object.setProperty(rt, "user", crosstive::Str::read(rt, r));
-  object.setProperty(rt, "identityToken", crosstive::Opt<crosstive::Str>::read(rt, r));
+  object.setProperty(rt, "id", crosstive::Str::read(rt, r));
+  object.setProperty(rt, "idToken", crosstive::Opt<crosstive::Str>::read(rt, r));
   object.setProperty(rt, "authorizationCode", crosstive::Opt<crosstive::Str>::read(rt, r));
   object.setProperty(rt, "email", crosstive::Opt<crosstive::Str>::read(rt, r));
   object.setProperty(rt, "givenName", crosstive::Opt<crosstive::Str>::read(rt, r));
@@ -183,7 +183,7 @@ jsi::Value signIn_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi:
 jsi::Value credentialState_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_TVOS
   crosstive::requireArgs(rt, count, 1, "AppleAuthentication.credentialState");
-  std::string a0 = crosstive::Str::fromJs(rt, args[0], "user");
+  std::string a0 = crosstive::Str::fromJs(rt, args[0], "id");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
     cts_apple_authentication_credential_state(crosstive::utf8(a0), a0.size(), context, &crosstive::complete<Abi, AppleCredentialStateCodec, AppleAuthenticationErrorCodec>);

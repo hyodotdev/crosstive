@@ -181,17 +181,17 @@ public func cts_web_views_web_view_view_event_failed_unsubscribe(_ context: Unsa
     webViewViewEventFailedSources.unsubscribe(context)
 }
 
-private let webViewViewEventMessageSources = EventSources()
+private let webViewViewEventMessageReceivedSources = EventSources()
 
-@_cdecl("cts_web_views_web_view_view_event_message_subscribe")
-public func cts_web_views_web_view_view_event_message_subscribe(_ context: UnsafeMutableRawPointer?, _ emit: Abi.Emit, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
-    webViewViewEventMessageSources.subscribe(context, emit, WebViewChannels.message.stream())
+@_cdecl("cts_web_views_web_view_view_event_message_received_subscribe")
+public func cts_web_views_web_view_view_event_message_received_subscribe(_ context: UnsafeMutableRawPointer?, _ emit: Abi.Emit, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
+    webViewViewEventMessageReceivedSources.subscribe(context, emit, WebViewChannels.messageReceived.stream())
     return Abi.ok
 }
 
-@_cdecl("cts_web_views_web_view_view_event_message_unsubscribe")
-public func cts_web_views_web_view_view_event_message_unsubscribe(_ context: UnsafeMutableRawPointer?) {
-    webViewViewEventMessageSources.unsubscribe(context)
+@_cdecl("cts_web_views_web_view_view_event_message_received_unsubscribe")
+public func cts_web_views_web_view_view_event_message_received_unsubscribe(_ context: UnsafeMutableRawPointer?) {
+    webViewViewEventMessageReceivedSources.unsubscribe(context)
 }
 
 private let webViewViewEventLinkLeftSources = EventSources()
@@ -207,17 +207,17 @@ public func cts_web_views_web_view_view_event_link_left_unsubscribe(_ context: U
     webViewViewEventLinkLeftSources.unsubscribe(context)
 }
 
-private let webViewViewEventDownloadSources = EventSources()
+private let webViewViewEventDownloadStartedSources = EventSources()
 
-@_cdecl("cts_web_views_web_view_view_event_download_subscribe")
-public func cts_web_views_web_view_view_event_download_subscribe(_ context: UnsafeMutableRawPointer?, _ emit: Abi.Emit, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
-    webViewViewEventDownloadSources.subscribe(context, emit, WebViewChannels.download.stream())
+@_cdecl("cts_web_views_web_view_view_event_download_started_subscribe")
+public func cts_web_views_web_view_view_event_download_started_subscribe(_ context: UnsafeMutableRawPointer?, _ emit: Abi.Emit, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
+    webViewViewEventDownloadStartedSources.subscribe(context, emit, WebViewChannels.downloadStarted.stream())
     return Abi.ok
 }
 
-@_cdecl("cts_web_views_web_view_view_event_download_unsubscribe")
-public func cts_web_views_web_view_view_event_download_unsubscribe(_ context: UnsafeMutableRawPointer?) {
-    webViewViewEventDownloadSources.unsubscribe(context)
+@_cdecl("cts_web_views_web_view_view_event_download_started_unsubscribe")
+public func cts_web_views_web_view_view_event_download_started_unsubscribe(_ context: UnsafeMutableRawPointer?) {
+    webViewViewEventDownloadStartedSources.unsubscribe(context)
 }
 
 private let webViewViewEventSizedSources = EventSources()

@@ -10,7 +10,7 @@ This file holds what is specific to Kv.
   reading files that released versions wrote.
 - **No dependencies.** The engine uses the standard library only, including
   its CRC-32. Keep it that way unless a dependency removes real risk.
-- **Errors that the API cannot trigger.** `io` and `corrupted` need a damaged
+- **Errors that the API cannot trigger.** `failed` and `unreadable` need a damaged
   or unwritable file, so `rust/tests/kv.rs` covers them and the conformance
   suite does not.
 - **Tests write under `CARGO_TARGET_TMPDIR`**, one directory per test.

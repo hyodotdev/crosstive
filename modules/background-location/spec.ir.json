@@ -15,7 +15,7 @@
       "params": [],
       "returns": {
         "kind": "enum",
-        "name": "BackgroundLocationAccess"
+        "name": "BackgroundLocationPermission"
       },
       "requires": [
         {
@@ -47,7 +47,7 @@
       "params": [],
       "returns": {
         "kind": "enum",
-        "name": "BackgroundLocationAccess"
+        "name": "BackgroundLocationPermission"
       }
     },
     {
@@ -78,7 +78,7 @@
       }
     },
     {
-      "name": "tracking",
+      "name": "is_tracking",
       "kind": "async",
       "docs": "Whether `start` still follows the device.",
       "params": [],
@@ -150,21 +150,12 @@
       "docs": "How to follow the device.",
       "fields": [
         {
-          "name": "notification_title",
+          "name": "notification_android",
           "type": {
-            "kind": "string"
+            "kind": "record",
+            "name": "TrackingNotification"
           },
-          "docs": "The title of the notification that Android shows while it goes on."
-        },
-        {
-          "name": "notification_text",
-          "type": {
-            "kind": "option",
-            "of": {
-              "kind": "string"
-            }
-          },
-          "docs": "Its text."
+          "docs": "The notification that Android shows while it goes on."
         },
         {
           "name": "accuracy",
@@ -186,6 +177,29 @@
             }
           },
           "docs": "Meters the device moves before `moved` reports it again. `10` unless\nset."
+        }
+      ]
+    },
+    {
+      "name": "TrackingNotification",
+      "docs": "What the user reads while Android tells the app where the device is.",
+      "fields": [
+        {
+          "name": "title",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The title."
+        },
+        {
+          "name": "text",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The text below it."
         }
       ]
     },
@@ -245,7 +259,7 @@
           "docs": "The direction of the movement, in degrees clockwise from north, when\nknown."
         },
         {
-          "name": "time",
+          "name": "at",
           "type": {
             "kind": "f64"
           },
@@ -306,7 +320,7 @@
           "docs": "`true` when it entered, `false` when it left."
         },
         {
-          "name": "time",
+          "name": "at",
           "type": {
             "kind": "f64"
           },
@@ -317,7 +331,7 @@
   ],
   "enums": [
     {
-      "name": "BackgroundLocationAccess",
+      "name": "BackgroundLocationPermission",
       "docs": "When the app may read the location.",
       "variants": [
         {
@@ -367,7 +381,7 @@
           "docs": "The user did not allow what the call needs."
         },
         {
-          "name": "NotVisible",
+          "name": "Busy",
           "docs": "`start` was called while the app is not on screen."
         },
         {
@@ -375,7 +389,7 @@
           "docs": "Location is turned off, or the device has no source for it."
         },
         {
-          "name": "InvalidArea",
+          "name": "InvalidInput",
           "docs": "An area is not valid, or there are more than the system takes: 20 on\niOS, 100 on Android.",
           "fields": [
             {

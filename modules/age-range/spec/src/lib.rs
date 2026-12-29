@@ -37,10 +37,10 @@ pub struct UserAge {
     pub limits_communication: bool,
     /// On Android, whether a guardian allows the last significant change of
     /// the app. Nothing where no such change needs it.
-    pub change_approval: Option<ChangeApproval>,
+    pub change_approval_android: Option<ChangeApproval>,
     /// On Android, the ID by which Google Play tells your server that a
     /// guardian no longer allows the app. Nothing for other users.
-    pub install_id: Option<String>,
+    pub install_id_android: Option<String>,
 }
 
 /// Where an age comes from.
@@ -83,17 +83,20 @@ pub enum AgeRequirement {
 #[crosstive::error]
 pub enum AgeRangeError {
     /// The app is not on screen, so the question cannot be shown.
-    NotVisible,
+    Busy,
     /// `ages` are not one to three ages at least two years apart.
-    InvalidAges,
+    InvalidInput {
+        /// Which value, and why.
+        message: String,
+    },
     /// The system is too old, or Google Play does not support the device.
-    Unsupported,
+    Unavailable,
     /// The law asks the user to confirm their age in Google Play first.
     VerificationRequired,
     /// Google Play is missing or too old, or did not install the app.
     PlayUnavailable,
     /// Apple or Google cannot be reached now. Try again later.
-    TryLater,
+    Network,
     /// The system reported a failure.
     Failed {
         /// What the system reported.

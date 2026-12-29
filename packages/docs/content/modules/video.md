@@ -68,7 +68,7 @@ Setting `paused` to the value it already has changes nothing.
 <Video
   source={clip.uri}
   muted
-  repeat
+  repeats
   contentFit="cover"
   audioMix="mix"
   keepsAwake={false}
@@ -79,7 +79,7 @@ Setting `paused` to the value it already has changes nothing.
 
 - `muted` lets the clip start without a tap in every browser, and on iOS it
   leaves music from other apps playing.
-- `repeat` starts it again at the end, without an `onEnded`.
+- `repeats` starts it again at the end, without an `onEnded`.
 - `progressIntervalMs={0}` sends no `onProgressed`, which a feed of many clips
   does not need.
 
@@ -101,8 +101,8 @@ export function Player({ uri }: { uri: string }) {
   const video = useRef<VideoHandle>(null);
   const [paused, setPaused] = useState(false);
   const [state, setState] = useState<VideoState>("idle");
-  const [position, setPosition] = useState(0);
-  const [duration, setDuration] = useState(0);
+  const [positionMs, setPositionMs] = useState(0);
+  const [durationMs, setDurationMs] = useState<number | null>(null);
 
   return (
     <View>
@@ -110,23 +110,23 @@ export function Player({ uri }: { uri: string }) {
         ref={video}
         source={uri}
         paused={paused}
-        onLoaded={(load) => setDuration(load.duration)}
-        onProgressed={(progress) => setPosition(progress.position)}
+        onLoaded={(load) => setDurationMs(load.durationMs)}
+        onProgressed={(progress) => setPositionMs(progress.positionMs)}
         onStateChanged={(change) => setState(change.state)}
-        onSeeked={(seek) => setPosition(seek.position)}
+        onSeeked={(seek) => setPositionMs(seek.positionMs)}
         onEnded={() => setPaused(true)}
         style={{ width: "100%", aspectRatio: 16 / 9 }}
       />
       <Text>
         {state === "buffering"
           ? "Loading"
-          : `${Math.floor(position)} / ${Math.floor(duration)} s`}
+          : `${Math.floor(positionMs / 1000)} / ${Math.floor((durationMs ?? 0) / 1000)} s`}
       </Text>
       <Pressable onPress={() => setPaused(!paused)}>
         <Text>{paused ? "Play" : "Pause"}</Text>
       </Pressable>
       <Pressable
-        onPress={() => video.current?.seek(Math.max(0, position - 10))}
+        onPress={() => video.current?.seekTo(Math.max(0, positionMs - 10_000))}
       >
         <Text>Back 10 s</Text>
       </Pressable>
@@ -138,24 +138,24 @@ export function Player({ uri }: { uri: string }) {
 }
 ```
 
-`seek` can come before the video is ready; it is applied once the video can
+`seekTo` can come before the video is ready; it is applied once the video can
 play, and `onSeeked` follows. Of several quick seeks, only the last one sends
 `onSeeked`. A seek after the end plays again unless `paused` is `true`.
 To play an ended video from the start, set `paused` to `false`; it needs no
-`seek(0)`.
+`seekTo(0)`.
 
 ### Events
 
-| Event                       | When                                                                                                                                              |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `onLoaded`                  | Once per source, when its length and size are known. A live stream has `duration` `0`, and a source with only sound has `width` and `height` `0`. |
-| `onProgressed`              | Every `progressIntervalMs` while the state is `playing`, with `position` and `buffered`.                                                          |
-| `onStateChanged`            | `idle`, `buffering`, `playing`, `paused`, or `ended`; only when the state changes.                                                                |
-| `onSeeked`                  | A `seek` landed.                                                                                                                                  |
-| `onEnded`                   | The video reached its end. Never while `repeat` is `true`.                                                                                        |
-| `onFullscreenChanged`       | Full screen started or stopped, by a command, the controls, or the system.                                                                        |
-| `onPictureInPictureChanged` | Picture in Picture started or stopped.                                                                                                            |
-| `onFailed`                  | The source could not be played: a bad URI, an HTTP error, or a format the device cannot decode.                                                   |
+| Event                       | When                                                                                                                                               |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `onLoaded`                  | Once per source, when its length and size are known. A live stream has no `durationMs`, and a source with only sound has `width` and `height` `0`. |
+| `onProgressed`              | Every `progressIntervalMs` while the state is `playing`, with `positionMs` and `bufferedMs`.                                                       |
+| `onStateChanged`            | `idle`, `buffering`, `playing`, `paused`, or `ended`; only when the state changes.                                                                 |
+| `onSeeked`                  | A `seekTo` landed.                                                                                                                                 |
+| `onEnded`                   | The video reached its end. Never while `repeats` is `true`.                                                                                        |
+| `onFullscreenChanged`       | Full screen started or stopped, by a command, the controls, or the system.                                                                         |
+| `onPictureInPictureChanged` | Picture in Picture started or stopped.                                                                                                             |
+| `onFailed`                  | The source could not be played: a bad URI, an HTTP error, or a format the device cannot decode.                                                    |
 
 A new `source` starts over: the state goes back to `idle`, and `onLoaded`
 comes again. A view that is removed sends nothing more, and its player stops
@@ -347,7 +347,7 @@ there.
     title: episode.title,
     artist: episode.show,
     artwork: episode.cover,
-    skipSeconds: 10,
+    skipMs: 10_000,
   }}
   style={{ height: 220 }}
 />
@@ -417,7 +417,7 @@ on the device; on the web, use an `https://` or `blob:` URI.
   with `type`, `bufferConfig`, text tracks, or DRM.
 - `onProgressed` comes only while the video plays, on its own interval; it is
   not tied to the platform's time updates.
-- `onEnded` never comes while `repeat` is on, and a seek before the video is
+- `onEnded` never comes while `repeats` is on, and a seek before the video is
   ready is kept for when it is.
 - No ads, no caching, no subtitles or track selection, and no DRM. A video that
   needs them is out of this module's scope.

@@ -140,13 +140,13 @@ export function PrintReceipt({ lines }: { lines: Line[] }) {
 Every member rejects with a `PrintError`. A member the platform does not have
 rejects with a `CrosstiveError` whose code is `unavailable`.
 
-| Code           | When                                                                                                   |
-| -------------- | ------------------------------------------------------------------------------------------------------ |
-| `unavailable`  | The device or the browser cannot print, or the browser cannot print a PDF                              |
-| `busy`         | The print screen is already open, or the app is in the background                                      |
-| `unreadable`   | The file is missing, needs a password, or is neither a PDF nor a picture                               |
-| `invalid-size` | `pdf`: the margins leave no room, a length is negative, or a side is longer than 14,400 points         |
-| `failed`       | The HTML did not load in 30 seconds, or the system reported a failure; `message` says what it reported |
+| Code            | When                                                                                                   |
+| --------------- | ------------------------------------------------------------------------------------------------------ |
+| `unavailable`   | The device or the browser cannot print, or the browser cannot print a PDF                              |
+| `busy`          | The print screen is already open, or the app is in the background                                      |
+| `unreadable`    | The file is missing, needs a password, or is neither a PDF nor a picture                               |
+| `invalid-input` | `pdf`: the margins leave no room, a length is negative, or a side is longer than 14,400 points         |
+| `failed`        | The HTML did not load in 30 seconds, or the system reported a failure; `message` says what it reported |
 
 ## Platform notes
 

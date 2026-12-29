@@ -21,4 +21,4 @@ This file holds what is specific to Widgets.
   the last one set: rows are removed first, and a missing picture is set to none.
 - **Without a width, a running time takes the whole row** on iOS.
 - **Verify:** add each size, turn on dark mode, close the app, restart the device, and
-  look at a face with `fromMs` when its time comes.
+  look at a face with `from` when its time comes.

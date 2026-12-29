@@ -129,13 +129,13 @@ public struct SetAlarm: Equatable, Sendable {
     public var state: AlarmState
     /// When it rings next, in milliseconds since 1970. `None` while it is
     /// paused or rings, and on iOS after a pause or a snooze.
-    public var ringsAtMs: Double?
+    public var ringsAt: Double?
 
-    public init(id: String, title: String, state: AlarmState, ringsAtMs: Double?) {
+    public init(id: String, title: String, state: AlarmState, ringsAt: Double?) {
         self.id = id
         self.title = title
         self.state = state
-        self.ringsAtMs = ringsAtMs
+        self.ringsAt = ringsAt
     }
 }
 
@@ -144,14 +144,14 @@ extension SetAlarm: Wire {
         id = try String(from: &reader)
         title = try String(from: &reader)
         state = try AlarmState(from: &reader)
-        ringsAtMs = try Optional<Double>(from: &reader)
+        ringsAt = try Optional<Double>(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
         id.write(to: &writer)
         title.write(to: &writer)
         state.write(to: &writer)
-        ringsAtMs.write(to: &writer)
+        ringsAt.write(to: &writer)
     }
 }
 
@@ -306,17 +306,19 @@ public enum AlarmsError: Error, Equatable, Sendable {
     /// This device has no alarms for apps, such as an iPhone before iOS 26.
     case unavailable
     /// The app may not ring. Call `request_permission` first.
-    case notAllowed
+    case permissionDenied
     /// A value cannot be used.
     ///
     /// - `message`: Which one, and why.
     case invalidInput(message: String)
     /// There is no alarm with this `id` in a state for this.
-    case noSuchAlarm
+    case notFound
     /// The app has as many alarms as the system allows.
     case tooMany
     /// The sound could not be read.
-    case soundUnreadable
+    case unreadable
+    /// The app is not on screen, where the system asks the user.
+    case busy
     /// The operating system reported a failure.
     ///
     /// - `message`: What it reported.
@@ -327,15 +329,16 @@ extension AlarmsError: Wire {
     public init(from reader: inout WireReader) throws {
         switch try UInt32(from: &reader) {
         case 0: self = .unavailable
-        case 1: self = .notAllowed
+        case 1: self = .permissionDenied
         case 2:
             self = .invalidInput(
                 message: try String(from: &reader)
             )
-        case 3: self = .noSuchAlarm
+        case 3: self = .notFound
         case 4: self = .tooMany
-        case 5: self = .soundUnreadable
-        case 6:
+        case 5: self = .unreadable
+        case 6: self = .busy
+        case 7:
             self = .failed(
                 message: try String(from: &reader)
             )
@@ -347,19 +350,21 @@ extension AlarmsError: Wire {
         switch self {
         case .unavailable:
             UInt32(0).write(to: &writer)
-        case .notAllowed:
+        case .permissionDenied:
             UInt32(1).write(to: &writer)
         case let .invalidInput(message):
             UInt32(2).write(to: &writer)
             message.write(to: &writer)
-        case .noSuchAlarm:
+        case .notFound:
             UInt32(3).write(to: &writer)
         case .tooMany:
             UInt32(4).write(to: &writer)
-        case .soundUnreadable:
+        case .unreadable:
             UInt32(5).write(to: &writer)
-        case let .failed(message):
+        case .busy:
             UInt32(6).write(to: &writer)
+        case let .failed(message):
+            UInt32(7).write(to: &writer)
             message.write(to: &writer)
         }
     }
@@ -393,11 +398,11 @@ public protocol AlarmsSpec: AnyObject {
     func setAlarm(alarm: Alarm, time: ClockTime) async throws(AlarmsError)
 
     /// Rings once, at a moment given in milliseconds since 1970.
-    func setAlarmAt(alarm: Alarm, dateMs: Double) async throws(AlarmsError)
+    func setAlarmAt(alarm: Alarm, at: Double) async throws(AlarmsError)
 
     /// Rings after a while, and shows the time that is left until then on the
     /// lock screen.
-    func startTimer(alarm: Alarm, seconds: Double) async throws(AlarmsError)
+    func setTimer(alarm: Alarm, durationMs: Double) async throws(AlarmsError)
 
     /// Stops the time of a timer, or of an alarm that snoozes.
     func pauseTimer(id: String) async throws(AlarmsError)

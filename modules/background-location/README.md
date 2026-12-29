@@ -12,7 +12,7 @@ export async function startRun(): Promise<boolean> {
   const access = await BackgroundLocation.requestPermission();
   if (access === "denied") return false;
   await BackgroundLocation.start({
-    notificationTitle: "Your run is being recorded",
+    notificationAndroid: { title: "Your run is being recorded" },
     accuracy: "high",
   });
   return true;

@@ -12,7 +12,7 @@ npx crosstive add notifications
 ```ts
 import { FirebaseMessaging } from "@crosstive/firebase-messaging";
 
-FirebaseMessaging.onMessage((message) => console.log(message.data));
+FirebaseMessaging.onReceived((message) => console.log(message.data));
 
 // The Firebase installation ID. It rejects offline and without keys.
 const id = await FirebaseMessaging.register();
@@ -103,7 +103,7 @@ import { Notifications } from "@crosstive/notifications";
 import { Platform } from "react-native";
 
 if (Platform.OS !== "web" && !Platform.isTV) {
-  FirebaseMessaging.onMessage(async (message) => {
+  FirebaseMessaging.onReceived(async (message) => {
     if (message.data.kind === "sync") {
       await fetch("https://api.example.com/inbox");
     }
@@ -235,7 +235,7 @@ ID from `register`.
   `{ topic: "news", ... }` on the server. Without a network they fail after 30
   seconds, and Firebase makes the change once there is one. Only an iPhone that
   never registered has to call again: there they fail with `unavailable`.
-- **`onMessage`** receives a data message, also while the app is
+- **`onReceived`** receives a data message, also while the app is
   [closed or in the background](#in-the-background), and a notification
   message that arrives while the app is in front. `title`,
   `body`, and `imageUri` are those of the `notification` part; `data` holds the

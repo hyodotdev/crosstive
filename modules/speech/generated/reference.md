@@ -41,10 +41,10 @@ Speech.resume(): Promise<boolean>
 
 Goes on after `pause`. Returns `false` when nothing was paused.
 
-#### `speaking`
+#### `isSpeaking`
 
 ```ts
-Speech.speaking(): Promise<boolean>
+Speech.isSpeaking(): Promise<boolean>
 ```
 
 Whether something is being read or waits to be.
@@ -173,4 +173,4 @@ Why a Speech operation failed.
 | --- | --- | --- |
 | `unavailable` |  | The device has no speech engine, or the browser none. |
 | `invalid-input` | `message: string` | The text is empty or too long for the engine, or an option is out of range. |
-| `voice-not-found` |  | The voice or the language is not on the device. |
+| `not-found` |  | The voice or the language is not on the device. |

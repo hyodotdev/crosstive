@@ -155,7 +155,7 @@ public enum SocketsError: Error, Equatable, Sendable {
     /// There is no device with this name or address, or no network.
     ///
     /// - `message`: What the system reported.
-    case unreachable(message: String)
+    case network(message: String)
     /// The device is there, but nothing listens on the port.
     case refused
     /// The other side did not answer in time.
@@ -163,14 +163,14 @@ public enum SocketsError: Error, Equatable, Sendable {
     /// The server's certificate is not trusted, or it speaks no TLS.
     ///
     /// - `message`: What the system reported.
-    case notTrusted(message: String)
+    case untrusted(message: String)
     /// Another app, or this one, uses the port.
     case portInUse
     /// The system or the user does not let the app do this, such as when the
     /// user said no to the local network on iOS.
     ///
     /// - `message`: What the system reported.
-    case notAllowed(message: String)
+    case permissionDenied(message: String)
     /// The connection broke, or `close` was called before.
     case closed
     /// The operating system reported another failure.
@@ -184,18 +184,18 @@ extension SocketsError: Wire {
         switch try UInt32(from: &reader) {
         case 0: self = .unavailable
         case 1:
-            self = .unreachable(
+            self = .network(
                 message: try String(from: &reader)
             )
         case 2: self = .refused
         case 3: self = .timedOut
         case 4:
-            self = .notTrusted(
+            self = .untrusted(
                 message: try String(from: &reader)
             )
         case 5: self = .portInUse
         case 6:
-            self = .notAllowed(
+            self = .permissionDenied(
                 message: try String(from: &reader)
             )
         case 7: self = .closed
@@ -211,19 +211,19 @@ extension SocketsError: Wire {
         switch self {
         case .unavailable:
             UInt32(0).write(to: &writer)
-        case let .unreachable(message):
+        case let .network(message):
             UInt32(1).write(to: &writer)
             message.write(to: &writer)
         case .refused:
             UInt32(2).write(to: &writer)
         case .timedOut:
             UInt32(3).write(to: &writer)
-        case let .notTrusted(message):
+        case let .untrusted(message):
             UInt32(4).write(to: &writer)
             message.write(to: &writer)
         case .portInUse:
             UInt32(5).write(to: &writer)
-        case let .notAllowed(message):
+        case let .permissionDenied(message):
             UInt32(6).write(to: &writer)
             message.write(to: &writer)
         case .closed:

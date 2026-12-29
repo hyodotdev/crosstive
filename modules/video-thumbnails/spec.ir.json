@@ -42,7 +42,7 @@
       "docs": "Which frame to take and how to save it.",
       "fields": [
         {
-          "name": "time_ms",
+          "name": "position_ms",
           "type": {
             "kind": "option",
             "of": {

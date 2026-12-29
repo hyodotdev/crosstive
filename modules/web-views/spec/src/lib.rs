@@ -52,8 +52,8 @@ pub trait WebView {
     /// from `html`.
     fn run_script(&self, script: String);
 
-    /// Sends `data` to the page, once it is loaded, where it arrives as a `message` event of
-    /// `window` with the value in `event.data`. Dropped when the page is not
+    /// Sends `data` to the page, once it is loaded, where it arrives as a
+    /// message event of `window` with the value in `event.data`. Dropped when the page is not
     /// of `message_origins`.
     fn post_message(&self, data: Json);
 
@@ -74,7 +74,7 @@ pub trait WebView {
 
     /// The page called `crosstive.postMessage(value)`.
     #[crosstive::event]
-    fn message(&self) -> WebMessage;
+    fn message_received(&self) -> WebMessage;
 
     /// The page wants to go somewhere the view does not: another app, a site
     /// that is not in `opens`, or a window of its own. The app decides what
@@ -85,7 +85,7 @@ pub trait WebView {
     /// The page offers a file. Save it with `@crosstive/transfer`. Not sent on
     /// the web, where the browser saves it.
     #[crosstive::event]
-    fn download(&self) -> WebDownload;
+    fn download_started(&self) -> WebDownload;
 
     /// How high the page is, in points, once it is known and whenever it
     /// changes. Give the view this height to show the whole page without its
@@ -177,7 +177,7 @@ pub struct WebPage {
     /// Its title, or empty.
     pub title: String,
     /// Whether it is loading.
-    pub is_loading: bool,
+    pub loading: bool,
     /// How much of it is loaded, from `0` to `1`.
     pub progress: f64,
     /// Whether `go_back` has a page to go to.
@@ -211,11 +211,11 @@ pub struct WebFailure {
 #[crosstive::enumeration]
 pub enum WebFailureReason {
     /// The device has no connection.
-    Offline,
+    Network,
     /// No server has this name, or it does not answer.
     NotFound,
     /// The server took too long.
-    Timeout,
+    TimedOut,
     /// The connection is not safe: its certificate is wrong, or the system
     /// does not allow `http://`.
     Insecure,
@@ -225,7 +225,7 @@ pub enum WebFailureReason {
     /// with `reload`.
     Stopped,
     /// Something else.
-    Other,
+    Failed,
 }
 
 /// A value from the page.
@@ -268,7 +268,7 @@ pub struct WebDownload {
     /// Its MIME type, when the server says so.
     pub mime_type: Option<String>,
     /// Its size, when the server says so.
-    pub bytes: Option<f64>,
+    pub size: Option<f64>,
     /// The browser's name to send when the app gets the file.
     pub user_agent: Option<String>,
 }
@@ -354,11 +354,12 @@ pub enum WebData {
 #[crosstive::error]
 pub enum WebViewsError {
     /// It is not an address, or for a cookie not an `https://` or `http://`
-    /// one.
-    InvalidUrl,
-    /// The name, the value, or the domain is not one a cookie of this address
+    /// one, or its name, value, or domain is not one a cookie of this address
     /// can have.
-    InvalidCookie,
+    InvalidInput {
+        /// Which value, and why.
+        message: String,
+    },
     /// The device has no web view, such as while Android updates it.
     Unavailable,
 }

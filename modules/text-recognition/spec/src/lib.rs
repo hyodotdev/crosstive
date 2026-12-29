@@ -68,9 +68,9 @@ pub struct TextFrame {
 #[crosstive::error]
 pub enum TextRecognitionError {
     /// There is no picture at the URI, or it cannot be opened.
-    ImageUnreadable,
+    Unreadable,
     /// None of the languages is one of `languages`.
-    UnknownLanguage,
+    UnsupportedLanguage,
     /// Android could not download the reader: the device is offline, or has
     /// no Google Play services.
     Unavailable,

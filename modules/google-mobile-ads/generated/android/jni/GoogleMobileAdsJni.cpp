@@ -23,7 +23,7 @@ struct Bridge {
   jmethodID consent_;
   jmethodID resetConsent_;
   jmethodID load_;
-  jmethodID loaded_;
+  jmethodID isLoaded_;
   jmethodID show_;
   jmethodID openAdInspector_;
   jmethodID paidSubscribe;
@@ -37,8 +37,8 @@ struct Bridge {
   jmethodID bannerAdViewEventLoadedUnsubscribe;
   jmethodID bannerAdViewEventFailedSubscribe;
   jmethodID bannerAdViewEventFailedUnsubscribe;
-  jmethodID bannerAdViewEventImpressionSubscribe;
-  jmethodID bannerAdViewEventImpressionUnsubscribe;
+  jmethodID bannerAdViewEventImpressionRecordedSubscribe;
+  jmethodID bannerAdViewEventImpressionRecordedUnsubscribe;
   jmethodID bannerAdViewEventClickedSubscribe;
   jmethodID bannerAdViewEventClickedUnsubscribe;
   jmethodID bannerAdViewEventPaidSubscribe;
@@ -50,8 +50,8 @@ struct Bridge {
   jmethodID nativeAdViewEventLoadedUnsubscribe;
   jmethodID nativeAdViewEventFailedSubscribe;
   jmethodID nativeAdViewEventFailedUnsubscribe;
-  jmethodID nativeAdViewEventImpressionSubscribe;
-  jmethodID nativeAdViewEventImpressionUnsubscribe;
+  jmethodID nativeAdViewEventImpressionRecordedSubscribe;
+  jmethodID nativeAdViewEventImpressionRecordedUnsubscribe;
   jmethodID nativeAdViewEventClickedSubscribe;
   jmethodID nativeAdViewEventClickedUnsubscribe;
   jmethodID nativeAdViewEventPaidSubscribe;
@@ -75,7 +75,7 @@ const Bridge &bridge(JNIEnv *env) {
         env->GetStaticMethodID(cls, "consent", "(JJ)V"),
         env->GetStaticMethodID(cls, "resetConsent", "(JJ)V"),
         env->GetStaticMethodID(cls, "load", "([B[B[BJJ)V"),
-        env->GetStaticMethodID(cls, "loaded", "([BJJ)V"),
+        env->GetStaticMethodID(cls, "isLoaded", "([BJJ)V"),
         env->GetStaticMethodID(cls, "show", "([BJJ)V"),
         env->GetStaticMethodID(cls, "openAdInspector", "(JJ)V"),
         env->GetStaticMethodID(cls, "paidSubscribe", "(JJ)V"),
@@ -89,8 +89,8 @@ const Bridge &bridge(JNIEnv *env) {
         env->GetStaticMethodID(cls, "bannerAdViewEventLoadedUnsubscribe", "(J)V"),
         env->GetStaticMethodID(cls, "bannerAdViewEventFailedSubscribe", "(JJ)V"),
         env->GetStaticMethodID(cls, "bannerAdViewEventFailedUnsubscribe", "(J)V"),
-        env->GetStaticMethodID(cls, "bannerAdViewEventImpressionSubscribe", "(JJ)V"),
-        env->GetStaticMethodID(cls, "bannerAdViewEventImpressionUnsubscribe", "(J)V"),
+        env->GetStaticMethodID(cls, "bannerAdViewEventImpressionRecordedSubscribe", "(JJ)V"),
+        env->GetStaticMethodID(cls, "bannerAdViewEventImpressionRecordedUnsubscribe", "(J)V"),
         env->GetStaticMethodID(cls, "bannerAdViewEventClickedSubscribe", "(JJ)V"),
         env->GetStaticMethodID(cls, "bannerAdViewEventClickedUnsubscribe", "(J)V"),
         env->GetStaticMethodID(cls, "bannerAdViewEventPaidSubscribe", "(JJ)V"),
@@ -102,8 +102,8 @@ const Bridge &bridge(JNIEnv *env) {
         env->GetStaticMethodID(cls, "nativeAdViewEventLoadedUnsubscribe", "(J)V"),
         env->GetStaticMethodID(cls, "nativeAdViewEventFailedSubscribe", "(JJ)V"),
         env->GetStaticMethodID(cls, "nativeAdViewEventFailedUnsubscribe", "(J)V"),
-        env->GetStaticMethodID(cls, "nativeAdViewEventImpressionSubscribe", "(JJ)V"),
-        env->GetStaticMethodID(cls, "nativeAdViewEventImpressionUnsubscribe", "(J)V"),
+        env->GetStaticMethodID(cls, "nativeAdViewEventImpressionRecordedSubscribe", "(JJ)V"),
+        env->GetStaticMethodID(cls, "nativeAdViewEventImpressionRecordedUnsubscribe", "(J)V"),
         env->GetStaticMethodID(cls, "nativeAdViewEventClickedSubscribe", "(JJ)V"),
         env->GetStaticMethodID(cls, "nativeAdViewEventClickedUnsubscribe", "(J)V"),
         env->GetStaticMethodID(cls, "nativeAdViewEventPaidSubscribe", "(JJ)V"),
@@ -238,12 +238,12 @@ void cts_google_mobile_ads_load(const uint8_t *a0, size_t a0_len, const uint8_t 
   }
 }
 
-void cts_google_mobile_ads_loaded(const uint8_t *a0, size_t a0_len, void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
+void cts_google_mobile_ads_is_loaded(const uint8_t *a0, size_t a0_len, void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
   jbyteArray v0 = jni::toBytes(env, a0, a0_len);
-  env->CallStaticVoidMethod(b.cls, b.loaded_, v0, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  env->CallStaticVoidMethod(b.cls, b.isLoaded_, v0, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
   // The call only starts the member; a failure here means it never started.
   uint8_t *error = nullptr;
   size_t error_len = 0;
@@ -377,19 +377,19 @@ void cts_google_mobile_ads_banner_ad_view_event_failed_unsubscribe(void *cts_con
   env->ExceptionClear();
 }
 
-int32_t cts_google_mobile_ads_banner_ad_view_event_impression_subscribe(void *cts_context, void (*cts_emit)(void *, uint8_t *, size_t), uint8_t **cts_error, size_t *cts_error_len) {
+int32_t cts_google_mobile_ads_banner_ad_view_event_impression_recorded_subscribe(void *cts_context, void (*cts_emit)(void *, uint8_t *, size_t), uint8_t **cts_error, size_t *cts_error_len) {
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  env->CallStaticVoidMethod(b.cls, b.bannerAdViewEventImpressionSubscribe, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_emit));
+  env->CallStaticVoidMethod(b.cls, b.bannerAdViewEventImpressionRecordedSubscribe, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_emit));
   return jni::failure(env, cts_error, cts_error_len);
 }
 
-void cts_google_mobile_ads_banner_ad_view_event_impression_unsubscribe(void *cts_context) {
+void cts_google_mobile_ads_banner_ad_view_event_impression_recorded_unsubscribe(void *cts_context) {
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  env->CallStaticVoidMethod(b.cls, b.bannerAdViewEventImpressionUnsubscribe, reinterpret_cast<jlong>(cts_context));
+  env->CallStaticVoidMethod(b.cls, b.bannerAdViewEventImpressionRecordedUnsubscribe, reinterpret_cast<jlong>(cts_context));
   env->ExceptionClear();
 }
 
@@ -491,19 +491,19 @@ void cts_google_mobile_ads_native_ad_view_event_failed_unsubscribe(void *cts_con
   env->ExceptionClear();
 }
 
-int32_t cts_google_mobile_ads_native_ad_view_event_impression_subscribe(void *cts_context, void (*cts_emit)(void *, uint8_t *, size_t), uint8_t **cts_error, size_t *cts_error_len) {
+int32_t cts_google_mobile_ads_native_ad_view_event_impression_recorded_subscribe(void *cts_context, void (*cts_emit)(void *, uint8_t *, size_t), uint8_t **cts_error, size_t *cts_error_len) {
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  env->CallStaticVoidMethod(b.cls, b.nativeAdViewEventImpressionSubscribe, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_emit));
+  env->CallStaticVoidMethod(b.cls, b.nativeAdViewEventImpressionRecordedSubscribe, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_emit));
   return jni::failure(env, cts_error, cts_error_len);
 }
 
-void cts_google_mobile_ads_native_ad_view_event_impression_unsubscribe(void *cts_context) {
+void cts_google_mobile_ads_native_ad_view_event_impression_recorded_unsubscribe(void *cts_context) {
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  env->CallStaticVoidMethod(b.cls, b.nativeAdViewEventImpressionUnsubscribe, reinterpret_cast<jlong>(cts_context));
+  env->CallStaticVoidMethod(b.cls, b.nativeAdViewEventImpressionRecordedUnsubscribe, reinterpret_cast<jlong>(cts_context));
   env->ExceptionClear();
 }
 

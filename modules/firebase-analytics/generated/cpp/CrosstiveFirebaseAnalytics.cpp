@@ -135,7 +135,7 @@ jsi::Value setDefaultEventParams_(jsi::Runtime &rt, react::TurboModule &turboMod
 jsi::Value setSessionTimeout_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS
   crosstive::requireArgs(rt, count, 1, "FirebaseAnalytics.setSessionTimeout");
-  auto a0 = crosstive::F64::fromJs(rt, args[0], "seconds");
+  auto a0 = crosstive::F64::fromJs(rt, args[0], "timeoutMs");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
     cts_firebase_analytics_set_session_timeout(a0, context, &crosstive::complete<Abi, crosstive::Unit, FirebaseAnalyticsErrorCodec>);

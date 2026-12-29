@@ -38,9 +38,9 @@ public func cts_video_player_video_view_drop(_ a0: Int32, _ errorOut: Abi.Out, _
     return Abi.ok
 }
 
-@_cdecl("cts_video_player_video_view_call_seek")
-public func cts_video_player_video_view_call_seek(_ a0: Int32, _ a1: Double, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
-    videoViews.command(a0) { $0.seek(seconds: a1) }
+@_cdecl("cts_video_player_video_view_call_seek_to")
+public func cts_video_player_video_view_call_seek_to(_ a0: Int32, _ a1: Double, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
+    videoViews.command(a0) { $0.seekTo(positionMs: a1) }
     return Abi.ok
 }
 

@@ -174,10 +174,10 @@ export interface NativeAdContent {
   /** Whether the ad has a video. */
   hasVideo: boolean;
   /**
-   * Width of the picture or video divided by its height, or `0` when
-   * the ad has none.
+   * Width of the picture or video divided by its height, or `null`
+   * when the ad has none.
    */
-  mediaAspectRatio: number;
+  mediaAspectRatio: number | null;
   /** The height the view needs at its width, in points. */
   height: number;
 }
@@ -286,8 +286,8 @@ export type NativeAdLayout =
    */
   | 'card';
 
-/** Code of a {@link AdsError}. */
-export type AdsErrorCode =
+/** Code of a {@link GoogleMobileAdsError}. */
+export type GoogleMobileAdsErrorCode =
   /** The app sets no AdMob app id. */
   | 'not-configured'
   /** The app is not on screen, or another full-screen ad or form shows. */
@@ -299,6 +299,8 @@ export type AdsErrorCode =
   | 'not-loaded'
   /** No ad arrived. */
   | 'load-failed'
+  /** The volume is not from `0` to `1`. */
+  | 'invalid-input'
   /**
    * The ad or the form could not be shown, or consent could not be
    * updated.
@@ -306,9 +308,9 @@ export type AdsErrorCode =
   | 'failed';
 
 /** Why a GoogleMobileAds operation failed. */
-export class AdsError extends CrosstiveError {}
-export interface AdsError {
-  readonly code: AdsErrorCode;
+export class GoogleMobileAdsError extends CrosstiveError {}
+export interface GoogleMobileAdsError {
+  readonly code: GoogleMobileAdsErrorCode;
   /**
    * Google's error code.
    *
@@ -324,7 +326,7 @@ export interface BannerAdEvents {
   /** No ad arrived. */
   onFailed?: (event: AdFailure) => void;
   /** The ad was seen. */
-  onImpression?: (event: AdUnit) => void;
+  onImpressionRecorded?: (event: AdUnit) => void;
   /** The user touched the ad. */
   onClicked?: (event: AdUnit) => void;
   /** The ad earned money. */
@@ -351,7 +353,7 @@ export const BannerAd: ViewComponent<BannerAdProps, BannerAdEvents, BannerAdHand
   update: 'bannerAdViewProps',
   drop: 'bannerAdViewDrop',
   commands: {reload: 'bannerAdViewCallReload'},
-  events: {onLoaded: 'onBannerAdViewEventLoaded', onFailed: 'onBannerAdViewEventFailed', onImpression: 'onBannerAdViewEventImpression', onClicked: 'onBannerAdViewEventClicked', onPaid: 'onBannerAdViewEventPaid'},
+  events: {onLoaded: 'onBannerAdViewEventLoaded', onFailed: 'onBannerAdViewEventFailed', onImpressionRecorded: 'onBannerAdViewEventImpressionRecorded', onClicked: 'onBannerAdViewEventClicked', onPaid: 'onBannerAdViewEventPaid'},
   platforms: ['android', 'ios'],
 });
 
@@ -362,7 +364,7 @@ export interface NativeAdEvents {
   /** No ad arrived. Hide the view. */
   onFailed?: (event: AdFailure) => void;
   /** The ad was seen. */
-  onImpression?: (event: AdUnit) => void;
+  onImpressionRecorded?: (event: AdUnit) => void;
   /** The user touched the ad. */
   onClicked?: (event: AdUnit) => void;
   /** The ad earned money. */
@@ -390,7 +392,7 @@ export const NativeAd: ViewComponent<NativeAdProps, NativeAdEvents, NativeAdHand
   update: 'nativeAdViewProps',
   drop: 'nativeAdViewDrop',
   commands: {reload: 'nativeAdViewCallReload'},
-  events: {onLoaded: 'onNativeAdViewEventLoaded', onFailed: 'onNativeAdViewEventFailed', onImpression: 'onNativeAdViewEventImpression', onClicked: 'onNativeAdViewEventClicked', onPaid: 'onNativeAdViewEventPaid'},
+  events: {onLoaded: 'onNativeAdViewEventLoaded', onFailed: 'onNativeAdViewEventFailed', onImpressionRecorded: 'onNativeAdViewEventImpressionRecorded', onClicked: 'onNativeAdViewEventClicked', onPaid: 'onNativeAdViewEventPaid'},
   platforms: ['android', 'ios'],
 });
 
@@ -406,7 +408,7 @@ export interface GoogleMobileAdsModule {
    * Available on Android and iOS only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
    *
-   * @throws {AdsError}
+   * @throws {GoogleMobileAdsError}
    */
   start(): Promise<void>;
 
@@ -416,7 +418,7 @@ export interface GoogleMobileAdsModule {
    * Available on Android and iOS only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
    *
-   * @throws {AdsError}
+   * @throws {GoogleMobileAdsError}
    */
   configure(settings: AdSettings): Promise<void>;
 
@@ -427,7 +429,7 @@ export interface GoogleMobileAdsModule {
    * Available on Android and iOS only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
    *
-   * @throws {AdsError}
+   * @throws {GoogleMobileAdsError}
    */
   updateConsent(options?: ConsentOptions): Promise<ConsentState>;
 
@@ -438,7 +440,7 @@ export interface GoogleMobileAdsModule {
    * Available on Android and iOS only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
    *
-   * @throws {AdsError}
+   * @throws {GoogleMobileAdsError}
    */
   showConsentForm(): Promise<ConsentState>;
 
@@ -450,7 +452,7 @@ export interface GoogleMobileAdsModule {
    * Available on Android and iOS only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
    *
-   * @throws {AdsError}
+   * @throws {GoogleMobileAdsError}
    */
   showPrivacyOptions(): Promise<ConsentState>;
 
@@ -477,7 +479,7 @@ export interface GoogleMobileAdsModule {
    * Available on Android and iOS only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
    *
-   * @throws {AdsError}
+   * @throws {GoogleMobileAdsError}
    */
   load(format: FullScreenFormat, unitId: string, options?: AdRequest): Promise<void>;
 
@@ -487,7 +489,7 @@ export interface GoogleMobileAdsModule {
    * Available on Android and iOS only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
    */
-  loaded(unitId: string): Promise<boolean>;
+  isLoaded(unitId: string): Promise<boolean>;
 
   /**
    * Shows the ad `load` holds for this unit over the app and waits
@@ -497,7 +499,7 @@ export interface GoogleMobileAdsModule {
    * Available on Android and iOS only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
    *
-   * @throws {AdsError}
+   * @throws {GoogleMobileAdsError}
    */
   show(unitId: string): Promise<AdReward | null>;
 
@@ -508,7 +510,7 @@ export interface GoogleMobileAdsModule {
    * Available on Android and iOS only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
    *
-   * @throws {AdsError}
+   * @throws {GoogleMobileAdsError}
    */
   openAdInspector(): Promise<void>;
 
@@ -533,8 +535,8 @@ export interface GoogleMobileAdsModule {
  * Shows ads from Google AdMob, and asks for the consent they need. Implemented in Swift and Kotlin with the Google Mobile Ads
  * SDK and the User Messaging Platform.
  */
-export const GoogleMobileAds: GoogleMobileAdsModule = requireModule<GoogleMobileAdsModule>('GoogleMobileAds', {AdsError}, {
-  AdsError: {
+export const GoogleMobileAds: GoogleMobileAdsModule = requireModule<GoogleMobileAdsModule>('GoogleMobileAds', {GoogleMobileAdsError}, {
+  GoogleMobileAdsError: {
     "not-configured": "The app sets no AdMob app id.",
     "busy": "The app is not on screen, or another full-screen ad or form shows.",
     "not-loaded": "`show` found no ad for the unit: `load` was not called, has not finished, or the ad was shown or expired.",

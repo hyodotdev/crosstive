@@ -22,13 +22,13 @@ const VoiceQuality: c.Codec = c.plainEnum(['default', 'enhanced', 'premium']);
 const SpeechError = c.error('SpeechError', [
   ['unavailable', []],
   ['invalid-input', [['message', () => c.string]]],
-  ['voice-not-found', []],
+  ['not-found', []],
 ]);
 
 const module: PlatformModule = {
   kind: 'platform',
   name: 'Speech',
-  implementation: web satisfies Pick<SpeechModule, 'speak' | 'stop' | 'pause' | 'resume' | 'speaking' | 'voices' | 'onStarted' | 'onWordReached' | 'onFinished' | 'onStopped' | 'onFailed'>,
+  implementation: web satisfies Pick<SpeechModule, 'speak' | 'stop' | 'pause' | 'resume' | 'isSpeaking' | 'voices' | 'onStarted' | 'onWordReached' | 'onFinished' | 'onStopped' | 'onFailed'>,
   members: [
     {
       kind: 'async',
@@ -64,8 +64,8 @@ const module: PlatformModule = {
     },
     {
       kind: 'async',
-      name: 'speaking',
-      symbol: 'speaking',
+      name: 'isSpeaking',
+      symbol: 'is_speaking',
       params: [],
       returns: c.bool,
       error: null,

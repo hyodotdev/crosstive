@@ -38,7 +38,7 @@ void cts_contacts_list(const uint8_t *options, size_t options_len, void *cts_con
 
 void cts_contacts_find(const uint8_t *id, size_t id_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
-void cts_contacts_picture(const uint8_t *id, size_t id_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+void cts_contacts_image(const uint8_t *id, size_t id_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
 void cts_contacts_add(const uint8_t *contact, size_t contact_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 

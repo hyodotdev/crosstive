@@ -4,7 +4,7 @@ import CrosstiveRuntime
 import Foundation
 
 /// The user's answer about tracking.
-public enum TrackingStatus: Equatable, Sendable {
+public enum TrackingPermission: Equatable, Sendable {
     /// Not asked yet.
     case notAsked
     /// The user allowed it.
@@ -13,13 +13,13 @@ public enum TrackingStatus: Equatable, Sendable {
     case denied
 }
 
-extension TrackingStatus: Wire {
+extension TrackingPermission: Wire {
     public init(from reader: inout WireReader) throws {
         switch try UInt32(from: &reader) {
         case 0: self = .notAsked
         case 1: self = .granted
         case 2: self = .denied
-        default: throw WireError("unknown `TrackingStatus` variant")
+        default: throw WireError("unknown `TrackingPermission` variant")
         }
     }
 
@@ -46,11 +46,11 @@ public protocol TrackingTransparencySpec: AnyObject {
     init() throws
 
     /// The user's answer so far, without asking.
-    func status() -> TrackingStatus
+    func permission() -> TrackingPermission
 
     /// Asks the first time and returns the answer. Later calls return it
     /// without asking.
-    func request() async -> TrackingStatus
+    func requestPermission() async -> TrackingPermission
 
     /// Runs when the JavaScript that used the module is gone, such as on a
     /// reload. Stop what it started; the next JavaScript gets the same instance.

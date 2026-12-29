@@ -14,4 +14,4 @@ This file holds what is specific to Location.
 - **`watch` lives in `Tracker`** on both platforms, and Android's compass in
   `Compass`. Both measure from the top of the device, however the screen is turned.
 - **`requestPermission({ precise: true })`** asks for the exact position on
-  Android 12 and later; `precise` tells what the user chose on both platforms.
+  Android 12 and later; `isPrecise` tells what the user chose on both platforms.

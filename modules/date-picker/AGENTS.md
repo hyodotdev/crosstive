@@ -33,7 +33,7 @@ This file holds what is specific to DatePicker.
   last props' `value` again, and while a finger or a decelerating wheel is on
   the picker (a scroll view tracking or decelerating on iOS, a touch on
   Android) it waits another 250 ms. Only props other than `value`, `enabled`,
-  `accentColor`, and `appearance` rebuild the picker.
+  `accentColor`, and `dark` rebuild the picker.
 - **iOS `pick` settles however the sheet goes**: the buttons, a swipe, a tap
   outside, or the app dismissing a controller under it (a `Modal` closed from
   code), which UIKit does without making the sheet `isBeingDismissed`; the
@@ -42,7 +42,7 @@ This file holds what is specific to DatePicker.
 - **The web's field keeps a value outside the bounds while the user types**, because the
   first digit of a year is a year too. It moves into them on Enter or when the field
   loses focus.
-- **The web** throws `not-allowed` when the page has no user activation, and
+- **The web** throws `unavailable` when the page has no user activation, and
   for a `NotAllowedError` from `showPicker`.
 - **Verify:** type-check Swift for iOS 15.1 and 27.0, compile Kotlin against
   android.jar, run the DateText cases in several time zones, then the

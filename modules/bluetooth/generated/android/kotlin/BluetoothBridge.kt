@@ -51,7 +51,7 @@ internal object BluetoothBridge {
 
     @JvmStatic
     fun requestPermission(context: Long, done: Long) = calls.launch(context, done) {
-        bluetoothErrorOr { val value = module.requestPermission(); encode { bluetoothAccess(value) } }
+        bluetoothErrorOr { val value = module.requestPermission(); encode { bluetoothPermission(value) } }
     }
 
     @JvmStatic

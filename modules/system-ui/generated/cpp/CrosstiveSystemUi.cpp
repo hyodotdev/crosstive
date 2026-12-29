@@ -27,7 +27,8 @@ struct SystemUiErrorCodec {
     jsi::Object fields(rt);
     switch (r.take<uint32_t>()) {
       case 0:
-        crosstive::throwError(rt, module, "SystemUiError", "invalid-color", std::move(fields));
+        fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
+        crosstive::throwError(rt, module, "SystemUiError", "invalid-input", std::move(fields));
       default:
         crosstive::malformed();
     }

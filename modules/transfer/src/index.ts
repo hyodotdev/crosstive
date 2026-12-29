@@ -103,9 +103,9 @@ export type TransferErrorCode =
    */
   | 'invalid-input'
   /** The file to upload cannot be read. */
-  | 'file-unreadable'
+  | 'unreadable'
   /** The file to download to cannot be written. */
-  | 'file-unwritable'
+  | 'unwritable'
   /** The server answered the download with a status outside 200 to 299. */
   | 'http-status'
   /** The transfer timed out: no data moved for `timeoutMs`. */
@@ -181,7 +181,7 @@ export const Transfer: TransferModule = requireModule<TransferModule>('Transfer'
   TransferError: {
     "cancelled": "The transfer was cancelled.",
     "busy": "A transfer with this ID is running, or, except in a browser, one with `resume` that downloads the same URL to the same file.",
-    "file-unreadable": "The file to upload cannot be read.",
+    "unreadable": "The file to upload cannot be read.",
     "http-status": "The server answered the download with a status outside 200 to 299.",
     "timed-out": "The transfer timed out: no data moved for `timeoutMs`.",
   },

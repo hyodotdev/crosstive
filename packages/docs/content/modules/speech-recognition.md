@@ -38,7 +38,7 @@ export async function dictate(): Promise<string> {
 - **The web** asks for the microphone in the browser, on `https://` pages and
   `localhost` only.
 
-`available()` tells whether the device can recognize speech. Some browsers, such
+`isAvailable()` tells whether the device can recognize speech. Some browsers, such
 as Firefox, and Android devices without a speech app cannot.
 
 ## Show the text while the user speaks
@@ -70,7 +70,7 @@ export function Dictation() {
     setListening(true);
     try {
       await SpeechRecognition.requestPermission();
-      setText(await SpeechRecognition.listen({ locale: "en-US" }));
+      setText(await SpeechRecognition.listen({ language: "en-US" }));
     } catch (error) {
       if (!(error instanceof SpeechRecognitionError)) throw error;
       setText(error.message);
@@ -108,12 +108,12 @@ the meantime, the app's sounds stop instead, and that app goes on.
 
 | Option       | What it does                                                             |
 | ------------ | ------------------------------------------------------------------------ |
-| `locale`     | The language as a BCP 47 tag, such as `"ko-KR"`; the device's unless set |
+| `language`   | The language as a BCP 47 tag, such as `"ko-KR"`; the device's unless set |
 | `continuous` | Goes on over pauses until `stop`                                         |
 | `phrases`    | Names and terms to expect. Android uses them from version 13 on; not web |
 | `onDevice`   | Fails rather than sending the sound to a server                          |
 
-`locales()` lists the languages. The list is empty in browsers and before
+`languages()` lists the languages. The list is empty in browsers and before
 Android 13, where the system does not tell.
 
 ## Where the sound goes
@@ -126,28 +126,29 @@ Android 13, where the system does not tell.
 | Web              | By the browser, mostly on its maker's server                                                                                                   |
 
 With `onDevice: true` the sound stays on the device, and `listen` fails with
-`locale-unsupported` where that cannot be had. On Android this needs version 12.
+`unsupported-language` where that cannot be had. On Android this needs version 12.
 
 ## Turn a recording into text
 
 On iOS, `transcribeIOS` reads a sound or video file. `lines` holds the text in
-parts short enough for subtitles, each with its times in seconds:
+parts short enough for subtitles, each with its times in milliseconds:
 
 ```ts
 import { SpeechRecognition } from "@crosstive/speech-recognition";
 import { Platform } from "react-native";
 
-const clock = (seconds: number) =>
-  new Date(seconds * 1000).toISOString().slice(11, 23);
+const clock = (milliseconds: number) =>
+  new Date(milliseconds).toISOString().slice(11, 23);
 
 /** WebVTT subtitles for a recording in English. */
 export async function subtitles(uri: string): Promise<string | null> {
   if (Platform.OS !== "ios") return null;
   const { lines } = await SpeechRecognition.transcribeIOS(uri, {
-    locale: "en-US",
+    language: "en-US",
   });
   const cues = lines.map(
-    ({ start, end, text }) => `${clock(start)} --> ${clock(end)}\n${text}`,
+    ({ startMs, endMs, text }) =>
+      `${clock(startMs)} --> ${clock(endMs)}\n${text}`,
   );
   return ["WEBVTT", ...cues].join("\n\n");
 }
@@ -158,11 +159,12 @@ export async function subtitles(uri: string): Promise<string | null> {
 
 ## Errors
 
-| Code                 | When                                                         | Then                                   |
-| -------------------- | ------------------------------------------------------------ | -------------------------------------- |
-| `permission-denied`  | The app may not listen                                       | Call `requestPermission` first         |
-| `busy`               | It listens already, or the app is not on screen              | Call `stop`, or wait                   |
-| `locale-unsupported` | The recognizer does not know the language, or not `onDevice` | Offer one of `locales()`               |
-| `offline`            | The recognizer needs a network                               | Try again later                        |
-| `file-unreadable`    | The file is not there, or holds no sound                     | Check the URI                          |
-| `failed`             | Anything else; `message` holds what the system said          | Show it, and let the user type instead |
+| Code                   | When                                                         | Then                                   |
+| ---------------------- | ------------------------------------------------------------ | -------------------------------------- |
+| `permission-denied`    | The app may not listen                                       | Call `requestPermission` first         |
+| `busy`                 | It listens already, or the app is not on screen              | Call `stop`, or wait                   |
+| `unavailable`          | The device or the browser has no recognizer                  | Hide the button                        |
+| `unsupported-language` | The recognizer does not know the language, or not `onDevice` | Offer one of `languages()`             |
+| `network`              | The recognizer needs a network                               | Try again later                        |
+| `unreadable`           | The file is not there, or holds no sound                     | Check the URI                          |
+| `failed`               | Anything else; `message` holds what the system said          | Show it, and let the user type instead |

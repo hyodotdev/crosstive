@@ -159,7 +159,7 @@ public struct WebPage: Equatable, Sendable {
     /// Its title, or empty.
     public var title: String
     /// Whether it is loading.
-    public var isLoading: Bool
+    public var loading: Bool
     /// How much of it is loaded, from `0` to `1`.
     public var progress: Double
     /// Whether `go_back` has a page to go to.
@@ -167,10 +167,10 @@ public struct WebPage: Equatable, Sendable {
     /// Whether `go_forward` has a page to go to.
     public var canGoForward: Bool
 
-    public init(url: String, title: String, isLoading: Bool, progress: Double, canGoBack: Bool, canGoForward: Bool) {
+    public init(url: String, title: String, loading: Bool, progress: Double, canGoBack: Bool, canGoForward: Bool) {
         self.url = url
         self.title = title
-        self.isLoading = isLoading
+        self.loading = loading
         self.progress = progress
         self.canGoBack = canGoBack
         self.canGoForward = canGoForward
@@ -181,7 +181,7 @@ extension WebPage: Wire {
     public init(from reader: inout WireReader) throws {
         url = try String(from: &reader)
         title = try String(from: &reader)
-        isLoading = try Bool(from: &reader)
+        loading = try Bool(from: &reader)
         progress = try Double(from: &reader)
         canGoBack = try Bool(from: &reader)
         canGoForward = try Bool(from: &reader)
@@ -190,7 +190,7 @@ extension WebPage: Wire {
     public func write(to writer: inout WireWriter) {
         url.write(to: &writer)
         title.write(to: &writer)
-        isLoading.write(to: &writer)
+        loading.write(to: &writer)
         progress.write(to: &writer)
         canGoBack.write(to: &writer)
         canGoForward.write(to: &writer)
@@ -313,15 +313,15 @@ public struct WebDownload: Equatable, Sendable {
     /// Its MIME type, when the server says so.
     public var mimeType: String?
     /// Its size, when the server says so.
-    public var bytes: Double?
+    public var size: Double?
     /// The browser's name to send when the app gets the file.
     public var userAgent: String?
 
-    public init(url: String, fileName: String, mimeType: String?, bytes: Double?, userAgent: String?) {
+    public init(url: String, fileName: String, mimeType: String?, size: Double?, userAgent: String?) {
         self.url = url
         self.fileName = fileName
         self.mimeType = mimeType
-        self.bytes = bytes
+        self.size = size
         self.userAgent = userAgent
     }
 }
@@ -331,7 +331,7 @@ extension WebDownload: Wire {
         url = try String(from: &reader)
         fileName = try String(from: &reader)
         mimeType = try Optional<String>(from: &reader)
-        bytes = try Optional<Double>(from: &reader)
+        size = try Optional<Double>(from: &reader)
         userAgent = try Optional<String>(from: &reader)
     }
 
@@ -339,7 +339,7 @@ extension WebDownload: Wire {
         url.write(to: &writer)
         fileName.write(to: &writer)
         mimeType.write(to: &writer)
-        bytes.write(to: &writer)
+        size.write(to: &writer)
         userAgent.write(to: &writer)
     }
 }
@@ -472,11 +472,11 @@ extension WebCookie: Wire {
 /// Why a page is not there.
 public enum WebFailureReason: Equatable, Sendable {
     /// The device has no connection.
-    case offline
+    case network
     /// No server has this name, or it does not answer.
     case notFound
     /// The server took too long.
-    case timeout
+    case timedOut
     /// The connection is not safe: its certificate is wrong, or the system
     /// does not allow `http://`.
     case insecure
@@ -486,30 +486,30 @@ public enum WebFailureReason: Equatable, Sendable {
     /// with `reload`.
     case stopped
     /// Something else.
-    case other
+    case failed
 }
 
 extension WebFailureReason: Wire {
     public init(from reader: inout WireReader) throws {
         switch try UInt32(from: &reader) {
-        case 0: self = .offline
+        case 0: self = .network
         case 1: self = .notFound
-        case 2: self = .timeout
+        case 2: self = .timedOut
         case 3: self = .insecure
         case 4: self = .http
         case 5: self = .stopped
-        case 6: self = .other
+        case 6: self = .failed
         default: throw WireError("unknown `WebFailureReason` variant")
         }
     }
 
     public func write(to writer: inout WireWriter) {
         switch self {
-        case .offline:
+        case .network:
             UInt32(0).write(to: &writer)
         case .notFound:
             UInt32(1).write(to: &writer)
-        case .timeout:
+        case .timedOut:
             UInt32(2).write(to: &writer)
         case .insecure:
             UInt32(3).write(to: &writer)
@@ -517,7 +517,7 @@ extension WebFailureReason: Wire {
             UInt32(4).write(to: &writer)
         case .stopped:
             UInt32(5).write(to: &writer)
-        case .other:
+        case .failed:
             UInt32(6).write(to: &writer)
         }
     }
@@ -627,11 +627,11 @@ extension WebData: Wire {
 /// Why a WebViews operation failed.
 public enum WebViewsError: Error, Equatable, Sendable {
     /// It is not an address, or for a cookie not an `https://` or `http://`
-    /// one.
-    case invalidUrl
-    /// The name, the value, or the domain is not one a cookie of this address
+    /// one, or its name, value, or domain is not one a cookie of this address
     /// can have.
-    case invalidCookie
+    ///
+    /// - `message`: Which value, and why.
+    case invalidInput(message: String)
     /// The device has no web view, such as while Android updates it.
     case unavailable
 }
@@ -639,21 +639,22 @@ public enum WebViewsError: Error, Equatable, Sendable {
 extension WebViewsError: Wire {
     public init(from reader: inout WireReader) throws {
         switch try UInt32(from: &reader) {
-        case 0: self = .invalidUrl
-        case 1: self = .invalidCookie
-        case 2: self = .unavailable
+        case 0:
+            self = .invalidInput(
+                message: try String(from: &reader)
+            )
+        case 1: self = .unavailable
         default: throw WireError("unknown `WebViewsError` variant")
         }
     }
 
     public func write(to writer: inout WireWriter) {
         switch self {
-        case .invalidUrl:
+        case let .invalidInput(message):
             UInt32(0).write(to: &writer)
-        case .invalidCookie:
-            UInt32(1).write(to: &writer)
+            message.write(to: &writer)
         case .unavailable:
-            UInt32(2).write(to: &writer)
+            UInt32(1).write(to: &writer)
         }
     }
 }
@@ -690,8 +691,8 @@ public protocol WebViewSpec: UIView {
     /// from `html`.
     func runScript(script: String)
 
-    /// Sends `data` to the page, once it is loaded, where it arrives as a `message` event of
-    /// `window` with the value in `event.data`. Dropped when the page is not
+    /// Sends `data` to the page, once it is loaded, where it arrives as a
+    /// message event of `window` with the value in `event.data`. Dropped when the page is not
     /// of `message_origins`.
     func postMessage(data: Json)
 }
@@ -731,9 +732,9 @@ public struct WebViewEvents {
     }
 
     /// The page called `crosstive.postMessage(value)`.
-    public func message(_ event: WebMessage) {
+    public func messageReceived(_ event: WebMessage) {
         guard let viewId else { return }
-        WebViewChannels.message.send(WebViewMessageEvent(viewId: viewId, value: event))
+        WebViewChannels.messageReceived.send(WebViewMessageReceivedEvent(viewId: viewId, value: event))
     }
 
     /// The page wants to go somewhere the view does not: another app, a site
@@ -746,9 +747,9 @@ public struct WebViewEvents {
 
     /// The page offers a file. Save it with `@crosstive/transfer`. Not sent on
     /// the web, where the browser saves it.
-    public func download(_ event: WebDownload) {
+    public func downloadStarted(_ event: WebDownload) {
         guard let viewId else { return }
-        WebViewChannels.download.send(WebViewDownloadEvent(viewId: viewId, value: event))
+        WebViewChannels.downloadStarted.send(WebViewDownloadStartedEvent(viewId: viewId, value: event))
     }
 
     /// How high the page is, in points, once it is known and whenever it
@@ -765,9 +766,9 @@ enum WebViewChannels {
     static let changed = Broadcast<WebViewChangedEvent>()
     static let loaded = Broadcast<WebViewLoadedEvent>()
     static let failed = Broadcast<WebViewFailedEvent>()
-    static let message = Broadcast<WebViewMessageEvent>()
+    static let messageReceived = Broadcast<WebViewMessageReceivedEvent>()
     static let linkLeft = Broadcast<WebViewLinkLeftEvent>()
-    static let download = Broadcast<WebViewDownloadEvent>()
+    static let downloadStarted = Broadcast<WebViewDownloadStartedEvent>()
     static let sized = Broadcast<WebViewSizedEvent>()
 }
 
@@ -837,7 +838,7 @@ extension WebViewFailedEvent: Wire {
     }
 }
 
-struct WebViewMessageEvent: Equatable, Sendable {
+struct WebViewMessageReceivedEvent: Equatable, Sendable {
     var viewId: Int32
     var value: WebMessage
 
@@ -847,7 +848,7 @@ struct WebViewMessageEvent: Equatable, Sendable {
     }
 }
 
-extension WebViewMessageEvent: Wire {
+extension WebViewMessageReceivedEvent: Wire {
     init(from reader: inout WireReader) throws {
         viewId = try Int32(from: &reader)
         value = try WebMessage(from: &reader)
@@ -881,7 +882,7 @@ extension WebViewLinkLeftEvent: Wire {
     }
 }
 
-struct WebViewDownloadEvent: Equatable, Sendable {
+struct WebViewDownloadStartedEvent: Equatable, Sendable {
     var viewId: Int32
     var value: WebDownload
 
@@ -891,7 +892,7 @@ struct WebViewDownloadEvent: Equatable, Sendable {
     }
 }
 
-extension WebViewDownloadEvent: Wire {
+extension WebViewDownloadStartedEvent: Wire {
     init(from reader: inout WireReader) throws {
         viewId = try Int32(from: &reader)
         value = try WebDownload(from: &reader)

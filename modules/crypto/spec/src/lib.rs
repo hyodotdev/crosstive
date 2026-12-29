@@ -48,17 +48,20 @@ pub enum DigestAlgorithm {
 #[crosstive::error]
 pub enum CryptoError {
     /// The requested length is above the limit for one call.
-    LengthTooLarge {
+    TooLarge {
         /// Largest length one call accepts.
         max: u32,
     },
     /// The key of `encrypt` or `decrypt` does not have 16 or 32 bytes.
-    InvalidKey,
+    InvalidInput {
+        /// Which value, and why.
+        message: String,
+    },
     /// The data is not what `encrypt` returned with this key, or it was
     /// changed.
     DecryptionFailed,
     /// The operating system could not provide random bytes.
-    RandomUnavailable {
+    Failed {
         /// What the operating system reported.
         message: String,
     },

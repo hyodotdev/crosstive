@@ -15,7 +15,7 @@ const OrientationLock: c.Codec = c.plainEnum(['portrait', 'portrait-down', 'any-
 
 const ScreenOrientationError = c.error('ScreenOrientationError', [
   ['busy', []],
-  ['unsupported', []],
+  ['unavailable', []],
   ['failed', [['message', () => c.string]]],
 ]);
 

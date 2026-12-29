@@ -122,7 +122,7 @@ void PaymentRequestCodec::write(jsi::Runtime &rt, const jsi::Value &value, cross
   crosstive::Opt<crosstive::List<PaymentItemCodec>>::write(rt, object.getProperty(rt, "items"), w, "items");
   crosstive::Opt<crosstive::List<CardNetworkCodec>>::write(rt, object.getProperty(rt, "networks"), w, "networks");
   crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "needsEmail"), w, "needsEmail");
-  crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "needsPhone"), w, "needsPhone");
+  crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "needsPhoneNumber"), w, "needsPhoneNumber");
   crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "needsBillingAddress"), w, "needsBillingAddress");
   crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "needsShippingAddress"), w, "needsShippingAddress");
   crosstive::Opt<ApplePayCodec>::write(rt, object.getProperty(rt, "apple"), w, "apple");
@@ -138,7 +138,7 @@ jsi::Value PaymentRequestCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   object.setProperty(rt, "items", crosstive::Opt<crosstive::List<PaymentItemCodec>>::read(rt, r));
   object.setProperty(rt, "networks", crosstive::Opt<crosstive::List<CardNetworkCodec>>::read(rt, r));
   object.setProperty(rt, "needsEmail", crosstive::Opt<crosstive::Bool>::read(rt, r));
-  object.setProperty(rt, "needsPhone", crosstive::Opt<crosstive::Bool>::read(rt, r));
+  object.setProperty(rt, "needsPhoneNumber", crosstive::Opt<crosstive::Bool>::read(rt, r));
   object.setProperty(rt, "needsBillingAddress", crosstive::Opt<crosstive::Bool>::read(rt, r));
   object.setProperty(rt, "needsShippingAddress", crosstive::Opt<crosstive::Bool>::read(rt, r));
   object.setProperty(rt, "apple", crosstive::Opt<ApplePayCodec>::read(rt, r));
@@ -191,7 +191,7 @@ void PaymentCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::W
   crosstive::Str::write(rt, object.getProperty(rt, "card"), w, "card");
   crosstive::Str::write(rt, object.getProperty(rt, "network"), w, "network");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "email"), w, "email");
-  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "phone"), w, "phone");
+  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "phoneNumber"), w, "phoneNumber");
   crosstive::Opt<PostalAddressCodec>::write(rt, object.getProperty(rt, "billingAddress"), w, "billingAddress");
   crosstive::Opt<PostalAddressCodec>::write(rt, object.getProperty(rt, "shippingAddress"), w, "shippingAddress");
 }
@@ -202,7 +202,7 @@ jsi::Value PaymentCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   object.setProperty(rt, "card", crosstive::Str::read(rt, r));
   object.setProperty(rt, "network", crosstive::Str::read(rt, r));
   object.setProperty(rt, "email", crosstive::Opt<crosstive::Str>::read(rt, r));
-  object.setProperty(rt, "phone", crosstive::Opt<crosstive::Str>::read(rt, r));
+  object.setProperty(rt, "phoneNumber", crosstive::Opt<crosstive::Str>::read(rt, r));
   object.setProperty(rt, "billingAddress", crosstive::Opt<PostalAddressCodec>::read(rt, r));
   object.setProperty(rt, "shippingAddress", crosstive::Opt<PostalAddressCodec>::read(rt, r));
   return object;

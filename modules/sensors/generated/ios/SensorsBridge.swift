@@ -25,13 +25,13 @@ public func cts_sensors_javascript_stopped() {
     instance.module?.javaScriptStopped()
 }
 
-@_cdecl("cts_sensors_available")
-public func cts_sensors_available(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
+@_cdecl("cts_sensors_is_available")
+public func cts_sensors_is_available(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
     guard let v0: Sensor = completion.decode(a0, a0Len) else { return }
     calls.start {
         guard let module = completion.module(instance) else { return }
-        completion.resolve(await module.available(sensor: v0))
+        completion.resolve(await module.isAvailable(sensor: v0))
     }
 }
 
@@ -68,7 +68,7 @@ public func cts_sensors_set_interval(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, 
     guard let module = Abi.module(instance, errorOut, errorLen) else { return Abi.internalError }
     guard let v0: Sensor = Abi.decode(a0, a0Len, errorOut, errorLen) else { return Abi.internalError }
     do throws(SensorsError) {
-        try module.setInterval(sensor: v0, milliseconds: a1)
+        try module.setInterval(sensor: v0, intervalMs: a1)
         return Abi.ok
     } catch {
         return Abi.fail(error, errorOut, errorLen)

@@ -13,9 +13,9 @@ export interface CompactReport {
 /** Code of a {@link KvError}. */
 export type KvErrorCode =
   /** Reading or writing the storage file failed. */
-  | 'io'
+  | 'failed'
   /** The storage file exists but cannot be read as Kv data. */
-  | 'corrupted';
+  | 'unreadable';
 
 /** Why a Kv operation failed. */
 export class KvError extends CrosstiveError {}
@@ -72,6 +72,6 @@ export interface KvModule {
 /** Persistent key-value storage backed by a Rust engine. */
 export const Kv: KvModule = requireModule<KvModule>('Kv', {KvError}, {
   KvError: {
-    "corrupted": "The storage file exists but cannot be read as Kv data.",
+    "unreadable": "The storage file exists but cannot be read as Kv data.",
   },
 });

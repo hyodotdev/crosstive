@@ -17,8 +17,8 @@ struct Abi {
 };
 
 struct TranslatorAvailabilityNames {
-  static constexpr const char *names[] = {"available", "downloadable", "downloading", "unsupported"};
-  static constexpr const char *expected = "'available', 'downloadable', 'downloading', or 'unsupported'";
+  static constexpr const char *names[] = {"available", "downloadable", "downloading", "unavailable"};
+  static constexpr const char *expected = "'available', 'downloadable', 'downloading', or 'unavailable'";
 };
 using TranslatorAvailabilityCodec = crosstive::PlainEnum<TranslatorAvailabilityNames>;
 
@@ -65,12 +65,14 @@ struct TranslatorErrorCodec {
       case 0:
         crosstive::throwError(rt, module, "TranslatorError", "unknown-language", std::move(fields));
       case 1:
-        crosstive::throwError(rt, module, "TranslatorError", "unsupported-languages", std::move(fields));
+        crosstive::throwError(rt, module, "TranslatorError", "unsupported-language", std::move(fields));
       case 2:
         crosstive::throwError(rt, module, "TranslatorError", "not-downloaded", std::move(fields));
       case 3:
-        crosstive::throwError(rt, module, "TranslatorError", "unavailable", std::move(fields));
+        crosstive::throwError(rt, module, "TranslatorError", "busy", std::move(fields));
       case 4:
+        crosstive::throwError(rt, module, "TranslatorError", "unavailable", std::move(fields));
+      case 5:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "TranslatorError", "failed", std::move(fields));
       default:

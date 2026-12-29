@@ -144,10 +144,10 @@ struct TransferErrorCodec {
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "TransferError", "invalid-input", std::move(fields));
       case 3:
-        crosstive::throwError(rt, module, "TransferError", "file-unreadable", std::move(fields));
+        crosstive::throwError(rt, module, "TransferError", "unreadable", std::move(fields));
       case 4:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
-        crosstive::throwError(rt, module, "TransferError", "file-unwritable", std::move(fields));
+        crosstive::throwError(rt, module, "TransferError", "unwritable", std::move(fields));
       case 5:
         fields.setProperty(rt, "status", crosstive::U32::read(rt, r));
         crosstive::throwError(rt, module, "TransferError", "http-status", std::move(fields));

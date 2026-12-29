@@ -17,8 +17,6 @@ This file holds what is specific to MediaLibrary.
   module's manifest names reaches every app that installs the module, also one that
   shows only photos. `requestPermission` asks for it when the app declares it, and
   `videos` names the missing line.
-- **`Photo.created` is in seconds**, unlike the milliseconds of other modules. It is
-  published, so it stays, and `LibraryVideo.created` follows it.
 - **`save` looks at the content, then asks.** Both platforms find the type from the
   file's bytes, so a wrong extension does not matter and a wrong file never shows
   a prompt. AVFoundation goes by the extension, so a video whose name hides what

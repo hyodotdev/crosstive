@@ -177,7 +177,7 @@ public func cts_bluetooth_write(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _ a1:
     calls.start {
         guard let module = completion.module(instance) else { return }
         do throws(BluetoothError) {
-            try await module.write(value: v0, bytes: v1)
+            try await module.write(value: v0, data: v1)
             completion.resolve()
         } catch {
             completion.reject(error)

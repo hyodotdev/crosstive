@@ -56,7 +56,7 @@ It also takes the props of React Native's `View`, and its size comes from
 | `options` | `ControlOption[]` | The options, from first to last. |
 | `selected?` | `string \| null` | The `id` of the option that is on. None unless set. The view shows what the app passes: pass the `id` that `onChanged` reports. |
 | `placeholder?` | `string \| null` | Text while no option is on. |
-| `display?` | `PickerDisplay \| null` | How iOS draws it. `"menu"` unless set. |
+| `displayIOS?` | `PickerDisplay \| null` | How iOS draws it. `"menu"` unless set. |
 | `enabled?` | `boolean \| null` | Whether the user can change it. `true` unless set. |
 | `label?` | `string \| null` | What a screen reader calls it, such as "Country". |
 | `onChanged?` | `(event: ControlChoice) => void` | The user chose another option. |
@@ -123,7 +123,7 @@ What a `Picker` shows.
 | `options` | `ControlOption[]` | The options, from first to last. |
 | `selected` | `string \| null` | The `id` of the option that is on. None unless set. The view shows what the app passes: pass the `id` that `onChanged` reports. |
 | `placeholder` | `string \| null` | Text while no option is on. |
-| `display` | `PickerDisplay \| null` | How iOS draws it. `"menu"` unless set. |
+| `displayIOS` | `PickerDisplay \| null` | How iOS draws it. `"menu"` unless set. |
 | `enabled` | `boolean \| null` | Whether the user can change it. `true` unless set. |
 | `label` | `string \| null` | What a screen reader calls it, such as "Country". |
 
@@ -165,7 +165,7 @@ One item of a menu.
 | `title` | `string` | The text the user sees. |
 | `iconIOS` | `string \| null` | The name of an SF Symbol beside the title, on iOS. |
 | `checked` | `boolean \| null` | Whether the item has a check mark. `false` unless set. |
-| `destructive` | `boolean \| null` | Whether the item deletes something, which iOS shows in red. `false` unless set. |
+| `destructiveIOS` | `boolean \| null` | Whether the item deletes something, which iOS shows in red. `false` unless set. |
 | `enabled` | `boolean \| null` | Whether the user can choose it. `true` unless set. |
 
 #### `PickerDisplay`

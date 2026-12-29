@@ -74,11 +74,11 @@ How the page looks.
 | Field | Type | Description |
 | --- | --- | --- |
 | `toolbarColor` | `string \| null` | Color of the bars on Android and on iOS before 26, as `#RRGGBB`. |
-| `controlsColor` | `string \| null` | Color of the buttons on iOS before 26, as `#RRGGBB`. |
-| `readerMode` | `boolean \| null` | Whether Reader shows at once when the page has it. iOS only. |
+| `controlsColorIOS` | `string \| null` | Color of the buttons on iOS before 26, as `#RRGGBB`. |
+| `readerModeIOS` | `boolean \| null` | Whether Reader shows at once when the page has it. iOS only. |
 | `barCollapsing` | `boolean \| null` | Whether the bars shrink while the page scrolls. `true` unless set. |
-| `showTitle` | `boolean \| null` | Whether Android shows the page's title. `true` unless set. |
-| `presentation` | `BrowserPresentation \| null` | How iOS shows the page. `"sheet"` unless set. |
+| `showTitleAndroid` | `boolean \| null` | Whether Android shows the page's title. `true` unless set. |
+| `presentationIOS` | `BrowserPresentation \| null` | How iOS shows the page. `"sheet"` unless set. |
 
 #### `AuthOptions`
 
@@ -106,7 +106,6 @@ Why a WebBrowser operation failed.
 | `code` | Fields | Description |
 | --- | --- | --- |
 | `busy` |  | The app is not on screen, or a page is already open. |
-| `invalid-url` |  | The URL is not one the browser opens: `open` takes `https://` and `http://`. |
-| `invalid-option` | `message: string` | An option has a value the module cannot use, such as a color that is not `#RRGGBB`. |
+| `invalid-input` | `message: string` | The URL is not one the browser opens: `open` takes `https://` and `http://`. Or an option has a value the module cannot use, such as a color that is not `#RRGGBB`. |
 | `unavailable` |  | The device has no browser that can show the page, or the browser blocked the new window. |
 | `failed` | `message: string` | The system reported a failure. |

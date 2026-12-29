@@ -26,13 +26,13 @@ fn read_pack_options(r: &mut wire::Reader<'_>) -> wire::Result<PackOptions> {
 
 fn write_unpack_options(w: &mut wire::Writer, value: &UnpackOptions) {
     w.option(&value.password, |w, item| { w.string(item); });
-    w.option(&value.max_size, |w, item| { w.f64(*item); });
+    w.option(&value.max_bytes, |w, item| { w.f64(*item); });
 }
 
 fn read_unpack_options(r: &mut wire::Reader<'_>) -> wire::Result<UnpackOptions> {
     Ok(UnpackOptions {
         password: r.option(|r| r.string())?,
-        max_size: r.option(|r| r.f64())?,
+        max_bytes: r.option(|r| r.f64())?,
     })
 }
 
@@ -41,7 +41,7 @@ fn write_zip_entry(w: &mut wire::Writer, value: &ZipEntry) {
     w.bool(value.is_directory);
     w.f64(value.size);
     w.f64(value.compressed_size);
-    w.bool(value.is_encrypted);
+    w.bool(value.encrypted);
 }
 
 fn read_zip_entry(r: &mut wire::Reader<'_>) -> wire::Result<ZipEntry> {
@@ -50,7 +50,7 @@ fn read_zip_entry(r: &mut wire::Reader<'_>) -> wire::Result<ZipEntry> {
         is_directory: r.bool()?,
         size: r.f64()?,
         compressed_size: r.f64()?,
-        is_encrypted: r.bool()?,
+        encrypted: r.bool()?,
     })
 }
 
@@ -70,10 +70,13 @@ fn read_zip_progress(r: &mut wire::Reader<'_>) -> wire::Result<ZipProgress> {
 
 fn write_zip_error(w: &mut wire::Writer, value: &ZipError) {
     match value {
-        ZipError::InvalidUri => w.u32(0),
+        ZipError::InvalidInput { message } => {
+            w.u32(0);
+            w.string(message);
+        }
         ZipError::NotFound => w.u32(1),
         ZipError::PermissionDenied => w.u32(2),
-        ZipError::InvalidZip => w.u32(3),
+        ZipError::Unreadable => w.u32(3),
         ZipError::WrongPassword => w.u32(4),
         ZipError::TooLarge => w.u32(5),
         ZipError::Failed { message } => {
@@ -85,10 +88,12 @@ fn write_zip_error(w: &mut wire::Writer, value: &ZipError) {
 
 fn read_zip_error(r: &mut wire::Reader<'_>) -> wire::Result<ZipError> {
     Ok(match r.u32()? {
-        0 => ZipError::InvalidUri,
+        0 => ZipError::InvalidInput {
+            message: r.string()?,
+        },
         1 => ZipError::NotFound,
         2 => ZipError::PermissionDenied,
-        3 => ZipError::InvalidZip,
+        3 => ZipError::Unreadable,
         4 => ZipError::WrongPassword,
         5 => ZipError::TooLarge,
         6 => ZipError::Failed {
@@ -176,20 +181,20 @@ pub unsafe extern "C" fn cts_zip_read(a0: *const u8, a0_len: usize, a1: *const u
     }
 }
 
-static PROGRESS: abi::Events = abi::Events::new();
+static PROGRESSED: abi::Events = abi::Events::new();
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn cts_zip_progress_subscribe(context: *mut c_void, emit: abi::Emit, error: *mut *mut u8, error_len: *mut usize) -> i32 {
+pub unsafe extern "C" fn cts_zip_progressed_subscribe(context: *mut c_void, emit: abi::Emit, error: *mut *mut u8, error_len: *mut usize) -> i32 {
     unsafe {
-        PROGRESS.subscribe(context, error, error_len, || {
+        PROGRESSED.subscribe(context, error, error_len, || {
             let module = MODULE.get()?;
             let sink = abi::Sink::new(context, emit);
-            Ok(spec::Zip::progress(module, Emitter::new(move |value| sink.send(abi::encode(|w| { write_zip_progress(w, &value); })))))
+            Ok(spec::Zip::progressed(module, Emitter::new(move |value| sink.send(abi::encode(|w| { write_zip_progress(w, &value); })))))
         })
     }
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn cts_zip_progress_unsubscribe(context: *mut c_void) {
-    PROGRESS.unsubscribe(context);
+pub extern "C" fn cts_zip_progressed_unsubscribe(context: *mut c_void) {
+    PROGRESSED.unsubscribe(context);
 }

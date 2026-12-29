@@ -13,7 +13,7 @@ const PrintError = c.error('PrintError', [
   ['unavailable', []],
   ['busy', []],
   ['unreadable', []],
-  ['invalid-size', []],
+  ['invalid-input', [['message', () => c.string]]],
   ['failed', [['message', () => c.string]]],
 ]);
 

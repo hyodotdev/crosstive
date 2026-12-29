@@ -11,7 +11,7 @@ This file holds what is specific to ScreenCapture.
   `DETECT_SCREEN_CAPTURE`, plus the activity on screen when the module is
   created, which started before its callbacks); recordings use
   `WindowManager.addScreenRecordingCallback` (API 35,
-  `DETECT_SCREEN_RECORDING`), whose return value answers `recording()`. Both
+  `DETECT_SCREEN_RECORDING`), whose return value answers `isRecording()`. Both
   permissions are normal ones in `android/AndroidManifest.xml`.
 - **iOS has no public block.** `prevent` shows a window with the launch
   storyboard over each scene at `.alert + 1` while the app is not active
@@ -34,7 +34,7 @@ This file holds what is specific to ScreenCapture.
   hardware bitmaps; larger views and older versions use the software canvas.
 - **One owner of the state per platform**, the main actor or main thread.
   `javaScriptStopped()` allows every tag.
-- **Verify:** the conformance suite checks the tags and that `recording`
+- **Verify:** the conformance suite checks the tags and that `isRecording`
   answers; `screenshot` and `screen-recording` need the host. That
   screenshots are black on Android, and the cover shows in the iOS app
   switcher and in a recording, is checked by hand on a device.

@@ -21,7 +21,7 @@ pub trait Spotlight {
 
     /// Removes every item of the app, such as when the user signs out. It
     /// returns when iOS has the request, as `remove_group` does.
-    async fn remove_all(&self) -> Result<(), SpotlightError>;
+    async fn clear(&self) -> Result<(), SpotlightError>;
 
     /// The user chose an item. The first listener also receives the one that
     /// started the app.
@@ -46,13 +46,13 @@ pub struct SearchItem {
     /// Other words that find it.
     pub keywords: Option<Vec<String>>,
     /// A small picture beside it: a file of the app or a web address.
-    pub picture_uri: Option<String>,
+    pub image_uri: Option<String>,
     /// The group it belongs to, for `remove_group`. A dot starts a group
     /// below another: `notes.work`.
     pub group: Option<String>,
     /// When it goes away on its own, in milliseconds since 1970. Unset, it
     /// stays until you remove it.
-    pub expires_at_ms: Option<f64>,
+    pub expires_at: Option<f64>,
 }
 
 /// An item the user chose.
@@ -80,7 +80,7 @@ pub enum SpotlightError {
         message: String,
     },
     /// The app has added as much as the system takes.
-    Full,
+    TooMany,
     /// The system refused.
     Failed {
         /// What it says.

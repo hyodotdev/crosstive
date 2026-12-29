@@ -10,7 +10,7 @@ public struct BarcodeScannerViewProps: Equatable, Sendable {
     /// faster.
     public var formats: [BarcodeFormat]?
     /// The camera to use. `Back` unless set.
-    public var camera: CameraSide?
+    public var side: CameraSide?
     /// Whether the light is on. Off unless set. Ignored without one.
     public var torch: Bool?
     /// How far the camera zooms in, from `1`. Limited to what it can.
@@ -18,9 +18,9 @@ public struct BarcodeScannerViewProps: Equatable, Sendable {
     /// Whether the camera is off, for example while the app shows a result.
     public var paused: Bool?
 
-    public init(formats: [BarcodeFormat]?, camera: CameraSide?, torch: Bool?, zoom: Double?, paused: Bool?) {
+    public init(formats: [BarcodeFormat]?, side: CameraSide?, torch: Bool?, zoom: Double?, paused: Bool?) {
         self.formats = formats
-        self.camera = camera
+        self.side = side
         self.torch = torch
         self.zoom = zoom
         self.paused = paused
@@ -30,7 +30,7 @@ public struct BarcodeScannerViewProps: Equatable, Sendable {
 extension BarcodeScannerViewProps: Wire {
     public init(from reader: inout WireReader) throws {
         formats = try Optional<Array<BarcodeFormat>>(from: &reader)
-        camera = try Optional<CameraSide>(from: &reader)
+        side = try Optional<CameraSide>(from: &reader)
         torch = try Optional<Bool>(from: &reader)
         zoom = try Optional<Double>(from: &reader)
         paused = try Optional<Bool>(from: &reader)
@@ -38,7 +38,7 @@ extension BarcodeScannerViewProps: Wire {
 
     public func write(to writer: inout WireWriter) {
         formats.write(to: &writer)
-        camera.write(to: &writer)
+        side.write(to: &writer)
         torch.write(to: &writer)
         zoom.write(to: &writer)
         paused.write(to: &writer)
@@ -161,7 +161,7 @@ extension CameraFailure: Wire {
 }
 
 /// Whether the app may use the camera.
-public enum CameraAccess: Equatable, Sendable {
+public enum CameraPermission: Equatable, Sendable {
     /// It may.
     case granted
     /// The user said no.
@@ -170,13 +170,13 @@ public enum CameraAccess: Equatable, Sendable {
     case notAsked
 }
 
-extension CameraAccess: Wire {
+extension CameraPermission: Wire {
     public init(from reader: inout WireReader) throws {
         switch try UInt32(from: &reader) {
         case 0: self = .granted
         case 1: self = .denied
         case 2: self = .notAsked
-        default: throw WireError("unknown `CameraAccess` variant")
+        default: throw WireError("unknown `CameraPermission` variant")
         }
     }
 
@@ -304,9 +304,9 @@ public enum CameraFailureReason: Equatable, Sendable {
     case unavailable
     /// Another app has the camera. It starts again by itself where the
     /// system tells when it is free.
-    case inUse
+    case busy
     /// Another failure.
-    case other
+    case failed
 }
 
 extension CameraFailureReason: Wire {
@@ -314,8 +314,8 @@ extension CameraFailureReason: Wire {
         switch try UInt32(from: &reader) {
         case 0: self = .permissionDenied
         case 1: self = .unavailable
-        case 2: self = .inUse
-        case 3: self = .other
+        case 2: self = .busy
+        case 3: self = .failed
         default: throw WireError("unknown `CameraFailureReason` variant")
         }
     }
@@ -326,9 +326,9 @@ extension CameraFailureReason: Wire {
             UInt32(0).write(to: &writer)
         case .unavailable:
             UInt32(1).write(to: &writer)
-        case .inUse:
+        case .busy:
             UInt32(2).write(to: &writer)
-        case .other:
+        case .failed:
             UInt32(3).write(to: &writer)
         }
     }
@@ -337,7 +337,7 @@ extension CameraFailureReason: Wire {
 /// Why a BarcodeScanner operation failed.
 public enum BarcodeScannerError: Error, Equatable, Sendable {
     /// The picture could not be read. Choose another one.
-    case imageUnreadable
+    case unreadable
     /// The browser cannot read codes, or not these formats. Use another one.
     case unavailable
     /// The app is not on screen. Return to it, and try again.
@@ -351,7 +351,7 @@ public enum BarcodeScannerError: Error, Equatable, Sendable {
 extension BarcodeScannerError: Wire {
     public init(from reader: inout WireReader) throws {
         switch try UInt32(from: &reader) {
-        case 0: self = .imageUnreadable
+        case 0: self = .unreadable
         case 1: self = .unavailable
         case 2: self = .busy
         case 3:
@@ -364,7 +364,7 @@ extension BarcodeScannerError: Wire {
 
     public func write(to writer: inout WireWriter) {
         switch self {
-        case .imageUnreadable:
+        case .unreadable:
             UInt32(0).write(to: &writer)
         case .unavailable:
             UInt32(1).write(to: &writer)
@@ -513,15 +513,15 @@ public protocol BarcodeScannerSpec: AnyObject {
 
     /// Whether this device has a camera, and this browser can read
     /// barcodes.
-    func available() async -> Bool
+    func isAvailable() async -> Bool
 
     /// Asks the user for the camera, and returns the answer.
     /// Once the answer is final it returns without asking. Android asks a
     /// second time after a refusal.
-    func requestPermission() async throws(BarcodeScannerError) -> CameraAccess
+    func requestPermission() async throws(BarcodeScannerError) -> CameraPermission
 
     /// Whether the app may use the camera, without asking.
-    func permission() async -> CameraAccess
+    func permission() async -> CameraPermission
 
     /// The codes in a picture: a `file://` or `content://` URI, or on the
     /// web a `blob:` or `https://` URL. The list is empty when it has none.

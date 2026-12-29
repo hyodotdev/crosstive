@@ -37,17 +37,22 @@ internal object MediaLibraryBridge {
 
     @JvmStatic
     fun requestPermission(context: Long, done: Long) = calls.launch(context, done) {
-        mediaLibraryErrorOr { val value = module.requestPermission(); encode { photoAccess(value) } }
+        mediaLibraryErrorOr { val value = module.requestPermission(); encode { mediaLibraryPermission(value) } }
     }
 
     @JvmStatic
-    fun photos(a0: Int, a1: Int, context: Long, done: Long) = calls.launch(context, done) {
-        mediaLibraryErrorOr { val value = module.photos(a0.toUInt(), a1.toUInt()); encode { list(value) { photo(it) } } }
+    fun permission(context: Long, done: Long) = calls.launch(context, done) {
+        val value = module.permission(); encode { mediaLibraryPermission(value) }
     }
 
     @JvmStatic
-    fun videos(a0: Int, a1: Int, context: Long, done: Long) = calls.launch(context, done) {
-        mediaLibraryErrorOr { val value = module.videos(a0.toUInt(), a1.toUInt()); encode { list(value) { libraryVideo(it) } } }
+    fun photos(a0: ByteArray, context: Long, done: Long) = calls.launch(context, done) {
+        mediaLibraryErrorOr { val value = module.photos(decode(a0) { pageOptions() }); encode { list(value) { photo(it) } } }
+    }
+
+    @JvmStatic
+    fun videos(a0: ByteArray, context: Long, done: Long) = calls.launch(context, done) {
+        mediaLibraryErrorOr { val value = module.videos(decode(a0) { pageOptions() }); encode { list(value) { libraryVideo(it) } } }
     }
 
     @JvmStatic

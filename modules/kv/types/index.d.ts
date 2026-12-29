@@ -13,9 +13,9 @@ export interface CompactReport {
 /** Code of a {@link KvError}. */
 export type KvErrorCode =
   /** Reading or writing the storage file failed. */
-  | 'io'
+  | 'failed'
   /** The storage file exists but cannot be read as Kv data. */
-  | 'corrupted';
+  | 'unreadable';
 
 /** Why a Kv operation failed. */
 export declare class KvError extends CrosstiveError {}

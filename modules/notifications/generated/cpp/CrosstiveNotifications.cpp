@@ -63,7 +63,7 @@ void PermissionOptionsCodec::write(jsi::Runtime &rt, const jsi::Value &value, cr
   crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "alert"), w, "alert");
   crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "badge"), w, "badge");
   crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "sound"), w, "sound");
-  crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "provisional"), w, "provisional");
+  crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "provisionalIOS"), w, "provisionalIOS");
 }
 
 jsi::Value PermissionOptionsCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
@@ -71,7 +71,7 @@ jsi::Value PermissionOptionsCodec::read(jsi::Runtime &rt, crosstive::Reader &r) 
   object.setProperty(rt, "alert", crosstive::Opt<crosstive::Bool>::read(rt, r));
   object.setProperty(rt, "badge", crosstive::Opt<crosstive::Bool>::read(rt, r));
   object.setProperty(rt, "sound", crosstive::Opt<crosstive::Bool>::read(rt, r));
-  object.setProperty(rt, "provisional", crosstive::Opt<crosstive::Bool>::read(rt, r));
+  object.setProperty(rt, "provisionalIOS", crosstive::Opt<crosstive::Bool>::read(rt, r));
   return object;
 }
 
@@ -86,7 +86,7 @@ void NotificationContentCodec::write(jsi::Runtime &rt, const jsi::Value &value, 
   crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "sound"), w, "sound");
   crosstive::Opt<crosstive::U32>::write(rt, object.getProperty(rt, "badge"), w, "badge");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "group"), w, "group");
-  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "channelId"), w, "channelId");
+  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "channelIdAndroid"), w, "channelIdAndroid");
 }
 
 jsi::Value NotificationContentCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
@@ -100,22 +100,22 @@ jsi::Value NotificationContentCodec::read(jsi::Runtime &rt, crosstive::Reader &r
   object.setProperty(rt, "sound", crosstive::Opt<crosstive::Bool>::read(rt, r));
   object.setProperty(rt, "badge", crosstive::Opt<crosstive::U32>::read(rt, r));
   object.setProperty(rt, "group", crosstive::Opt<crosstive::Str>::read(rt, r));
-  object.setProperty(rt, "channelId", crosstive::Opt<crosstive::Str>::read(rt, r));
+  object.setProperty(rt, "channelIdAndroid", crosstive::Opt<crosstive::Str>::read(rt, r));
   return object;
 }
 
 void ForegroundPresentationCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
   auto object = crosstive::asObject(rt, value, what);
-  crosstive::Bool::write(rt, object.getProperty(rt, "banner"), w, "banner");
-  crosstive::Bool::write(rt, object.getProperty(rt, "sound"), w, "sound");
-  crosstive::Bool::write(rt, object.getProperty(rt, "badge"), w, "badge");
+  crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "banner"), w, "banner");
+  crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "sound"), w, "sound");
+  crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "badge"), w, "badge");
 }
 
 jsi::Value ForegroundPresentationCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   jsi::Object object(rt);
-  object.setProperty(rt, "banner", crosstive::Bool::read(rt, r));
-  object.setProperty(rt, "sound", crosstive::Bool::read(rt, r));
-  object.setProperty(rt, "badge", crosstive::Bool::read(rt, r));
+  object.setProperty(rt, "banner", crosstive::Opt<crosstive::Bool>::read(rt, r));
+  object.setProperty(rt, "sound", crosstive::Opt<crosstive::Bool>::read(rt, r));
+  object.setProperty(rt, "badge", crosstive::Opt<crosstive::Bool>::read(rt, r));
   return object;
 }
 
@@ -177,13 +177,15 @@ struct NotificationsErrorCodec {
     jsi::Object fields(rt);
     switch (r.take<uint32_t>()) {
       case 0:
-        crosstive::throwError(rt, module, "NotificationsError", "not-permitted", std::move(fields));
+        crosstive::throwError(rt, module, "NotificationsError", "permission-denied", std::move(fields));
       case 1:
-        crosstive::throwError(rt, module, "NotificationsError", "image-unreadable", std::move(fields));
+        crosstive::throwError(rt, module, "NotificationsError", "unreadable", std::move(fields));
       case 2:
-        fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
-        crosstive::throwError(rt, module, "NotificationsError", "push-unavailable", std::move(fields));
+        crosstive::throwError(rt, module, "NotificationsError", "not-found", std::move(fields));
       case 3:
+        fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
+        crosstive::throwError(rt, module, "NotificationsError", "unavailable", std::move(fields));
+      case 4:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "NotificationsError", "failed", std::move(fields));
       default:
@@ -265,7 +267,7 @@ jsi::Value schedule_(jsi::Runtime &rt, react::TurboModule &turboModule, const js
   crosstive::requireArgs(rt, count, 2, "Notifications.schedule");
   crosstive::Writer a0;
   NotificationContentCodec::write(rt, args[0], a0, "content");
-  auto a1 = crosstive::F64::fromJs(rt, args[1], "atMs");
+  auto a1 = crosstive::F64::fromJs(rt, args[1], "at");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
     cts_notifications_schedule(a0.data(), a0.size(), a1, context, &crosstive::complete<Abi, crosstive::Str, NotificationsErrorCodec>);
@@ -367,16 +369,16 @@ jsi::Value setChannelAndroid_(jsi::Runtime &rt, react::TurboModule &turboModule,
 #endif
 }
 
-jsi::Value deleteChannelAndroid_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+jsi::Value removeChannelAndroid_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_ANDROID
-  crosstive::requireArgs(rt, count, 1, "Notifications.deleteChannelAndroid");
+  crosstive::requireArgs(rt, count, 1, "Notifications.removeChannelAndroid");
   std::string a0 = crosstive::Str::fromJs(rt, args[0], "id");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_notifications_delete_channel_android(crosstive::utf8(a0), a0.size(), context, &crosstive::complete<Abi, crosstive::Unit, crosstive::NoError>);
+    cts_notifications_remove_channel_android(crosstive::utf8(a0), a0.size(), context, &crosstive::complete<Abi, crosstive::Unit, crosstive::NoError>);
   });
 #else
-  return crosstive::rejectUnavailable(rt, Abi::name, "deleteChannelAndroid");
+  return crosstive::rejectUnavailable(rt, Abi::name, "removeChannelAndroid");
 #endif
 }
 
@@ -431,7 +433,7 @@ CrosstiveNotifications::CrosstiveNotifications(std::shared_ptr<facebook::react::
   methodMap_["setBadge"] = MethodMetadata{1, crosstive::generated::notifications::setBadge_};
   methodMap_["setForegroundPresentation"] = MethodMetadata{1, crosstive::generated::notifications::setForegroundPresentation_};
   methodMap_["setChannelAndroid"] = MethodMetadata{1, crosstive::generated::notifications::setChannelAndroid_};
-  methodMap_["deleteChannelAndroid"] = MethodMetadata{1, crosstive::generated::notifications::deleteChannelAndroid_};
+  methodMap_["removeChannelAndroid"] = MethodMetadata{1, crosstive::generated::notifications::removeChannelAndroid_};
   methodMap_["pushTokenIOS"] = MethodMetadata{0, crosstive::generated::notifications::pushTokenIOS_};
   methodMap_["onReceived"] = MethodMetadata{1, crosstive::generated::notifications::onReceived_};
   methodMap_["onOpened"] = MethodMetadata{1, crosstive::generated::notifications::onOpened_};

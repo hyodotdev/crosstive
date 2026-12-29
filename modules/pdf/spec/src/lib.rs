@@ -28,7 +28,7 @@ pub trait Pdf {
         uri: String,
         page: u32,
         options: Option<PdfRenderOptions>,
-    ) -> Result<PdfPicture, PdfError>;
+    ) -> Result<PdfImage, PdfError>;
 }
 
 /// The pages of a PDF file below each other. The user scrolls and zooms them.
@@ -100,7 +100,7 @@ pub struct PdfRenderOptions {
 
 /// A page saved as a picture.
 #[crosstive::record]
-pub struct PdfPicture {
+pub struct PdfImage {
     /// `file://` URI of the PNG; a `blob:` URL on the web.
     pub uri: String,
     /// Width in pixels.
@@ -155,7 +155,10 @@ pub enum PdfError {
     /// The file is not a PDF, or it is damaged.
     Unreadable,
     /// The file has no page with this number.
-    NoSuchPage,
+    InvalidInput {
+        /// Which value, and why.
+        message: String,
+    },
     /// This Android version cannot do it.
     Unavailable,
     /// The operating system reported a failure.

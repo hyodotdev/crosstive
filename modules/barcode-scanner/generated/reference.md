@@ -18,7 +18,7 @@ It also takes the props of React Native's `View`, and its size comes from
 | Prop | Type | Description |
 | --- | --- | --- |
 | `formats?` | `BarcodeFormat[] \| null` | The formats to look for. Every one unless set; a short list is faster. |
-| `camera?` | `CameraSide \| null` | The camera to use. `"back"` unless set. |
+| `side?` | `CameraSide \| null` | The camera to use. `"back"` unless set. |
 | `torch?` | `boolean \| null` | Whether the light is on. Off unless set. Ignored without one. |
 | `zoom?` | `number \| null` | How far the camera zooms in, from `1`. Limited to what it can. |
 | `paused?` | `boolean \| null` | Whether the camera is off, for example while the app shows a result. |
@@ -28,10 +28,10 @@ It also takes the props of React Native's `View`, and its size comes from
 
 ### Methods
 
-#### `available`
+#### `isAvailable`
 
 ```ts
-BarcodeScanner.available(): Promise<boolean>
+BarcodeScanner.isAvailable(): Promise<boolean>
 ```
 
 Whether this device has a camera, and this browser can read
@@ -43,7 +43,7 @@ Available on Android, iOS, and Web only. On other platforms it rejects with a
 #### `requestPermission`
 
 ```ts
-BarcodeScanner.requestPermission(): Promise<CameraAccess>
+BarcodeScanner.requestPermission(): Promise<CameraPermission>
 ```
 
 Asks the user for the camera, and returns the answer.
@@ -60,7 +60,7 @@ Requires `android.permission.CAMERA` on Android and `NSCameraUsageDescription` o
 #### `permission`
 
 ```ts
-BarcodeScanner.permission(): Promise<CameraAccess>
+BarcodeScanner.permission(): Promise<CameraPermission>
 ```
 
 Whether the app may use the camera, without asking.
@@ -92,7 +92,7 @@ What a `BarcodeScannerView` looks for, and how.
 | Field | Type | Description |
 | --- | --- | --- |
 | `formats` | `BarcodeFormat[] \| null` | The formats to look for. Every one unless set; a short list is faster. |
-| `camera` | `CameraSide \| null` | The camera to use. `"back"` unless set. |
+| `side` | `CameraSide \| null` | The camera to use. `"back"` unless set. |
 | `torch` | `boolean \| null` | Whether the light is on. Off unless set. Ignored without one. |
 | `zoom` | `number \| null` | How far the camera zooms in, from `1`. Limited to what it can. |
 | `paused` | `boolean \| null` | Whether the camera is off, for example while the app shows a result. |
@@ -136,7 +136,7 @@ Why the camera does not run.
 | `reason` | `CameraFailureReason` | What kind of failure it is. |
 | `message` | `string` | What the operating system or the browser reported. |
 
-#### `CameraAccess`
+#### `CameraPermission`
 
 Whether the app may use the camera.
 
@@ -182,8 +182,8 @@ A kind of camera failure.
 | --- | --- |
 | `permission-denied` | The user did not allow the camera, or the app did not ask. |
 | `unavailable` | The device has no such camera, or the browser reads no barcodes. |
-| `in-use` | Another app has the camera. It starts again by itself where the system tells when it is free. |
-| `other` | Another failure. |
+| `busy` | Another app has the camera. It starts again by itself where the system tells when it is free. |
+| `failed` | Another failure. |
 
 ### Errors
 
@@ -193,7 +193,7 @@ Why a BarcodeScanner operation failed.
 
 | `code` | Fields | Description |
 | --- | --- | --- |
-| `image-unreadable` |  | The picture could not be read. Choose another one. |
+| `unreadable` |  | The picture could not be read. Choose another one. |
 | `unavailable` |  | The browser cannot read codes, or not these formats. Use another one. |
 | `busy` |  | The app is not on screen. Return to it, and try again. |
 | `failed` | `message: string` | Scanning failed. Try again. |

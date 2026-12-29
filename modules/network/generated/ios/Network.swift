@@ -57,35 +57,35 @@ public struct CellularNetwork: Equatable, Sendable {
     public var generation: CellularGeneration?
     /// The carrier's name, such as `SKTelecom`. `None` on iOS, which no
     /// longer tells it.
-    public var carrier: String?
+    public var carrierAndroid: String?
     /// The country of the network, not of the SIM, as a two-letter ISO 3166
     /// code such as `KR`. `None` on iOS.
-    public var country: String?
+    public var countryAndroid: String?
     /// The mobile country code and network code together, such as `45005`.
     /// `None` on iOS.
-    public var operatorCode: String?
+    public var operatorCodeAndroid: String?
 
-    public init(generation: CellularGeneration?, carrier: String?, country: String?, operatorCode: String?) {
+    public init(generation: CellularGeneration?, carrierAndroid: String?, countryAndroid: String?, operatorCodeAndroid: String?) {
         self.generation = generation
-        self.carrier = carrier
-        self.country = country
-        self.operatorCode = operatorCode
+        self.carrierAndroid = carrierAndroid
+        self.countryAndroid = countryAndroid
+        self.operatorCodeAndroid = operatorCodeAndroid
     }
 }
 
 extension CellularNetwork: Wire {
     public init(from reader: inout WireReader) throws {
         generation = try Optional<CellularGeneration>(from: &reader)
-        carrier = try Optional<String>(from: &reader)
-        country = try Optional<String>(from: &reader)
-        operatorCode = try Optional<String>(from: &reader)
+        carrierAndroid = try Optional<String>(from: &reader)
+        countryAndroid = try Optional<String>(from: &reader)
+        operatorCodeAndroid = try Optional<String>(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
         generation.write(to: &writer)
-        carrier.write(to: &writer)
-        country.write(to: &writer)
-        operatorCode.write(to: &writer)
+        carrierAndroid.write(to: &writer)
+        countryAndroid.write(to: &writer)
+        operatorCodeAndroid.write(to: &writer)
     }
 }
 

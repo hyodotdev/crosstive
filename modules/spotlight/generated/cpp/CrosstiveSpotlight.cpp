@@ -37,9 +37,9 @@ void SearchItemCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive
   crosstive::Str::write(rt, object.getProperty(rt, "title"), w, "title");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "text"), w, "text");
   crosstive::Opt<crosstive::List<crosstive::Str>>::write(rt, object.getProperty(rt, "keywords"), w, "keywords");
-  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "pictureUri"), w, "pictureUri");
+  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "imageUri"), w, "imageUri");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "group"), w, "group");
-  crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "expiresAtMs"), w, "expiresAtMs");
+  crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "expiresAt"), w, "expiresAt");
 }
 
 jsi::Value SearchItemCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
@@ -48,9 +48,9 @@ jsi::Value SearchItemCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   object.setProperty(rt, "title", crosstive::Str::read(rt, r));
   object.setProperty(rt, "text", crosstive::Opt<crosstive::Str>::read(rt, r));
   object.setProperty(rt, "keywords", crosstive::Opt<crosstive::List<crosstive::Str>>::read(rt, r));
-  object.setProperty(rt, "pictureUri", crosstive::Opt<crosstive::Str>::read(rt, r));
+  object.setProperty(rt, "imageUri", crosstive::Opt<crosstive::Str>::read(rt, r));
   object.setProperty(rt, "group", crosstive::Opt<crosstive::Str>::read(rt, r));
-  object.setProperty(rt, "expiresAtMs", crosstive::Opt<crosstive::F64>::read(rt, r));
+  object.setProperty(rt, "expiresAt", crosstive::Opt<crosstive::F64>::read(rt, r));
   return object;
 }
 
@@ -86,7 +86,7 @@ struct SpotlightErrorCodec {
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "SpotlightError", "invalid-input", std::move(fields));
       case 2:
-        crosstive::throwError(rt, module, "SpotlightError", "full", std::move(fields));
+        crosstive::throwError(rt, module, "SpotlightError", "too-many", std::move(fields));
       case 3:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "SpotlightError", "failed", std::move(fields));
@@ -168,15 +168,15 @@ jsi::Value removeGroup_(jsi::Runtime &rt, react::TurboModule &turboModule, const
 #endif
 }
 
-jsi::Value removeAll_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+jsi::Value clear_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_IOS
-  crosstive::requireArgs(rt, count, 0, "Spotlight.removeAll");
+  crosstive::requireArgs(rt, count, 0, "Spotlight.clear");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_spotlight_remove_all(context, &crosstive::complete<Abi, crosstive::Unit, SpotlightErrorCodec>);
+    cts_spotlight_clear(context, &crosstive::complete<Abi, crosstive::Unit, SpotlightErrorCodec>);
   });
 #else
-  return crosstive::rejectUnavailable(rt, Abi::name, "removeAll");
+  return crosstive::rejectUnavailable(rt, Abi::name, "clear");
 #endif
 }
 
@@ -211,7 +211,7 @@ CrosstiveSpotlight::CrosstiveSpotlight(std::shared_ptr<facebook::react::CallInvo
   methodMap_["set"] = MethodMetadata{1, crosstive::generated::spotlight::set_};
   methodMap_["remove"] = MethodMetadata{1, crosstive::generated::spotlight::remove_};
   methodMap_["removeGroup"] = MethodMetadata{1, crosstive::generated::spotlight::removeGroup_};
-  methodMap_["removeAll"] = MethodMetadata{0, crosstive::generated::spotlight::removeAll_};
+  methodMap_["clear"] = MethodMetadata{0, crosstive::generated::spotlight::clear_};
   methodMap_["onOpened"] = MethodMetadata{1, crosstive::generated::spotlight::onOpened_};
   methodMap_["onSearched"] = MethodMetadata{1, crosstive::generated::spotlight::onSearched_};
 }

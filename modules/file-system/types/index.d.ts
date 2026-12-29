@@ -19,7 +19,7 @@ export type FileSystemErrorCode =
   /** The app may not read or write there. */
   | 'permission-denied'
   /** The location is not a `file://` URI or a path. */
-  | 'invalid-uri'
+  | 'invalid-input'
   /** The file is not UTF-8 text. */
   | 'not-text'
   /**

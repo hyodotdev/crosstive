@@ -38,16 +38,13 @@ data class RunResult(
 /** Why a Sqlite operation failed. */
 sealed class SqliteError : Exception() {
     /**
-     * The database name is empty, starts with `.`, or holds something
-     * other than letters, digits, `-`, `_`, and `.`.
+     * The database name is empty, starts with `.`, or holds something other
+     * than letters, digits, `-`, `_`, and `.`; the SQL is not one statement;
+     * its parameters do not fit its `?`; or the file to export to has no
+     * directory.
      */
-    class InvalidName : SqliteError()
-    /**
-     * The number of parameters is not the number of `?`, or a parameter
-     * is a list or an object without `base64`.
-     */
-    class InvalidParameter(
-        /** Which parameter, and why. */
+    class InvalidInput(
+        /** Which value, and why. */
         override val message: String,
     ) : SqliteError()
     /** A row broke a constraint of its table, such as `UNIQUE`. */
@@ -62,11 +59,8 @@ sealed class SqliteError : Exception() {
     class NewerDatabase : SqliteError()
     /** A database with this name is there already. */
     class Exists : SqliteError()
-    /**
-     * The file to import is missing, cut short, or no SQLite database,
-     * or the file to export to has no directory.
-     */
-    class InvalidFile(
+    /** The file to import is missing, cut short, or no SQLite database. */
+    class Unreadable(
         /** What is wrong with it. */
         override val message: String,
     ) : SqliteError()
@@ -194,53 +188,49 @@ internal fun WireReader.runResult(): RunResult = RunResult(
 
 internal fun WireWriter.sqliteError(value: SqliteError) {
     when (value) {
-        is SqliteError.InvalidName -> {
+        is SqliteError.InvalidInput -> {
             i32(0)
-        }
-        is SqliteError.InvalidParameter -> {
-            i32(1)
             string(value.message)
         }
         is SqliteError.Constraint -> {
-            i32(2)
+            i32(1)
             string(value.message)
         }
         is SqliteError.NewerDatabase -> {
-            i32(3)
+            i32(2)
         }
         is SqliteError.Exists -> {
-            i32(4)
+            i32(3)
         }
-        is SqliteError.InvalidFile -> {
-            i32(5)
+        is SqliteError.Unreadable -> {
+            i32(4)
             string(value.message)
         }
         is SqliteError.Failed -> {
-            i32(6)
+            i32(5)
             string(value.message)
         }
         is SqliteError.Unavailable -> {
-            i32(7)
+            i32(6)
         }
     }
 }
 
 internal fun WireReader.sqliteError(): SqliteError = when (i32()) {
-    0 -> SqliteError.InvalidName()
-    1 -> SqliteError.InvalidParameter(
+    0 -> SqliteError.InvalidInput(
         message = string(),
     )
-    2 -> SqliteError.Constraint(
+    1 -> SqliteError.Constraint(
         message = string(),
     )
-    3 -> SqliteError.NewerDatabase()
-    4 -> SqliteError.Exists()
-    5 -> SqliteError.InvalidFile(
+    2 -> SqliteError.NewerDatabase()
+    3 -> SqliteError.Exists()
+    4 -> SqliteError.Unreadable(
         message = string(),
     )
-    6 -> SqliteError.Failed(
+    5 -> SqliteError.Failed(
         message = string(),
     )
-    7 -> SqliteError.Unavailable()
+    6 -> SqliteError.Unavailable()
     else -> throw WireException("unknown `SqliteError` variant")
 }

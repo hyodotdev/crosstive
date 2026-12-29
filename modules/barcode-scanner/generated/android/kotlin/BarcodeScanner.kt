@@ -15,7 +15,7 @@ data class BarcodeScannerViewProps(
      */
     val formats: List<BarcodeFormat>?,
     /** The camera to use. `Back` unless set. */
-    val camera: CameraSide?,
+    val side: CameraSide?,
     /** Whether the light is on. Off unless set. Ignored without one. */
     val torch: Boolean?,
     /** How far the camera zooms in, from `1`. Limited to what it can. */
@@ -63,7 +63,7 @@ data class CameraFailure(
 )
 
 /** Whether the app may use the camera. */
-enum class CameraAccess {
+enum class CameraPermission {
     /** It may. */
     GRANTED,
     /** The user said no. */
@@ -118,15 +118,15 @@ enum class CameraFailureReason {
      * Another app has the camera. It starts again by itself where the
      * system tells when it is free.
      */
-    IN_USE,
+    BUSY,
     /** Another failure. */
-    OTHER,
+    FAILED,
 }
 
 /** Why a BarcodeScanner operation failed. */
 sealed class BarcodeScannerError : Exception() {
     /** The picture could not be read. Choose another one. */
-    class ImageUnreadable : BarcodeScannerError()
+    class Unreadable : BarcodeScannerError()
     /** The browser cannot read codes, or not these formats. Use another one. */
     class Unavailable : BarcodeScannerError()
     /** The app is not on screen. Return to it, and try again. */
@@ -217,7 +217,7 @@ interface BarcodeScannerSpec {
      * Whether this device has a camera, and this browser can read
      * barcodes.
      */
-    suspend fun available(): Boolean
+    suspend fun isAvailable(): Boolean
 
     /**
      * Asks the user for the camera, and returns the answer.
@@ -225,10 +225,10 @@ interface BarcodeScannerSpec {
      * second time after a refusal.
      */
     @Throws(BarcodeScannerError::class)
-    suspend fun requestPermission(): CameraAccess
+    suspend fun requestPermission(): CameraPermission
 
     /** Whether the app may use the camera, without asking. */
-    suspend fun permission(): CameraAccess
+    suspend fun permission(): CameraPermission
 
     /**
      * The codes in a picture: a `file://` or `content://` URI, or on the
@@ -248,7 +248,7 @@ interface BarcodeScannerSpec {
 
 internal fun WireWriter.barcodeScannerViewProps(value: BarcodeScannerViewProps) {
     option(value.formats) { list(it) { barcodeFormat(it) } }
-    option(value.camera) { cameraSide(it) }
+    option(value.side) { cameraSide(it) }
     option(value.torch) { bool(it) }
     option(value.zoom) { f64(it) }
     option(value.paused) { bool(it) }
@@ -256,7 +256,7 @@ internal fun WireWriter.barcodeScannerViewProps(value: BarcodeScannerViewProps) 
 
 internal fun WireReader.barcodeScannerViewProps(): BarcodeScannerViewProps = BarcodeScannerViewProps(
     formats = option { list { barcodeFormat() } },
-    camera = option { cameraSide() },
+    side = option { cameraSide() },
     torch = option { bool() },
     zoom = option { f64() },
     paused = option { bool() },
@@ -338,10 +338,10 @@ internal fun WireReader.barcodeScannerViewFailedEvent(): BarcodeScannerViewFaile
     value = cameraFailure(),
 )
 
-internal fun WireWriter.cameraAccess(value: CameraAccess) = i32(value.ordinal)
+internal fun WireWriter.cameraPermission(value: CameraPermission) = i32(value.ordinal)
 
-internal fun WireReader.cameraAccess(): CameraAccess =
-    CameraAccess.entries.getOrNull(i32()) ?: throw WireException("unknown `CameraAccess` variant")
+internal fun WireReader.cameraPermission(): CameraPermission =
+    CameraPermission.entries.getOrNull(i32()) ?: throw WireException("unknown `CameraPermission` variant")
 
 internal fun WireWriter.cameraSide(value: CameraSide) = i32(value.ordinal)
 
@@ -360,7 +360,7 @@ internal fun WireReader.cameraFailureReason(): CameraFailureReason =
 
 internal fun WireWriter.barcodeScannerError(value: BarcodeScannerError) {
     when (value) {
-        is BarcodeScannerError.ImageUnreadable -> {
+        is BarcodeScannerError.Unreadable -> {
             i32(0)
         }
         is BarcodeScannerError.Unavailable -> {
@@ -377,7 +377,7 @@ internal fun WireWriter.barcodeScannerError(value: BarcodeScannerError) {
 }
 
 internal fun WireReader.barcodeScannerError(): BarcodeScannerError = when (i32()) {
-    0 -> BarcodeScannerError.ImageUnreadable()
+    0 -> BarcodeScannerError.Unreadable()
     1 -> BarcodeScannerError.Unavailable()
     2 -> BarcodeScannerError.Busy()
     3 -> BarcodeScannerError.Failed(

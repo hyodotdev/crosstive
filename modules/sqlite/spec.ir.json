@@ -316,19 +316,15 @@
       "docs": "Why a Sqlite operation failed.",
       "variants": [
         {
-          "name": "InvalidName",
-          "docs": "The database name is empty, starts with `.`, or holds something\nother than letters, digits, `-`, `_`, and `.`."
-        },
-        {
-          "name": "InvalidParameter",
-          "docs": "The number of parameters is not the number of `?`, or a parameter\nis a list or an object without `base64`.",
+          "name": "InvalidInput",
+          "docs": "The database name is empty, starts with `.`, or holds something other\nthan letters, digits, `-`, `_`, and `.`; the SQL is not one statement;\nits parameters do not fit its `?`; or the file to export to has no\ndirectory.",
           "fields": [
             {
               "name": "message",
               "type": {
                 "kind": "string"
               },
-              "docs": "Which parameter, and why."
+              "docs": "Which value, and why."
             }
           ]
         },
@@ -354,8 +350,8 @@
           "docs": "A database with this name is there already."
         },
         {
-          "name": "InvalidFile",
-          "docs": "The file to import is missing, cut short, or no SQLite database,\nor the file to export to has no directory.",
+          "name": "Unreadable",
+          "docs": "The file to import is missing, cut short, or no SQLite database.",
           "fields": [
             {
               "name": "message",

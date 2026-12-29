@@ -62,7 +62,7 @@ export interface ImageProps {
    * Whether an animated picture plays when it loads or this changes.
    * `true` unless set.
    */
-  autoplay?: boolean | null;
+  autoplays?: boolean | null;
   /**
    * Whether a picture larger than the view is decoded at the view's
    * size, which saves memory. `true` unless set. No effect on the web.
@@ -94,9 +94,9 @@ export interface ImageProgress {
   /** The `source` asked for. */
   source: string;
   /** Bytes received. */
-  loaded: number;
-  /** Bytes in all, or `0` when the server does not say. */
-  total: number;
+  bytes: number;
+  /** Bytes in all, or `null` when the server does not say. */
+  total: number | null;
 }
 
 /** A picture that loaded. */
@@ -219,7 +219,7 @@ export interface ImageHandle {
  */
 export const Image: ViewComponent<ImageProps, ImageEvents, ImageHandle> = createView('Images', {
   name: 'Image',
-  props: ['source', 'headers', 'placeholder', 'blurhash', 'contentFit', 'contentPosition', 'transitionMs', 'recyclingKey', 'priority', 'cachePolicy', 'tintColor', 'blurRadius', 'autoplay', 'downscale', 'description'],
+  props: ['source', 'headers', 'placeholder', 'blurhash', 'contentFit', 'contentPosition', 'transitionMs', 'recyclingKey', 'priority', 'cachePolicy', 'tintColor', 'blurRadius', 'autoplays', 'downscale', 'description'],
   update: 'imageViewProps',
   drop: 'imageViewDrop',
   commands: {startAnimating: 'imageViewCallStartAnimating', stopAnimating: 'imageViewCallStopAnimating'},

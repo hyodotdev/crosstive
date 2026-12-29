@@ -29,8 +29,8 @@ public enum FirebaseRemoteConfigError: Error, Equatable, Sendable {
     case notConfigured
     /// The app asked too often. The values it has stay in use.
     ///
-    /// - `retryAtMs`: When Firebase answers again, in milliseconds since 1970.
-    case throttled(retryAtMs: Double?)
+    /// - `retryAt`: When Firebase answers again, in milliseconds since 1970.
+    case rateLimited(retryAt: Double?)
     /// Firebase could not be reached. The values the app has stay in use.
     ///
     /// - `message`: What the system reported.
@@ -46,8 +46,8 @@ extension FirebaseRemoteConfigError: Wire {
         switch try UInt32(from: &reader) {
         case 0: self = .notConfigured
         case 1:
-            self = .throttled(
-                retryAtMs: try Optional<Double>(from: &reader)
+            self = .rateLimited(
+                retryAt: try Optional<Double>(from: &reader)
             )
         case 2:
             self = .network(
@@ -65,9 +65,9 @@ extension FirebaseRemoteConfigError: Wire {
         switch self {
         case .notConfigured:
             UInt32(0).write(to: &writer)
-        case let .throttled(retryAtMs):
+        case let .rateLimited(retryAt):
             UInt32(1).write(to: &writer)
-            retryAtMs.write(to: &writer)
+            retryAt.write(to: &writer)
         case let .network(message):
             UInt32(2).write(to: &writer)
             message.write(to: &writer)

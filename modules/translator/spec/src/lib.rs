@@ -77,7 +77,7 @@ pub enum TranslatorAvailability {
     /// It is being downloaded.
     Downloading,
     /// This device cannot translate the two, or cannot translate at all.
-    Unsupported,
+    Unavailable,
 }
 
 /// Why a translation failed.
@@ -86,11 +86,12 @@ pub enum TranslatorError {
     /// The language of the text could not be found. Set `from`.
     UnknownLanguage,
     /// The device cannot translate the two languages.
-    UnsupportedLanguages,
+    UnsupportedLanguage,
     /// What is missing could not be downloaded: the user refused, the device is
-    /// offline, the app is not on screen, or the browser waits for the user to
-    /// press something.
+    /// offline, or the browser waits for the user to press something.
     NotDownloaded,
+    /// The app is not on screen, where iOS translates.
+    Busy,
     /// This device or browser cannot do it.
     Unavailable,
     /// The system failed.

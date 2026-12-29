@@ -10,7 +10,7 @@
   "docs": "Reads the motion sensors, the barometer, and the step counter. A sensor\nruns only while something listens to its event. Implemented in Swift and\nKotlin, and in TypeScript on the web.",
   "members": [
     {
-      "name": "available",
+      "name": "is_available",
       "kind": "async",
       "docs": "Whether the device has a sensor and the platform offers it. A\nbrowser cannot tell until a reading arrives, and answers for its\nAPI.",
       "params": [
@@ -41,7 +41,7 @@
       ],
       "returns": {
         "kind": "enum",
-        "name": "SensorAccess"
+        "name": "SensorPermission"
       },
       "error": "SensorsError",
       "requires": [
@@ -70,7 +70,7 @@
       ],
       "returns": {
         "kind": "enum",
-        "name": "SensorAccess"
+        "name": "SensorPermission"
       },
       "error": "SensorsError"
     },
@@ -87,7 +87,7 @@
           }
         },
         {
-          "name": "milliseconds",
+          "name": "interval_ms",
           "type": {
             "kind": "u32"
           }
@@ -240,7 +240,7 @@
       "docs": "Whether something is close to the front of the device.",
       "fields": [
         {
-          "name": "is_near",
+          "name": "near",
           "type": {
             "kind": "bool"
           },
@@ -428,7 +428,7 @@
       ]
     },
     {
-      "name": "SensorAccess",
+      "name": "SensorPermission",
       "docs": "Whether the app may read a sensor.",
       "variants": [
         {
@@ -465,7 +465,16 @@
         },
         {
           "name": "InvalidInput",
-          "docs": "Use an interval of 10 milliseconds or more, and a start before the end."
+          "docs": "Use an interval of 10 milliseconds or more, and a start before the end.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "Which value, and why."
+            }
+          ]
         },
         {
           "name": "Failed",

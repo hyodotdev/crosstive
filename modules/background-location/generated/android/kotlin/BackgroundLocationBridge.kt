@@ -37,12 +37,12 @@ internal object BackgroundLocationBridge {
 
     @JvmStatic
     fun requestPermission(context: Long, done: Long) = calls.launch(context, done) {
-        val value = module.requestPermission(); encode { backgroundLocationAccess(value) }
+        val value = module.requestPermission(); encode { backgroundLocationPermission(value) }
     }
 
     @JvmStatic
     fun permission(context: Long, done: Long) = calls.launch(context, done) {
-        val value = module.permission(); encode { backgroundLocationAccess(value) }
+        val value = module.permission(); encode { backgroundLocationPermission(value) }
     }
 
     @JvmStatic
@@ -56,8 +56,8 @@ internal object BackgroundLocationBridge {
     }
 
     @JvmStatic
-    fun tracking(context: Long, done: Long) = calls.launch(context, done) {
-        val value = module.tracking(); encode { bool(value) }
+    fun isTracking(context: Long, done: Long) = calls.launch(context, done) {
+        val value = module.isTracking(); encode { bool(value) }
     }
 
     private val movedSources = EventSources()

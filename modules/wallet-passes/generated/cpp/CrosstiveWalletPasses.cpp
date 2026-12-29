@@ -58,7 +58,7 @@ struct WalletPassesErrorCodec {
         crosstive::throwError(rt, module, "WalletPassesError", "busy", std::move(fields));
       case 2:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
-        crosstive::throwError(rt, module, "WalletPassesError", "invalid-pass", std::move(fields));
+        crosstive::throwError(rt, module, "WalletPassesError", "invalid-input", std::move(fields));
       case 3:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "WalletPassesError", "failed", std::move(fields));

@@ -28,7 +28,7 @@ export interface CameraViewProps {
    */
   exposure?: number | null;
   /** How the picture fills the view. `"cover"` unless set. */
-  fit?: PreviewFit | null;
+  contentFit?: PreviewFit | null;
   /**
    * Whether photos and videos of the front camera are mirrored, as the
    * view shows them. On the web only photos. Off unless set.
@@ -85,8 +85,8 @@ export interface Photo {
 export interface RecordOptions {
   /** Whether to record no sound, which needs no microphone. Off unless set. */
   muted?: boolean | null;
-  /** The longest it may be, in seconds. No limit unless set. */
-  maxSeconds?: number | null;
+  /** The longest it may be, in milliseconds. No limit unless set. */
+  maxDurationMs?: number | null;
   /** The most bytes the file may have. No limit unless set. */
   maxBytes?: number | null;
 }
@@ -98,8 +98,8 @@ export interface Recording {
    * `blob:` URL in the browser's format.
    */
   uri: string;
-  /** Its length in seconds. */
-  seconds: number;
+  /** Its length in milliseconds. */
+  durationMs: number;
 }
 
 /** Why the camera does not run. */
@@ -111,7 +111,7 @@ export interface CameraFailure {
 }
 
 /** Whether the app may use the camera or the microphone. */
-export type CameraAccess =
+export type CameraPermission =
   /** It may. */
   | 'granted'
   /** The user said no. */
@@ -175,9 +175,9 @@ export type CameraFailureReason =
    * Another app has the camera. It starts again by itself where the
    * system tells when it is free.
    */
-  | 'in-use'
+  | 'busy'
   /** Another failure. */
-  | 'other';
+  | 'failed';
 
 /** Code of a {@link CameraError}. */
 export type CameraErrorCode =
@@ -192,6 +192,8 @@ export type CameraErrorCode =
   | 'busy'
   /** `record` needs the mode `"video"`. */
   | 'wrong-mode'
+  /** A browser lets only a page served over HTTPS use the camera. */
+  | 'unavailable'
   /** The camera reported a failure. Try again. */
   | 'failed';
 
@@ -225,7 +227,7 @@ export interface CameraViewHandle {
  */
 export const CameraView: ViewComponent<CameraViewProps, CameraViewEvents, CameraViewHandle> = createView('Camera', {
   name: 'CameraView',
-  props: ['side', 'cameraId', 'mode', 'flash', 'torch', 'zoom', 'exposure', 'fit', 'mirrored', 'photoQuality', 'videoQuality', 'paused'],
+  props: ['side', 'cameraId', 'mode', 'flash', 'torch', 'zoom', 'exposure', 'contentFit', 'mirrored', 'photoQuality', 'videoQuality', 'paused'],
   update: 'cameraViewViewProps',
   drop: 'cameraViewViewDrop',
   commands: {},
@@ -260,7 +262,7 @@ export interface CameraModule {
    *
    * @throws {CameraError}
    */
-  requestPermission(): Promise<CameraAccess>;
+  requestPermission(): Promise<CameraPermission>;
 
   /**
    * Whether the app may use the camera, without asking.
@@ -268,7 +270,7 @@ export interface CameraModule {
    * Available on Android, iOS, and Web only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
    */
-  permission(): Promise<CameraAccess>;
+  permission(): Promise<CameraPermission>;
 
   /**
    * Asks the user for the microphone, which a video with sound needs, and
@@ -279,7 +281,7 @@ export interface CameraModule {
    *
    * @throws {CameraError}
    */
-  requestMicrophonePermission(): Promise<CameraAccess>;
+  requestMicrophonePermission(): Promise<CameraPermission>;
 
   /**
    * Whether the app may use the microphone, without asking.
@@ -287,7 +289,7 @@ export interface CameraModule {
    * Available on Android, iOS, and Web only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
    */
-  microphonePermission(): Promise<CameraAccess>;
+  microphonePermission(): Promise<CameraPermission>;
 
   /**
    * Takes a photo and returns the JPEG file, upright. The system
@@ -357,5 +359,6 @@ export const Camera: CameraModule = requireModule<CameraModule>('Camera', {Camer
     "permission-denied": "The app may not use the microphone. Ask with `requestMicrophonePermission`, or record with `muted`.",
     "busy": "A photo or a recording is in progress, or the app is not on screen.",
     "wrong-mode": "`record` needs the mode `\"video\"`.",
+    "unavailable": "A browser lets only a page served over HTTPS use the camera.",
   },
 });

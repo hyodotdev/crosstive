@@ -40,18 +40,18 @@ internal object BarcodeScannerBridge {
     }
 
     @JvmStatic
-    fun available(context: Long, done: Long) = calls.launch(context, done) {
-        val value = module.available(); encode { bool(value) }
+    fun isAvailable(context: Long, done: Long) = calls.launch(context, done) {
+        val value = module.isAvailable(); encode { bool(value) }
     }
 
     @JvmStatic
     fun requestPermission(context: Long, done: Long) = calls.launch(context, done) {
-        barcodeScannerErrorOr { val value = module.requestPermission(); encode { cameraAccess(value) } }
+        barcodeScannerErrorOr { val value = module.requestPermission(); encode { cameraPermission(value) } }
     }
 
     @JvmStatic
     fun permission(context: Long, done: Long) = calls.launch(context, done) {
-        val value = module.permission(); encode { cameraAccess(value) }
+        val value = module.permission(); encode { cameraPermission(value) }
     }
 
     @JvmStatic

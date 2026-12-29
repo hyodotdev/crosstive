@@ -29,7 +29,7 @@ int32_t cts_video_player_video_view_props(int32_t view_id, const uint8_t *props,
 
 int32_t cts_video_player_video_view_drop(int32_t view_id, uint8_t **cts_error, size_t *cts_error_len);
 
-int32_t cts_video_player_video_view_call_seek(int32_t view_id, double seconds, uint8_t **cts_error, size_t *cts_error_len);
+int32_t cts_video_player_video_view_call_seek_to(int32_t view_id, double position_ms, uint8_t **cts_error, size_t *cts_error_len);
 
 int32_t cts_video_player_video_view_call_enter_fullscreen(int32_t view_id, uint8_t **cts_error, size_t *cts_error_len);
 

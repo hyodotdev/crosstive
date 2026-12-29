@@ -37,7 +37,7 @@
         {
           "name": "move_to",
           "kind": "sync",
-          "docs": "Moves the map to `camera` in `seconds`: `0.5` unless set, and `0` to\njump.",
+          "docs": "Moves the map to `camera` in `duration_ms`: `500` unless set, and `0` to\njump.",
           "params": [
             {
               "name": "camera",
@@ -47,7 +47,7 @@
               }
             },
             {
-              "name": "seconds",
+              "name": "duration_ms",
               "type": {
                 "kind": "option",
                 "of": {
@@ -63,7 +63,7 @@
         {
           "name": "show_points",
           "kind": "sync",
-          "docs": "Moves the map so that it shows all `points`, with `padding` points of\nthe screen around them: `48` unless set. Takes `seconds`: `0.5` unless\nset.",
+          "docs": "Moves the map so that it shows all `points`, with `padding` points of\nthe screen around them: `48` unless set. Takes `duration_ms`: `500` unless\nset.",
           "params": [
             {
               "name": "points",
@@ -85,7 +85,7 @@
               }
             },
             {
-              "name": "seconds",
+              "name": "duration_ms",
               "type": {
                 "kind": "option",
                 "of": {
@@ -870,12 +870,25 @@
       "docs": "Why a Maps operation failed.",
       "variants": [
         {
-          "name": "InvalidPlace",
-          "docs": "The latitude is not between `-90` and `90`, or the longitude not\nbetween `-180` and `180`."
+          "name": "InvalidInput",
+          "docs": "The latitude is not between `-90` and `90`, or the longitude not\nbetween `-180` and `180`.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "Which value, and why."
+            }
+          ]
+        },
+        {
+          "name": "Busy",
+          "docs": "The app is not on screen."
         },
         {
           "name": "Unavailable",
-          "docs": "The app has no screen, or the device has no maps app and no browser."
+          "docs": "The device has no maps app and no browser."
         }
       ]
     }

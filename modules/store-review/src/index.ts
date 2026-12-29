@@ -9,7 +9,7 @@ export interface StorePageOptions {
    * it: an app cannot read its own ID. Android uses the app's package
    * name and ignores it.
    */
-  appStoreId?: string | null;
+  appStoreIdIOS?: string | null;
   /** Whether to open the form that writes a review. `false` unless set. */
   writeReview?: boolean | null;
 }
@@ -20,7 +20,7 @@ export type StoreReviewErrorCode =
   | 'busy'
   /**
    * The device has no store that can do it: no Google Play, or
-   * `appStoreId` is missing or not a number on iOS.
+   * `appStoreIdIOS` is missing or not a number on iOS.
    */
   | 'unavailable'
   /** The store reported a failure. */
@@ -72,6 +72,6 @@ export interface StoreReviewModule {
 export const StoreReview: StoreReviewModule = requireModule<StoreReviewModule>('StoreReview', {StoreReviewError}, {
   StoreReviewError: {
     "busy": "The app is not on screen.",
-    "unavailable": "The device has no store that can do it: no Google Play, or `appStoreId` is missing or not a number on iOS.",
+    "unavailable": "The device has no store that can do it: no Google Play, or `appStoreIdIOS` is missing or not a number on iOS.",
   },
 });

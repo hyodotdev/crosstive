@@ -33,7 +33,7 @@ void cts_notifications_open_settings(void *cts_context, void (*cts_done)(void *c
 
 void cts_notifications_show(const uint8_t *content, size_t content_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
-void cts_notifications_schedule(const uint8_t *content, size_t content_len, double at_ms, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+void cts_notifications_schedule(const uint8_t *content, size_t content_len, double at, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
 void cts_notifications_scheduled(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
@@ -51,7 +51,7 @@ int32_t cts_notifications_set_foreground_presentation(const uint8_t *presentatio
 void cts_notifications_set_channel_android(const uint8_t *channel, size_t channel_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
 // Defined on android only.
-void cts_notifications_delete_channel_android(const uint8_t *id, size_t id_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+void cts_notifications_remove_channel_android(const uint8_t *id, size_t id_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
 // Defined on ios only.
 void cts_notifications_push_token_ios(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));

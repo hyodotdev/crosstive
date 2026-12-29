@@ -19,7 +19,7 @@ data class NaverToken(
      */
     val idToken: String?,
     /** When the access token stops working, in milliseconds since 1970. */
-    val expiresAt: Double,
+    val accessTokenExpiresAt: Double,
 )
 
 /** A Naver user. A field is missing when the user did not agree to share it. */
@@ -35,7 +35,7 @@ data class NaverProfile(
     /** URL of the profile image. */
     val profileImageUrl: String?,
     /** Phone number, such as `010-1234-5678`. */
-    val mobile: String?,
+    val phoneNumber: String?,
     /** Gender: `M`, `F`, or `U` when unknown. */
     val gender: String?,
     /** Age range, such as `20-29`. */
@@ -112,13 +112,13 @@ interface NaverLoginSpec {
 internal fun WireWriter.naverToken(value: NaverToken) {
     string(value.accessToken)
     option(value.idToken) { string(it) }
-    f64(value.expiresAt)
+    f64(value.accessTokenExpiresAt)
 }
 
 internal fun WireReader.naverToken(): NaverToken = NaverToken(
     accessToken = string(),
     idToken = option { string() },
-    expiresAt = f64(),
+    accessTokenExpiresAt = f64(),
 )
 
 internal fun WireWriter.naverProfile(value: NaverProfile) {
@@ -127,7 +127,7 @@ internal fun WireWriter.naverProfile(value: NaverProfile) {
     option(value.nickname) { string(it) }
     option(value.email) { string(it) }
     option(value.profileImageUrl) { string(it) }
-    option(value.mobile) { string(it) }
+    option(value.phoneNumber) { string(it) }
     option(value.gender) { string(it) }
     option(value.age) { string(it) }
     option(value.birthyear) { string(it) }
@@ -140,7 +140,7 @@ internal fun WireReader.naverProfile(): NaverProfile = NaverProfile(
     nickname = option { string() },
     email = option { string() },
     profileImageUrl = option { string() },
-    mobile = option { string() },
+    phoneNumber = option { string() },
     gender = option { string() },
     age = option { string() },
     birthyear = option { string() },

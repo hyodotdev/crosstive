@@ -8,7 +8,7 @@
 #[crosstive::module(name = "Passkeys", kind = "platform", platforms(android, ios, web))]
 pub trait Passkeys {
     /// Whether the system has passkeys at all. The user may still have none.
-    fn supported(&self) -> bool;
+    fn is_available(&self) -> bool;
 
     /// Asks the user to create a passkey, and returns what the server stores, or
     /// `None` when the user closed the sheet. `options` is a
@@ -38,7 +38,7 @@ pub enum PasskeysError {
     /// The app is not on screen, or a sheet is already open.
     Busy,
     /// The options lack something or hold a wrong value.
-    InvalidOptions {
+    InvalidInput {
         /// What is wrong.
         message: String,
     },

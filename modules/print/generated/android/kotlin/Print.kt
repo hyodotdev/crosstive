@@ -55,7 +55,10 @@ sealed class PrintError : Exception() {
      * The page size does not work. Use smaller margins, and sides of 14,400
      * points at most.
      */
-    class InvalidSize : PrintError()
+    class InvalidInput(
+        /** Which value, and why. */
+        override val message: String,
+    ) : PrintError()
     /** Printing failed. Try again. */
     class Failed(
         /** What it reported. */
@@ -147,8 +150,9 @@ internal fun WireWriter.printError(value: PrintError) {
         is PrintError.Unreadable -> {
             i32(2)
         }
-        is PrintError.InvalidSize -> {
+        is PrintError.InvalidInput -> {
             i32(3)
+            string(value.message)
         }
         is PrintError.Failed -> {
             i32(4)
@@ -161,7 +165,9 @@ internal fun WireReader.printError(): PrintError = when (i32()) {
     0 -> PrintError.Unavailable()
     1 -> PrintError.Busy()
     2 -> PrintError.Unreadable()
-    3 -> PrintError.InvalidSize()
+    3 -> PrintError.InvalidInput(
+        message = string(),
+    )
     4 -> PrintError.Failed(
         message = string(),
     )

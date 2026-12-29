@@ -7,6 +7,8 @@ import {c, type PlatformModule} from 'crosstive/src/web';
 import type {ImagePickerModule} from '../../src';
 import * as web from '../../web';
 
+const PickOptions: c.Codec = c.record([['media', () => c.option(PickedMedia)], ['limit', () => c.option(c.u32)]]);
+
 const Aspect: c.Codec = c.record([['width', () => c.u32], ['height', () => c.u32]]);
 
 const Asset: c.Codec = c.record([['uri', () => c.string], ['kind', () => AssetKind], ['width', () => c.u32], ['height', () => c.u32], ['durationMs', () => c.option(c.f64)], ['videoUri', () => c.option(c.string)]]);
@@ -31,7 +33,7 @@ const module: PlatformModule = {
       kind: 'async',
       name: 'pick',
       symbol: 'pick',
-      params: [['media', PickedMedia], ['limit', c.u32]],
+      params: [['options', PickOptions]],
       returns: c.list(Asset),
       error: ImagePickerError,
     },

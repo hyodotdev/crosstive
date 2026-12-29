@@ -50,7 +50,7 @@ data class PdfRenderOptions(
 )
 
 /** A page saved as a picture. */
-data class PdfPicture(
+data class PdfImage(
     /** `file://` URI of the PNG; a `blob:` URL on the web. */
     val uri: String,
     /** Width in pixels. */
@@ -100,7 +100,10 @@ sealed class PdfError : Exception() {
     /** The file is not a PDF, or it is damaged. */
     class Unreadable : PdfError()
     /** The file has no page with this number. */
-    class NoSuchPage : PdfError()
+    class InvalidInput(
+        /** Which value, and why. */
+        override val message: String,
+    ) : PdfError()
     /** This Android version cannot do it. */
     class Unavailable : PdfError()
     /** The operating system reported a failure. */
@@ -220,7 +223,7 @@ interface PdfSpec {
      * is `0`.
      */
     @Throws(PdfError::class)
-    suspend fun render(uri: String, page: UInt, options: PdfRenderOptions?): PdfPicture
+    suspend fun render(uri: String, page: UInt, options: PdfRenderOptions?): PdfImage
 
     /**
      * Runs when the JavaScript that used the module is gone, such as on a
@@ -272,13 +275,13 @@ internal fun WireReader.pdfRenderOptions(): PdfRenderOptions = PdfRenderOptions(
     password = option { string() },
 )
 
-internal fun WireWriter.pdfPicture(value: PdfPicture) {
+internal fun WireWriter.pdfImage(value: PdfImage) {
     string(value.uri)
     u32(value.width)
     u32(value.height)
 }
 
-internal fun WireReader.pdfPicture(): PdfPicture = PdfPicture(
+internal fun WireReader.pdfImage(): PdfImage = PdfImage(
     uri = string(),
     width = u32(),
     height = u32(),
@@ -366,8 +369,9 @@ internal fun WireWriter.pdfError(value: PdfError) {
         is PdfError.Unreadable -> {
             i32(2)
         }
-        is PdfError.NoSuchPage -> {
+        is PdfError.InvalidInput -> {
             i32(3)
+            string(value.message)
         }
         is PdfError.Unavailable -> {
             i32(4)
@@ -383,7 +387,9 @@ internal fun WireReader.pdfError(): PdfError = when (i32()) {
     0 -> PdfError.NotFound()
     1 -> PdfError.WrongPassword()
     2 -> PdfError.Unreadable()
-    3 -> PdfError.NoSuchPage()
+    3 -> PdfError.InvalidInput(
+        message = string(),
+    )
     4 -> PdfError.Unavailable()
     5 -> PdfError.Failed(
         message = string(),

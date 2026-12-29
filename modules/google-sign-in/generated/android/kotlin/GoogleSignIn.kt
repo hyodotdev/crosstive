@@ -33,7 +33,7 @@ data class GoogleUser(
     /** Family name. */
     val familyName: String?,
     /** URL of the profile photo. */
-    val photoUrl: String?,
+    val profileImageUrl: String?,
 )
 
 /** Why a GoogleSignIn operation failed. */
@@ -51,7 +51,7 @@ sealed class GoogleSignInError : Exception() {
      */
     class Unavailable : GoogleSignInError()
     /** No account is signed in on this device. Sign in first. */
-    class SignedOut : GoogleSignInError()
+    class NotSignedIn : GoogleSignInError()
     /** The network could not be reached. */
     class Network : GoogleSignInError()
     /** Google reported a failure. */
@@ -89,10 +89,10 @@ interface GoogleSignInSpec {
      * Takes back what the user allowed the app, and signs out. Google asks
      * again at the next sign-in. Call it when the user deletes their account.
      * It is about the account that signed in last on this device, and fails
-     * with `SignedOut` when there is none.
+     * with `NotSignedIn` when there is none.
      */
     @Throws(GoogleSignInError::class)
-    suspend fun revoke()
+    suspend fun unlink()
 
     /**
      * Runs when the JavaScript that used the module is gone, such as on a
@@ -117,7 +117,7 @@ internal fun WireWriter.googleUser(value: GoogleUser) {
     option(value.name) { string(it) }
     option(value.givenName) { string(it) }
     option(value.familyName) { string(it) }
-    option(value.photoUrl) { string(it) }
+    option(value.profileImageUrl) { string(it) }
 }
 
 internal fun WireReader.googleUser(): GoogleUser = GoogleUser(
@@ -127,7 +127,7 @@ internal fun WireReader.googleUser(): GoogleUser = GoogleUser(
     name = option { string() },
     givenName = option { string() },
     familyName = option { string() },
-    photoUrl = option { string() },
+    profileImageUrl = option { string() },
 )
 
 internal fun WireWriter.googleSignInError(value: GoogleSignInError) {
@@ -141,7 +141,7 @@ internal fun WireWriter.googleSignInError(value: GoogleSignInError) {
         is GoogleSignInError.Unavailable -> {
             i32(2)
         }
-        is GoogleSignInError.SignedOut -> {
+        is GoogleSignInError.NotSignedIn -> {
             i32(3)
         }
         is GoogleSignInError.Network -> {
@@ -158,7 +158,7 @@ internal fun WireReader.googleSignInError(): GoogleSignInError = when (i32()) {
     0 -> GoogleSignInError.NotConfigured()
     1 -> GoogleSignInError.Busy()
     2 -> GoogleSignInError.Unavailable()
-    3 -> GoogleSignInError.SignedOut()
+    3 -> GoogleSignInError.NotSignedIn()
     4 -> GoogleSignInError.Network()
     5 -> GoogleSignInError.Failed(
         message = string(),

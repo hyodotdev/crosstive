@@ -47,7 +47,7 @@ export type ScreenOrientationErrorCode =
    * on an iPad that shows apps side by side, or the browser has no
    * lock.
    */
-  | 'unsupported'
+  | 'unavailable'
   /** The system reported a failure. */
   | 'failed';
 
@@ -124,6 +124,6 @@ export interface ScreenOrientationModule {
 export const ScreenOrientation: ScreenOrientationModule = requireModule<ScreenOrientationModule>('ScreenOrientation', {ScreenOrientationError}, {
   ScreenOrientationError: {
     "busy": "The app is not on screen.",
-    "unsupported": "The device or the app's configuration does not allow this lock, as on an iPad that shows apps side by side, or the browser has no lock.",
+    "unavailable": "The device or the app's configuration does not allow this lock, as on an iPad that shows apps side by side, or the browser has no lock.",
   },
 });

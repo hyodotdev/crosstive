@@ -16,11 +16,11 @@ struct Abi {
   static constexpr crosstive::FreeFn free = &cts_camera_free;
 };
 
-struct CameraAccessNames {
+struct CameraPermissionNames {
   static constexpr const char *names[] = {"granted", "denied", "not-asked"};
   static constexpr const char *expected = "'granted', 'denied', or 'not-asked'";
 };
-using CameraAccessCodec = crosstive::PlainEnum<CameraAccessNames>;
+using CameraPermissionCodec = crosstive::PlainEnum<CameraPermissionNames>;
 
 struct CameraSideNames {
   static constexpr const char *names[] = {"back", "front", "external"};
@@ -53,8 +53,8 @@ struct VideoQualityNames {
 using VideoQualityCodec = crosstive::PlainEnum<VideoQualityNames>;
 
 struct CameraFailureReasonNames {
-  static constexpr const char *names[] = {"permission-denied", "unavailable", "in-use", "other"};
-  static constexpr const char *expected = "'permission-denied', 'unavailable', 'in-use', or 'other'";
+  static constexpr const char *names[] = {"permission-denied", "unavailable", "busy", "failed"};
+  static constexpr const char *expected = "'permission-denied', 'unavailable', 'busy', or 'failed'";
 };
 using CameraFailureReasonCodec = crosstive::PlainEnum<CameraFailureReasonNames>;
 
@@ -117,7 +117,7 @@ void CameraViewPropsCodec::write(jsi::Runtime &rt, const jsi::Value &value, cros
   crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "torch"), w, "torch");
   crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "zoom"), w, "zoom");
   crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "exposure"), w, "exposure");
-  crosstive::Opt<PreviewFitCodec>::write(rt, object.getProperty(rt, "fit"), w, "fit");
+  crosstive::Opt<PreviewFitCodec>::write(rt, object.getProperty(rt, "contentFit"), w, "contentFit");
   crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "mirrored"), w, "mirrored");
   crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "photoQuality"), w, "photoQuality");
   crosstive::Opt<VideoQualityCodec>::write(rt, object.getProperty(rt, "videoQuality"), w, "videoQuality");
@@ -133,7 +133,7 @@ jsi::Value CameraViewPropsCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   object.setProperty(rt, "torch", crosstive::Opt<crosstive::Bool>::read(rt, r));
   object.setProperty(rt, "zoom", crosstive::Opt<crosstive::F64>::read(rt, r));
   object.setProperty(rt, "exposure", crosstive::Opt<crosstive::F64>::read(rt, r));
-  object.setProperty(rt, "fit", crosstive::Opt<PreviewFitCodec>::read(rt, r));
+  object.setProperty(rt, "contentFit", crosstive::Opt<PreviewFitCodec>::read(rt, r));
   object.setProperty(rt, "mirrored", crosstive::Opt<crosstive::Bool>::read(rt, r));
   object.setProperty(rt, "photoQuality", crosstive::Opt<crosstive::F64>::read(rt, r));
   object.setProperty(rt, "videoQuality", crosstive::Opt<VideoQualityCodec>::read(rt, r));
@@ -200,14 +200,14 @@ jsi::Value PhotoCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
 void RecordOptionsCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
   auto object = crosstive::asObject(rt, value, what);
   crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "muted"), w, "muted");
-  crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "maxSeconds"), w, "maxSeconds");
+  crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "maxDurationMs"), w, "maxDurationMs");
   crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "maxBytes"), w, "maxBytes");
 }
 
 jsi::Value RecordOptionsCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   jsi::Object object(rt);
   object.setProperty(rt, "muted", crosstive::Opt<crosstive::Bool>::read(rt, r));
-  object.setProperty(rt, "maxSeconds", crosstive::Opt<crosstive::F64>::read(rt, r));
+  object.setProperty(rt, "maxDurationMs", crosstive::Opt<crosstive::F64>::read(rt, r));
   object.setProperty(rt, "maxBytes", crosstive::Opt<crosstive::F64>::read(rt, r));
   return object;
 }
@@ -215,13 +215,13 @@ jsi::Value RecordOptionsCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
 void RecordingCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
   auto object = crosstive::asObject(rt, value, what);
   crosstive::Str::write(rt, object.getProperty(rt, "uri"), w, "uri");
-  crosstive::F64::write(rt, object.getProperty(rt, "seconds"), w, "seconds");
+  crosstive::F64::write(rt, object.getProperty(rt, "durationMs"), w, "durationMs");
 }
 
 jsi::Value RecordingCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   jsi::Object object(rt);
   object.setProperty(rt, "uri", crosstive::Str::read(rt, r));
-  object.setProperty(rt, "seconds", crosstive::F64::read(rt, r));
+  object.setProperty(rt, "durationMs", crosstive::F64::read(rt, r));
   return object;
 }
 
@@ -277,6 +277,8 @@ struct CameraErrorCodec {
       case 3:
         crosstive::throwError(rt, module, "CameraError", "wrong-mode", std::move(fields));
       case 4:
+        crosstive::throwError(rt, module, "CameraError", "unavailable", std::move(fields));
+      case 5:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "CameraError", "failed", std::move(fields));
       default:
@@ -318,7 +320,7 @@ jsi::Value requestPermission_(jsi::Runtime &rt, react::TurboModule &turboModule,
   crosstive::requireArgs(rt, count, 0, "Camera.requestPermission");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_camera_request_permission(context, &crosstive::complete<Abi, CameraAccessCodec, CameraErrorCodec>);
+    cts_camera_request_permission(context, &crosstive::complete<Abi, CameraPermissionCodec, CameraErrorCodec>);
   });
 #else
   return crosstive::rejectUnavailable(rt, Abi::name, "requestPermission");
@@ -330,7 +332,7 @@ jsi::Value permission_(jsi::Runtime &rt, react::TurboModule &turboModule, const 
   crosstive::requireArgs(rt, count, 0, "Camera.permission");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_camera_permission(context, &crosstive::complete<Abi, CameraAccessCodec, crosstive::NoError>);
+    cts_camera_permission(context, &crosstive::complete<Abi, CameraPermissionCodec, crosstive::NoError>);
   });
 #else
   return crosstive::rejectUnavailable(rt, Abi::name, "permission");
@@ -342,7 +344,7 @@ jsi::Value requestMicrophonePermission_(jsi::Runtime &rt, react::TurboModule &tu
   crosstive::requireArgs(rt, count, 0, "Camera.requestMicrophonePermission");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_camera_request_microphone_permission(context, &crosstive::complete<Abi, CameraAccessCodec, CameraErrorCodec>);
+    cts_camera_request_microphone_permission(context, &crosstive::complete<Abi, CameraPermissionCodec, CameraErrorCodec>);
   });
 #else
   return crosstive::rejectUnavailable(rt, Abi::name, "requestMicrophonePermission");
@@ -354,7 +356,7 @@ jsi::Value microphonePermission_(jsi::Runtime &rt, react::TurboModule &turboModu
   crosstive::requireArgs(rt, count, 0, "Camera.microphonePermission");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_camera_microphone_permission(context, &crosstive::complete<Abi, CameraAccessCodec, crosstive::NoError>);
+    cts_camera_microphone_permission(context, &crosstive::complete<Abi, CameraPermissionCodec, crosstive::NoError>);
   });
 #else
   return crosstive::rejectUnavailable(rt, Abi::name, "microphonePermission");

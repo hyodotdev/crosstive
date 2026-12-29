@@ -75,7 +75,7 @@ public func cts_notifications_schedule(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int
     calls.start {
         guard let module = completion.module(instance) else { return }
         do throws(NotificationsError) {
-            completion.resolve(try await module.schedule(content: v0, atMs: a1))
+            completion.resolve(try await module.schedule(content: v0, at: a1))
         } catch {
             completion.reject(error)
         }

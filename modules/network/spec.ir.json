@@ -50,7 +50,7 @@
       ]
     },
     {
-      "name": "airplane_mode_android",
+      "name": "is_airplane_mode_android",
       "kind": "async",
       "docs": "Whether airplane mode is on. Wi-Fi can still be connected while it\nis.",
       "params": [],
@@ -169,7 +169,7 @@
           "docs": "The generation of its radio. Android says 4G for a 5G connection\nthat runs over a 4G network, and tells it from Android 13. `None`\nwhere unknown."
         },
         {
-          "name": "carrier",
+          "name": "carrier_android",
           "type": {
             "kind": "option",
             "of": {
@@ -179,7 +179,7 @@
           "docs": "The carrier's name, such as `SKTelecom`. `None` on iOS, which no\nlonger tells it."
         },
         {
-          "name": "country",
+          "name": "country_android",
           "type": {
             "kind": "option",
             "of": {
@@ -189,7 +189,7 @@
           "docs": "The country of the network, not of the SIM, as a two-letter ISO 3166\ncode such as `KR`. `None` on iOS."
         },
         {
-          "name": "operator_code",
+          "name": "operator_code_android",
           "type": {
             "kind": "option",
             "of": {

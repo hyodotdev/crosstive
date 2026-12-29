@@ -34,13 +34,13 @@ struct ClipboardImageCodec {
 void CopyOptionsCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
   auto object = crosstive::asObject(rt, value, what);
   crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "sensitive"), w, "sensitive");
-  crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "expiresAfterMs"), w, "expiresAfterMs");
+  crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "expiresAfterMsIOS"), w, "expiresAfterMsIOS");
 }
 
 jsi::Value CopyOptionsCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   jsi::Object object(rt);
   object.setProperty(rt, "sensitive", crosstive::Opt<crosstive::Bool>::read(rt, r));
-  object.setProperty(rt, "expiresAfterMs", crosstive::Opt<crosstive::F64>::read(rt, r));
+  object.setProperty(rt, "expiresAfterMsIOS", crosstive::Opt<crosstive::F64>::read(rt, r));
   return object;
 }
 
@@ -79,10 +79,15 @@ struct ClipboardErrorCodec {
     jsi::Object fields(rt);
     switch (r.take<uint32_t>()) {
       case 0:
-        crosstive::throwError(rt, module, "ClipboardError", "not-allowed", std::move(fields));
+        crosstive::throwError(rt, module, "ClipboardError", "permission-denied", std::move(fields));
       case 1:
-        crosstive::throwError(rt, module, "ClipboardError", "image-unreadable", std::move(fields));
+        crosstive::throwError(rt, module, "ClipboardError", "unreadable", std::move(fields));
       case 2:
+        fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
+        crosstive::throwError(rt, module, "ClipboardError", "invalid-input", std::move(fields));
+      case 3:
+        crosstive::throwError(rt, module, "ClipboardError", "unavailable", std::move(fields));
+      case 4:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "ClipboardError", "failed", std::move(fields));
       default:

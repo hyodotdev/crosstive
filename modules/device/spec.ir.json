@@ -174,15 +174,28 @@
       "docs": "Why a Device operation failed.",
       "variants": [
         {
-          "name": "BiometricsUnavailable",
+          "name": "Unavailable",
           "docs": "The device has no biometric hardware, or it is disabled."
         },
         {
-          "name": "BiometricsNotEnrolled",
+          "name": "NotEnrolled",
           "docs": "No fingerprint or face is enrolled."
         },
         {
-          "name": "AuthenticationFailed",
+          "name": "InvalidInput",
+          "docs": "`reason` is empty.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "Which one, and why."
+            }
+          ]
+        },
+        {
+          "name": "Failed",
           "docs": "The system prompt could not be shown or failed.",
           "fields": [
             {

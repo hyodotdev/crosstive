@@ -61,6 +61,7 @@ Compiled from `knowledge/internal/`, `knowledge/external/`, and
 - `knowledge/decisions/0033-an-app-lists-its-intents.md`: 0033: An app lists its intents, and JavaScript answers them
 - `knowledge/decisions/0034-a-ui-package.md`: 0034: Crosstive has components of its own
 - `knowledge/decisions/0035-a-package-is-released-alone.md`: 0035: A module or a library can be released alone
+- `knowledge/decisions/0036-one-word-for-one-meaning.md`: 0036: One word for one meaning in every module
 - `knowledge/decisions/README.md`: Decisions
 
 ---
@@ -203,6 +204,62 @@ unclaimed on 2026-12-07; recheck before the first publish.
 
 A method that waits on I/O, the user, or another thread is `async fn`. A
 synchronous method returns on the JS thread and must not block it.
+
+## One Word For One Meaning
+
+A developer who learned one module knows the words of all of them.
+`bun run audit:parity` refuses the ones on the right.
+
+### Errors
+
+| Code               | Meaning                                                                                                       | Not                                        |
+| ------------------ | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `Unavailable`      | This device, system version, or browser cannot do it. The framework throws the same code for a missing member | `Unsupported`                              |
+| `Busy`             | Not now: the app is not on screen, or another call of the kind is open                                        | `NotVisible`, `NotInFront`, `InBackground` |
+| `PermissionDenied` | The user or the system does not let the app do it                                                             | `NotAllowed`, `NotPermitted`               |
+| `InvalidInput`     | A value of the call is wrong; its `message` says which one                                                    | `Invalid<Something>`                       |
+| `NotFound`         | What the call names is not there                                                                              | `NoSuch<Something>`                        |
+| `Unreadable`       | A file is missing, damaged, or of another kind                                                                | `<Something>Unreadable`                    |
+| `Network`          | A server or a device could not be reached                                                                     | `Offline`, `Unreachable`                   |
+| `NotConfigured`    | `crosstive.json` or the app's setup lacks something                                                           |                                            |
+| `NotSignedIn`      | Nobody is signed in                                                                                           | `SignedOut`                                |
+| `Cancelled`        | The app stopped it with `cancel`                                                                              | `Canceled`                                 |
+| `TimedOut`         | No answer in time                                                                                             | `Timeout`                                  |
+| `TooMany`          | A limit on how many                                                                                           | `Full`                                     |
+| `TooLarge`         | A limit on the size                                                                                           | `TooLong`, `TooMuch`                       |
+| `Failed`           | The system reported something else; its `message` says what                                                   | `Io`, `Other`                              |
+
+Add a code of its own only when an app would react to it differently, such as
+`WrongPassword`. The type is `<Module>Error`. An enum that tells why a view or
+a watch failed uses the same words.
+
+The user who closes a sheet gave an answer, not an error: return `None`,
+`false`, or an empty list.
+
+### Permissions
+
+`permission` tells and `request_permission` asks. Both return
+`<Something>Permission`; its words are in
+[Modules](./04-modules.md#what-the-implementation-must-provide).
+
+### Time And Size
+
+| Value                               | Unit                                  | Name                                                                      |
+| ----------------------------------- | ------------------------------------- | ------------------------------------------------------------------------- |
+| A moment                            | Milliseconds since 1970               | Ends in `_at`, or is `at`, `from`, `to`, `until`, `since`, `start`, `end` |
+| A length, or a place in a recording | Milliseconds                          | Ends in `_ms`: `duration_ms`, `position_ms`                               |
+| A length in whole minutes           | Minutes, where the system counts them | Ends in `_minutes`                                                        |
+| A file                              | Bytes                                 | `size`; a limit is `max_bytes`, because `max_size` is in pixels           |
+| How far something is                | Bytes, or a part from `0` to `1`      | `bytes` and `total`, or `progress`                                        |
+
+Moments and lengths are what `Date.now()` and `setTimeout` take, so no call
+converts them. A value the system does not know is `None`, never `0`.
+
+### Booleans
+
+A member that answers a question starts with `is`, `has`, `can`, `did`, or
+`supports`: `is_available`. A field is the bare word, `writable` or `loading`,
+and takes `is_` only before a noun: `is_directory`.
 
 ## Events
 
@@ -6113,6 +6170,67 @@ one, and a whole one after them, and each refusal of point 3 on a real Git repos
 
 ---
 
+<!-- Source: knowledge/decisions/0036-one-word-for-one-meaning.md -->
+
+# 0036: One word for one meaning in every module
+
+## Status
+
+Accepted on 2026-12-29. Hyo asked to unify every name that differs between modules, and to
+do it before 1.0.
+
+## Context
+
+The modules were written one after another, and each named things for itself. An app that
+asked for the microphone, the calendar, and tracking called `requestRecordingPermission`,
+`requestPermission`, and `request`. "The app is not on screen" had five error codes. A
+length was in seconds in `audio` and in milliseconds in `video-thumbnails`, so a developer
+had to look up each call, and a wrong guess compiled.
+
+A name can change only while versions start with 0. Every release makes the change
+more expensive for the apps that exist.
+
+## Decision
+
+1. **One list of words**, in
+   [Naming Conventions](../internal/01-naming-conventions.md#one-word-for-one-meaning):
+   for permissions, errors, time, sizes, and booleans. A module takes a word from it and
+   adds one of its own only for a meaning that is not there.
+2. **Milliseconds everywhere**, as `Date.now()` and `setTimeout`. A moment ends in `_at`, a
+   length in `_ms`.
+3. **A member or field of one platform says so** in its name, also inside a record that
+   every platform reads.
+4. **The user closing a sheet is an answer.** It returns `None`, and is never an error.
+5. **`bun run audit:parity` refuses the other words**, so the list holds without anyone
+   remembering it.
+6. **All at once, in 0.3, with no old names beside the new ones.** One guide lists every
+   change.
+
+## Evidence
+
+The audit found 128 members, fields, and codes in 0.2.6 that break the list, and none now.
+A comparison of the two API snapshots of every module shows no change that the
+[guide](../../packages/docs/content/guides/upgrading-0-3.md) leaves out.
+
+## Consequences
+
+- An app that upgrades changes names in one go. TypeScript finds them, apart from the four
+  calls the guide names first.
+- A server that updates live activities by push sends the new names.
+- What the modules stored on a device stays readable: only the API changed.
+- A new module has fewer names to decide, and its review fewer to discuss.
+
+## Alternatives
+
+- **Keep the old names as deprecated ones for a while.** Two ways to say everything, in the
+  spec, four languages, and the docs, and values in seconds beside values in milliseconds.
+- **Unify a few modules in each release.** Every release would break apps, and the rules would
+  hold nowhere until the last one.
+- **A tool that rewrites an app's code.** TypeScript already points at each place, and the
+  numbers next to them need a person.
+
+---
+
 <!-- Source: knowledge/decisions/README.md -->
 
 # Decisions
@@ -6158,6 +6276,7 @@ change.
 | [0033](0033-an-app-lists-its-intents.md)                        | Accepted | An app lists what Siri and Shortcuts can ask for in `crosstive.json`, and JavaScript answers         |
 | [0034](0034-a-ui-package.md)                                    | Accepted | Components, themes, and compiled styles in one package, `@crosstive/ui`; a package can bring fonts   |
 | [0035](0035-a-package-is-released-alone.md)                     | Accepted | A module or a library can be released alone, for the one runtime it names                            |
+| [0036](0036-one-word-for-one-meaning.md)                        | Accepted | One list of words for permissions, errors, time, and sizes in every module, checked by an audit      |
 
 ## Format
 

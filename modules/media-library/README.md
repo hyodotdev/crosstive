@@ -10,7 +10,7 @@ so on the web every member rejects with `unavailable`.
 import { MediaLibrary } from "@crosstive/media-library";
 
 if ((await MediaLibrary.requestPermission()) !== "denied") {
-  const [newest] = await MediaLibrary.photos(0, 1); // newest first
+  const [newest] = await MediaLibrary.photos({ limit: 1 }); // newest first
   const uri = await MediaLibrary.thumbnail(newest.id, 512); // for an <Image>
 }
 ```

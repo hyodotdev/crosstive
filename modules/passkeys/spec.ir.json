@@ -10,7 +10,7 @@
   "docs": "Signs users in with a passkey instead of a password. Implemented in Swift\nand Kotlin, and in TypeScript on the web.\n\nThe options come from your server and the answers go back to it, both in the\nJSON form of the WebAuthn standard, which server libraries read and write.",
   "members": [
     {
-      "name": "supported",
+      "name": "is_available",
       "kind": "sync",
       "docs": "Whether the system has passkeys at all. The user may still have none.",
       "params": [],
@@ -83,7 +83,7 @@
           "docs": "The app is not on screen, or a sheet is already open."
         },
         {
-          "name": "InvalidOptions",
+          "name": "InvalidInput",
           "docs": "The options lack something or hold a wrong value.",
           "fields": [
             {

@@ -19,16 +19,16 @@ public struct Position: Equatable, Sendable {
     /// known.
     public var course: Double?
     /// When the device was there, in milliseconds since 1970.
-    public var time: Double
+    public var at: Double
 
-    public init(latitude: Double, longitude: Double, accuracy: Double, altitude: Double?, speed: Double?, course: Double?, time: Double) {
+    public init(latitude: Double, longitude: Double, accuracy: Double, altitude: Double?, speed: Double?, course: Double?, at: Double) {
         self.latitude = latitude
         self.longitude = longitude
         self.accuracy = accuracy
         self.altitude = altitude
         self.speed = speed
         self.course = course
-        self.time = time
+        self.at = at
     }
 }
 
@@ -40,7 +40,7 @@ extension Position: Wire {
         altitude = try Optional<Double>(from: &reader)
         speed = try Optional<Double>(from: &reader)
         course = try Optional<Double>(from: &reader)
-        time = try Double(from: &reader)
+        at = try Double(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
@@ -50,7 +50,7 @@ extension Position: Wire {
         altitude.write(to: &writer)
         speed.write(to: &writer)
         course.write(to: &writer)
-        time.write(to: &writer)
+        at.write(to: &writer)
     }
 }
 
@@ -254,7 +254,7 @@ extension LocationLoss: Wire {
 }
 
 /// Whether the app may read the location.
-public enum LocationAccess: Equatable, Sendable {
+public enum LocationPermission: Equatable, Sendable {
     /// It may.
     case granted
     /// It may not. The user said no, or closed the question.
@@ -263,13 +263,13 @@ public enum LocationAccess: Equatable, Sendable {
     case notAsked
 }
 
-extension LocationAccess: Wire {
+extension LocationPermission: Wire {
     public init(from reader: inout WireReader) throws {
         switch try UInt32(from: &reader) {
         case 0: self = .granted
         case 1: self = .denied
         case 2: self = .notAsked
-        default: throw WireError("unknown `LocationAccess` variant")
+        default: throw WireError("unknown `LocationPermission` variant")
         }
     }
 
@@ -348,7 +348,8 @@ extension LocationLossReason: Wire {
 public enum LocationError: Error, Equatable, Sendable {
     /// The user did not allow the location.
     case permissionDenied
-    /// The device could not find its position, or location is off.
+    /// The device could not find its position, location is off, or the device
+    /// has no address lookup.
     case unavailable
     /// The address lookup could not reach the network, or iOS needed it to
     /// find the position.
@@ -402,18 +403,18 @@ public protocol LocationSpec: AnyObject {
     /// Asks the user for the location while the app is in use, once, and
     /// returns the answer. With `precise`, Android offers the exact position
     /// beside the approximate one; iOS and browsers always do.
-    func requestPermission(options: LocationPermissionOptions?) async -> LocationAccess
+    func requestPermission(options: LocationPermissionOptions?) async -> LocationPermission
 
     /// Returns the access without asking.
-    func permission() async -> LocationAccess
+    func permission() async -> LocationPermission
 
     /// Whether the app gets the exact position rather than an area of a few
     /// kilometers. The user chooses, also later in the settings.
-    func precise() async -> Bool
+    func isPrecise() async -> Bool
 
     /// Whether location is turned on for the device. Browsers answer whether
     /// the page may use it at all.
-    func servicesEnabled() async -> Bool
+    func isTurnedOn() async -> Bool
 
     /// Finds the device once, which can take half a minute indoors.
     func current(options: CurrentOptions?) async throws(LocationError) -> Position

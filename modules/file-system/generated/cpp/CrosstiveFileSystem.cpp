@@ -58,7 +58,8 @@ struct FileSystemErrorCodec {
       case 1:
         crosstive::throwError(rt, module, "FileSystemError", "permission-denied", std::move(fields));
       case 2:
-        crosstive::throwError(rt, module, "FileSystemError", "invalid-uri", std::move(fields));
+        fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
+        crosstive::throwError(rt, module, "FileSystemError", "invalid-input", std::move(fields));
       case 3:
         crosstive::throwError(rt, module, "FileSystemError", "not-text", std::move(fields));
       case 4:

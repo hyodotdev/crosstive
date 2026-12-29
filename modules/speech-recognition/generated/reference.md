@@ -4,10 +4,10 @@
 
 ### Methods
 
-#### `available`
+#### `isAvailable`
 
 ```ts
-SpeechRecognition.available(): Promise<boolean>
+SpeechRecognition.isAvailable(): Promise<boolean>
 ```
 
 Returns whether the device can recognize speech.
@@ -15,10 +15,10 @@ Returns whether the device can recognize speech.
 Available on Android, iOS, and Web only. On other platforms it rejects with a
 `CrosstiveError` with code `unavailable`.
 
-#### `locales`
+#### `languages`
 
 ```ts
-SpeechRecognition.locales(): Promise<string[]>
+SpeechRecognition.languages(): Promise<string[]>
 ```
 
 Returns the languages it can recognize, as BCP 47 tags such as
@@ -31,7 +31,7 @@ Available on Android, iOS, and Web only. On other platforms it rejects with a
 #### `requestPermission`
 
 ```ts
-SpeechRecognition.requestPermission(): Promise<SpeechAccess>
+SpeechRecognition.requestPermission(): Promise<SpeechRecognitionPermission>
 ```
 
 Asks for what `listen` needs, and returns the answer: the microphone,
@@ -47,7 +47,7 @@ Requires `android.permission.RECORD_AUDIO` on Android and `NSMicrophoneUsageDesc
 #### `permission`
 
 ```ts
-SpeechRecognition.permission(): Promise<SpeechAccess>
+SpeechRecognition.permission(): Promise<SpeechRecognitionPermission>
 ```
 
 Returns the access without asking.
@@ -115,7 +115,7 @@ How to listen.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `locale` | `string \| null` | The language as a BCP 47 tag, such as `"ko-KR"`. The device's language unless set. |
+| `language` | `string \| null` | The language as a BCP 47 tag, such as `"ko-KR"`. The device's language unless set. |
 | `continuous` | `boolean \| null` | Goes on over pauses, until `stop`. |
 | `phrases` | `string[] \| null` | Words that are likely, such as names, which the recognizer then prefers. Android uses them from version 13 on, browsers never. |
 | `onDevice` | `boolean \| null` | Fails rather than sending the sound to a server. |
@@ -126,7 +126,7 @@ How to read a file.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `locale` | `string \| null` | The language as a BCP 47 tag. The device's language unless set. |
+| `language` | `string \| null` | The language as a BCP 47 tag. The device's language unless set. |
 | `phrases` | `string[] \| null` | Words that are likely, such as names. |
 
 #### `Transcript`
@@ -146,10 +146,10 @@ A part of a transcript, and when it is said.
 | Field | Type | Description |
 | --- | --- | --- |
 | `text` | `string` | What is said. |
-| `start` | `number` | Where it starts, in seconds from the start of the file. |
-| `end` | `number` | Where it ends, in seconds. |
+| `startMs` | `number` | Where it starts, in milliseconds from the start of the file. |
+| `endMs` | `number` | Where it ends, in milliseconds. |
 
-#### `SpeechAccess`
+#### `SpeechRecognitionPermission`
 
 Whether the app may listen.
 
@@ -169,7 +169,8 @@ Why a SpeechRecognition operation failed.
 | --- | --- | --- |
 | `permission-denied` |  | The app may not use the microphone or speech recognition. |
 | `busy` |  | It listens already, or the app is not on screen. |
-| `locale-unsupported` |  | The recognizer does not know this language, or not on the device. |
-| `offline` |  | The recognizer needs a network here, and there is none. |
-| `file-unreadable` |  | The file is not there, or holds no sound the system can read. |
+| `unavailable` |  | The device or the browser has no recognizer: see `isAvailable`. |
+| `unsupported-language` |  | The recognizer does not know this language, or not on the device. |
+| `network` |  | The recognizer needs a network here, and there is none. |
+| `unreadable` |  | The file is not there, or holds no sound the system can read. |
 | `failed` | `message: string` | The system reported a failure. |

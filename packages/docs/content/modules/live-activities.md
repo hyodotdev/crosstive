@@ -17,7 +17,7 @@ export async function followOrder() {
     title: "On the way",
     text: "Mina picked up your order",
     shortText: "8 min",
-    symbol: "bicycle",
+    symbolIOS: "bicycle",
     progress: 0.5,
     steps: 4,
   });
@@ -65,7 +65,7 @@ const content = ({ id, stop, minutes }: Order): LiveActivityContent => ({
   title: minutes > 2 ? "On the way" : "Almost there",
   text: `Stop ${stop} of 4`,
   shortText: `${minutes} min`,
-  symbol: "bicycle",
+  symbolIOS: "bicycle",
   progress: stop / 4,
   steps: 4,
   color: "#0A7A4B",
@@ -86,9 +86,9 @@ export async function arrive(order: Order) {
     content: {
       title: "Delivered",
       text: "Enjoy your meal",
-      symbol: "checkmark",
+      symbolIOS: "checkmark",
     },
-    keepSeconds: 600,
+    keepMs: 10 * 60_000,
   });
 }
 ```
@@ -100,17 +100,17 @@ keep it for what the user must not miss.
 
 ## What it shows
 
-| Field                     | What it is                                                                                                     |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `title`, `text`           | What is going on, and a line below it                                                                          |
-| `shortText`               | A few characters for the Dynamic Island and the status bar. Without it, the time that runs                     |
-| `symbol`                  | An [SF Symbol](https://developer.apple.com/sf-symbols/) on iOS. Android shows the app's notification icon      |
-| `imageUri`                | A small picture, from a file or an `https` address. It replaces the symbol on iOS                              |
-| `progress`, `steps`       | A bar from `0` to `1`, in one piece or in up to 12 parts                                                       |
-| `endsAtMs`, `startedAtMs` | A time that counts down to one moment, or up from another, by itself                                           |
-| `color`                   | The color of the bar, the symbol, and the time                                                                 |
-| `url`                     | The link a tap opens the app with, which the [router](/guides/navigation) or React Native's `Linking` receives |
-| `buttons`                 | Up to two, each with a `title` and a `url` that opens the app                                                  |
+| Field                 | What it is                                                                                                     |
+| --------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `title`, `text`       | What is going on, and a line below it                                                                          |
+| `shortText`           | A few characters for the Dynamic Island and the status bar. Without it, the time that runs                     |
+| `symbolIOS`           | An [SF Symbol](https://developer.apple.com/sf-symbols/) on iOS. Android shows the app's notification icon      |
+| `imageUri`            | A small picture, from a file or an `https` address. It replaces the symbol on iOS                              |
+| `progress`, `steps`   | A bar from `0` to `1`, in one piece or in up to 12 parts                                                       |
+| `endsAt`, `startedAt` | A time that counts down to one moment, or up from another, by itself                                           |
+| `color`               | The color of the bar, the symbol, and the time                                                                 |
+| `url`                 | The link a tap opens the app with, which the [router](/guides/navigation) or React Native's `Linking` receives |
+| `buttons`             | Up to two, each with a `title` and a `url` that opens the app                                                  |
 
 ## A timer that runs by itself
 
@@ -127,9 +127,9 @@ export function Tea() {
     await LiveActivities.start(
       {
         title: "Green tea",
-        symbol: "cup.and.saucer.fill",
-        startedAtMs: now,
-        endsAtMs: now + 3 * 60_000,
+        symbolIOS: "cup.and.saucer.fill",
+        startedAt: now,
+        endsAt: now + 3 * 60_000,
       },
       { id: "tea" },
     );
@@ -144,7 +144,7 @@ The time stops at zero and the live activity stays until `end`. To ring when the
 ## When the user does not want it
 
 `requestPermission` asks on Android 13 and later. iOS shows a live activity at once and asks below the first
-one whether to keep them. Without permission, `start` throws `not-permitted`; the user changes it in the
+one whether to keep them. Without permission, `start` throws `permission-denied`; the user changes it in the
 settings, which `Linking.openSettings()` of React Native opens.
 
 ```ts
@@ -160,13 +160,13 @@ LiveActivities.onRemoved(({ id }) => {
 **On Android**, send a data message with [Firebase Messaging](/modules/firebase-messaging) and call `update`
 in its background handler.
 
-**On iOS**, start it with `push: true` and send the token to your server. The app needs the
+**On iOS**, start it with `pushIOS: true` and send the token to your server. The app needs the
 `aps-environment` entitlement, as for [other push messages](/modules/notifications).
 
 ```ts
 import { LiveActivities } from "@crosstive/live-activities";
 
-LiveActivities.onPushTokenIOS(async ({ id, token }) => {
+LiveActivities.onPushTokenChangedIOS(async ({ id, token }) => {
   await fetch("https://api.example.com/live-activities", {
     method: "POST",
     body: JSON.stringify({ order: id, token }),
@@ -174,8 +174,8 @@ LiveActivities.onPushTokenIOS(async ({ id, token }) => {
 });
 
 await LiveActivities.start(
-  { title: "On the way", shortText: "8 min", symbol: "bicycle" },
-  { id: "order-42", push: true },
+  { title: "On the way", shortText: "8 min", symbolIOS: "bicycle" },
+  { id: "order-42", pushIOS: true },
 );
 ```
 
@@ -191,7 +191,7 @@ header `apns-push-type` to `liveactivity`, and `apns-topic` to the bundle ID and
     "content-state": {
       "title": "Almost there",
       "shortText": "2 min",
-      "symbol": "bicycle",
+      "symbolIOS": "bicycle",
       "progress": 0.9
     },
     "alert": {
@@ -208,8 +208,8 @@ carries no picture.
 
 ## Platform notes
 
-- **iOS** needs 16.2; before that every call throws `unsupported`. iOS starts one only while the app is in
-  front, and `not-in-front` tells otherwise. It ends one after eight hours, which calls `onRemoved`. The
+- **iOS** needs 16.2; before that every call throws `unavailable`. iOS starts one only while the app is in
+  front, and `busy` tells otherwise. It ends one after eight hours, which calls `onRemoved`. The
   content may be 4 KB at most.
 - **Android 16** promotes it to a Live Update, unless the user turned that off for the app. Before that it is
   an ongoing notification with the same content. The bar moves only when the app updates it, also with a

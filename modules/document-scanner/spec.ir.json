@@ -9,7 +9,7 @@
   "docs": "Turns paper into pictures and a PDF, with the system's own scanner: it\nfinds the edges, straightens the page, and removes shadows. Implemented in\nSwift with VisionKit, and in Kotlin with the scanner of Google Play\nservices.",
   "members": [
     {
-      "name": "available",
+      "name": "is_available",
       "kind": "async",
       "docs": "Whether this device can scan. `false` on the iOS simulator, and on\nAndroid without Google Play services or with too little memory.",
       "params": [],
@@ -157,7 +157,7 @@
         },
         {
           "name": "Unavailable",
-          "docs": "This device cannot scan: see `available`."
+          "docs": "This device cannot scan: see `is_available`."
         },
         {
           "name": "Failed",

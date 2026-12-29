@@ -75,7 +75,7 @@ struct FirebaseMessagingErrorCodec {
 };
 
 using RegisteredEvent = crosstive::Event<Abi, FirebaseRegistrationCodec>;
-using MessageEvent = crosstive::Event<Abi, RemoteMessageCodec>;
+using ReceivedEvent = crosstive::Event<Abi, RemoteMessageCodec>;
 
 } // namespace crosstive::generated::firebase_messaging
 
@@ -84,7 +84,7 @@ struct CrosstiveFirebaseMessaging::Events {
   crosstive::generated::firebase_messaging::RegisteredEvent registered{&cts_firebase_messaging_registered_subscribe, &cts_firebase_messaging_registered_unsubscribe};
 #endif
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS
-  crosstive::generated::firebase_messaging::MessageEvent message{&cts_firebase_messaging_message_subscribe, &cts_firebase_messaging_message_unsubscribe};
+  crosstive::generated::firebase_messaging::ReceivedEvent received{&cts_firebase_messaging_received_subscribe, &cts_firebase_messaging_received_unsubscribe};
 #endif
 };
 
@@ -150,11 +150,11 @@ jsi::Value onRegistered_(jsi::Runtime &rt, react::TurboModule &turboModule, cons
 #endif
 }
 
-jsi::Value onMessage_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+jsi::Value onReceived_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS
-  crosstive::requireArgs(rt, count, 1, "FirebaseMessaging.onMessage");
+  crosstive::requireArgs(rt, count, 1, "FirebaseMessaging.onReceived");
   auto &module = static_cast<CrosstiveFirebaseMessaging &>(turboModule);
-  return module.events->message.add(rt, module.invoker(), args[0]);
+  return module.events->received.add(rt, module.invoker(), args[0]);
 #else
   return crosstive::silentSubscription(rt);
 #endif
@@ -172,5 +172,5 @@ CrosstiveFirebaseMessaging::CrosstiveFirebaseMessaging(std::shared_ptr<facebook:
   methodMap_["subscribe"] = MethodMetadata{1, crosstive::generated::firebase_messaging::subscribe_};
   methodMap_["unsubscribe"] = MethodMetadata{1, crosstive::generated::firebase_messaging::unsubscribe_};
   methodMap_["onRegistered"] = MethodMetadata{1, crosstive::generated::firebase_messaging::onRegistered_};
-  methodMap_["onMessage"] = MethodMetadata{1, crosstive::generated::firebase_messaging::onMessage_};
+  methodMap_["onReceived"] = MethodMetadata{1, crosstive::generated::firebase_messaging::onReceived_};
 }

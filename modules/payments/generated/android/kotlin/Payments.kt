@@ -48,7 +48,7 @@ data class PaymentRequest(
     /** Asks for the user's email address. */
     val needsEmail: Boolean?,
     /** Asks for the user's phone number. */
-    val needsPhone: Boolean?,
+    val needsPhoneNumber: Boolean?,
     /** Asks for the address the card belongs to. */
     val needsBillingAddress: Boolean?,
     /** Asks where to send the goods. */
@@ -103,7 +103,7 @@ data class Payment(
     /** The email address, if the request asked for it. */
     val email: String?,
     /** The phone number, if the request asked for it. */
-    val phone: String?,
+    val phoneNumber: String?,
     /** The address the card belongs to, if the request asked for it. */
     val billingAddress: PostalAddress?,
     /** Where to send the goods, if the request asked for it. */
@@ -308,7 +308,7 @@ internal fun WireWriter.paymentRequest(value: PaymentRequest) {
     option(value.items) { list(it) { paymentItem(it) } }
     option(value.networks) { list(it) { cardNetwork(it) } }
     option(value.needsEmail) { bool(it) }
-    option(value.needsPhone) { bool(it) }
+    option(value.needsPhoneNumber) { bool(it) }
     option(value.needsBillingAddress) { bool(it) }
     option(value.needsShippingAddress) { bool(it) }
     option(value.apple) { applePay(it) }
@@ -323,7 +323,7 @@ internal fun WireReader.paymentRequest(): PaymentRequest = PaymentRequest(
     items = option { list { paymentItem() } },
     networks = option { list { cardNetwork() } },
     needsEmail = option { bool() },
-    needsPhone = option { bool() },
+    needsPhoneNumber = option { bool() },
     needsBillingAddress = option { bool() },
     needsShippingAddress = option { bool() },
     apple = option { applePay() },
@@ -365,7 +365,7 @@ internal fun WireWriter.payment(value: Payment) {
     string(value.card)
     string(value.network)
     option(value.email) { string(it) }
-    option(value.phone) { string(it) }
+    option(value.phoneNumber) { string(it) }
     option(value.billingAddress) { postalAddress(it) }
     option(value.shippingAddress) { postalAddress(it) }
 }
@@ -375,7 +375,7 @@ internal fun WireReader.payment(): Payment = Payment(
     card = string(),
     network = string(),
     email = option { string() },
-    phone = option { string() },
+    phoneNumber = option { string() },
     billingAddress = option { postalAddress() },
     shippingAddress = option { postalAddress() },
 )

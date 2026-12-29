@@ -159,7 +159,7 @@ const explainFirst = (await BarcodeScanner.permission()) === "not-asked";
 | Prop      | Does                                                                                    |
 | --------- | --------------------------------------------------------------------------------------- |
 | `formats` | The formats to look for. Every one unless set; a short list is faster and misreads less |
-| `camera`  | `"back"` unless set, or `"front"`                                                       |
+| `side`    | `"back"` unless set, or `"front"`                                                       |
 | `torch`   | Turns on the light, where the camera has one                                            |
 | `zoom`    | From `1`, the normal lens, up to `maxZoom` of `onStarted`                               |
 | `paused`  | Turns the camera off and keeps the view                                                 |
@@ -185,8 +185,8 @@ The camera runs only while the view is on screen, the app is in front, and
 | ------------------- | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
 | `permission-denied` | The user refused the camera, or the app has not asked                     | The view starts by itself when the app comes to the front with the permission      |
 | `unavailable`       | The device has no such camera, or the browser cannot scan these `formats` | Offer another way, such as typing the code                                         |
-| `in-use`            | Another app has the camera, or shares the screen on iPad                  | iOS and Android start again when it is free; on the web, pause and resume the view |
-| `other`             | Another failure; `message` says which                                     | Pause and resume the view to try again                                             |
+| `busy`              | Another app has the camera, or shares the screen on iPad                  | iOS and Android start again when it is free; on the web, pause and resume the view |
+| `failed`            | Another failure; `message` says which                                     | Pause and resume the view to try again                                             |
 
 Show one `BarcodeScannerView` at a time: most devices run one camera only.
 
@@ -203,10 +203,7 @@ export async function codeIn(uri: string): Promise<string | null> {
     const codes = await BarcodeScanner.read(uri, ["qr"]);
     return codes[0]?.value ?? null; // an empty list when there is no code
   } catch (error) {
-    if (
-      error instanceof BarcodeScannerError &&
-      error.code === "image-unreadable"
-    )
+    if (error instanceof BarcodeScannerError && error.code === "unreadable")
       return null; // not a picture, or the file is gone
     throw error;
   }
@@ -241,24 +238,24 @@ not reported.
 
 ## Errors
 
-| Code               | When                                                                                  |
-| ------------------ | ------------------------------------------------------------------------------------- |
-| `image-unreadable` | `read` got no picture: the file is gone, is not a picture, or the app may not read it |
-| `unavailable`      | On the web: the browser cannot scan, or not the formats asked for                     |
-| `busy`             | `requestPermission` while the app is not on screen                                    |
-| `failed`           | The system or the browser reported a failure; `message` holds it                      |
+| Code          | When                                                                                  |
+| ------------- | ------------------------------------------------------------------------------------- |
+| `unreadable`  | `read` got no picture: the file is gone, is not a picture, or the app may not read it |
+| `unavailable` | On the web: the browser cannot scan, or not the formats asked for                     |
+| `busy`        | `requestPermission` while the app is not on screen                                    |
+| `failed`      | The system or the browser reported a failure; `message` holds it                      |
 
 ## The web
 
 The view and `read` use the browser's `BarcodeDetector`. Chrome has it on
-Android, macOS, and ChromeOS. Where a browser lacks it, `available` returns
+Android, macOS, and ChromeOS. Where a browser lacks it, `isAvailable` returns
 `false`, `read` and `requestPermission` reject with `unavailable`, and the view
 reports `onFailed` with `unavailable`. The formats depend on the system below
 the browser.
 
 The browser asks for the camera when the view starts if the page has not asked
 before. `torch` and `zoom` work where the browser offers them for the camera,
-which is mostly Chrome on Android. A computer's camera has no side, so `camera`
+which is mostly Chrome on Android. A computer's camera has no side, so `side`
 is a wish there.
 
 ## Platform notes
@@ -275,7 +272,7 @@ is a wish there.
 - **Large pictures** are read at 4096 pixels on the longest side at most on iOS
   and Android. A tiny code in a very large picture can be missed; crop it first.
 - **Reloading the JavaScript** removes the view and turns the camera off.
-- **Simulators** have no camera: `available` is `false` on iOS, while `read`
+- **Simulators** have no camera: `isAvailable` is `false` on iOS, while `read`
   needs none. The Android emulator shows a virtual room.
 
 ## Coming from `expo-camera`

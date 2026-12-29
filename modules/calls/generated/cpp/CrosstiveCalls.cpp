@@ -161,13 +161,14 @@ struct CallsErrorCodec {
       case 0:
         crosstive::throwError(rt, module, "CallsError", "unavailable", std::move(fields));
       case 1:
+        fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "CallsError", "invalid-input", std::move(fields));
       case 2:
-        crosstive::throwError(rt, module, "CallsError", "no-such-call", std::move(fields));
+        crosstive::throwError(rt, module, "CallsError", "not-found", std::move(fields));
       case 3:
         crosstive::throwError(rt, module, "CallsError", "filtered", std::move(fields));
       case 4:
-        crosstive::throwError(rt, module, "CallsError", "not-allowed", std::move(fields));
+        crosstive::throwError(rt, module, "CallsError", "not-configured", std::move(fields));
       case 5:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "CallsError", "failed", std::move(fields));

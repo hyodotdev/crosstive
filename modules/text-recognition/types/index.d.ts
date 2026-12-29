@@ -46,9 +46,9 @@ export interface TextFrame {
 /** Code of a {@link TextRecognitionError}. */
 export type TextRecognitionErrorCode =
   /** There is no picture at the URI, or it cannot be opened. */
-  | 'image-unreadable'
+  | 'unreadable'
   /** None of the languages is one of `languages`. */
-  | 'unknown-language'
+  | 'unsupported-language'
   /**
    * Android could not download the reader: the device is offline, or has
    * no Google Play services.

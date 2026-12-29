@@ -11,12 +11,12 @@ const Barcode: c.Codec = c.record([['value', () => c.string], ['format', () => B
 
 const BarcodeBounds: c.Codec = c.record([['x', () => c.f64], ['y', () => c.f64], ['width', () => c.f64], ['height', () => c.f64]]);
 
-const CameraAccess: c.Codec = c.plainEnum(['granted', 'denied', 'not-asked']);
+const CameraPermission: c.Codec = c.plainEnum(['granted', 'denied', 'not-asked']);
 
 const BarcodeFormat: c.Codec = c.plainEnum(['qr', 'aztec', 'data-matrix', 'pdf417', 'ean13', 'ean8', 'upc-e', 'code128', 'code39', 'code93', 'itf', 'codabar']);
 
 const BarcodeScannerError = c.error('BarcodeScannerError', [
-  ['image-unreadable', []],
+  ['unreadable', []],
   ['unavailable', []],
   ['busy', []],
   ['failed', [['message', () => c.string]]],
@@ -25,13 +25,13 @@ const BarcodeScannerError = c.error('BarcodeScannerError', [
 const module: PlatformModule = {
   kind: 'platform',
   name: 'BarcodeScanner',
-  implementation: web satisfies Pick<BarcodeScannerModule, 'available' | 'requestPermission' | 'permission' | 'read'>,
+  implementation: web satisfies Pick<BarcodeScannerModule, 'isAvailable' | 'requestPermission' | 'permission' | 'read'>,
   views: {BarcodeScannerView: web.BarcodeScannerView satisfies WebView<BarcodeScannerViewProps, BarcodeScannerViewEvents, BarcodeScannerViewHandle>},
   members: [
     {
       kind: 'async',
-      name: 'available',
-      symbol: 'available',
+      name: 'isAvailable',
+      symbol: 'is_available',
       params: [],
       returns: c.bool,
       error: null,
@@ -41,7 +41,7 @@ const module: PlatformModule = {
       name: 'requestPermission',
       symbol: 'request_permission',
       params: [],
-      returns: CameraAccess,
+      returns: CameraPermission,
       error: BarcodeScannerError,
     },
     {
@@ -49,7 +49,7 @@ const module: PlatformModule = {
       name: 'permission',
       symbol: 'permission',
       params: [],
-      returns: CameraAccess,
+      returns: CameraPermission,
       error: null,
     },
     {

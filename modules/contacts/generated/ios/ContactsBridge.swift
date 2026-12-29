@@ -101,14 +101,14 @@ public func cts_contacts_find(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _ conte
     }
 }
 
-@_cdecl("cts_contacts_picture")
-public func cts_contacts_picture(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
+@_cdecl("cts_contacts_image")
+public func cts_contacts_image(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
     let v0 = Abi.string(a0, a0Len)
     calls.start {
         guard let module = completion.module(instance) else { return }
         do throws(ContactsError) {
-            completion.resolve(try await module.picture(id: v0))
+            completion.resolve(try await module.image(id: v0))
         } catch {
             completion.reject(error)
         }

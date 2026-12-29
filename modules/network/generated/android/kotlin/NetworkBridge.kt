@@ -39,8 +39,8 @@ internal object NetworkBridge {
     }
 
     @JvmStatic
-    fun airplaneModeAndroid(context: Long, done: Long) = calls.launch(context, done) {
-        val value = module.airplaneModeAndroid(); encode { bool(value) }
+    fun isAirplaneModeAndroid(context: Long, done: Long) = calls.launch(context, done) {
+        val value = module.isAirplaneModeAndroid(); encode { bool(value) }
     }
 
     @JvmStatic

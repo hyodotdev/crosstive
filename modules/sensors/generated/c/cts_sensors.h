@@ -25,13 +25,13 @@ void cts_sensors_free(uint8_t *data, size_t size);
 // Tells the module that the JavaScript runtime using it is gone.
 void cts_sensors_javascript_stopped(void);
 
-void cts_sensors_available(const uint8_t *sensor, size_t sensor_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+void cts_sensors_is_available(const uint8_t *sensor, size_t sensor_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
 void cts_sensors_request_permission(const uint8_t *sensor, size_t sensor_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
 void cts_sensors_permission(const uint8_t *sensor, size_t sensor_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
-int32_t cts_sensors_set_interval(const uint8_t *sensor, size_t sensor_len, uint32_t milliseconds, uint8_t **cts_error, size_t *cts_error_len);
+int32_t cts_sensors_set_interval(const uint8_t *sensor, size_t sensor_len, uint32_t interval_ms, uint8_t **cts_error, size_t *cts_error_len);
 
 int32_t cts_sensors_acceleration_changed_subscribe(void *cts_context, void (*cts_emit)(void *context, uint8_t *data, size_t size), uint8_t **cts_error, size_t *cts_error_len);
 void cts_sensors_acceleration_changed_unsubscribe(void *cts_context);

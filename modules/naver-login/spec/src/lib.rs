@@ -32,7 +32,7 @@ pub struct NaverToken {
     /// OpenID Connect.
     pub id_token: Option<String>,
     /// When the access token stops working, in milliseconds since 1970.
-    pub expires_at: f64,
+    pub access_token_expires_at: f64,
 }
 
 /// A Naver user. A field is missing when the user did not agree to share it.
@@ -49,7 +49,7 @@ pub struct NaverProfile {
     /// URL of the profile image.
     pub profile_image_url: Option<String>,
     /// Phone number, such as `010-1234-5678`.
-    pub mobile: Option<String>,
+    pub phone_number: Option<String>,
     /// Gender: `M`, `F`, or `U` when unknown.
     pub gender: Option<String>,
     /// Age range, such as `20-29`.

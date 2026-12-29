@@ -22,11 +22,11 @@ struct SensorNames {
 };
 using SensorCodec = crosstive::PlainEnum<SensorNames>;
 
-struct SensorAccessNames {
+struct SensorPermissionNames {
   static constexpr const char *names[] = {"granted", "denied", "not-asked"};
   static constexpr const char *expected = "'granted', 'denied', or 'not-asked'";
 };
-using SensorAccessCodec = crosstive::PlainEnum<SensorAccessNames>;
+using SensorPermissionCodec = crosstive::PlainEnum<SensorPermissionNames>;
 
 struct ProximityCodec {
   static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
@@ -60,13 +60,13 @@ struct StepsCodec {
 
 void ProximityCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
   auto object = crosstive::asObject(rt, value, what);
-  crosstive::Bool::write(rt, object.getProperty(rt, "isNear"), w, "isNear");
+  crosstive::Bool::write(rt, object.getProperty(rt, "near"), w, "near");
   crosstive::F64::write(rt, object.getProperty(rt, "at"), w, "at");
 }
 
 jsi::Value ProximityCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   jsi::Object object(rt);
-  object.setProperty(rt, "isNear", crosstive::Bool::read(rt, r));
+  object.setProperty(rt, "near", crosstive::Bool::read(rt, r));
   object.setProperty(rt, "at", crosstive::F64::read(rt, r));
   return object;
 }
@@ -155,6 +155,7 @@ struct SensorsErrorCodec {
       case 2:
         crosstive::throwError(rt, module, "SensorsError", "busy", std::move(fields));
       case 3:
+        fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "SensorsError", "invalid-input", std::move(fields));
       case 4:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
@@ -209,17 +210,17 @@ struct CrosstiveSensors::Events {
 
 namespace crosstive::generated::sensors {
 
-jsi::Value available_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+jsi::Value isAvailable_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_WEB
-  crosstive::requireArgs(rt, count, 1, "Sensors.available");
+  crosstive::requireArgs(rt, count, 1, "Sensors.isAvailable");
   crosstive::Writer a0;
   SensorCodec::write(rt, args[0], a0, "sensor");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_sensors_available(a0.data(), a0.size(), context, &crosstive::complete<Abi, crosstive::Bool, crosstive::NoError>);
+    cts_sensors_is_available(a0.data(), a0.size(), context, &crosstive::complete<Abi, crosstive::Bool, crosstive::NoError>);
   });
 #else
-  return crosstive::rejectUnavailable(rt, Abi::name, "available");
+  return crosstive::rejectUnavailable(rt, Abi::name, "isAvailable");
 #endif
 }
 
@@ -230,7 +231,7 @@ jsi::Value requestPermission_(jsi::Runtime &rt, react::TurboModule &turboModule,
   SensorCodec::write(rt, args[0], a0, "sensor");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_sensors_request_permission(a0.data(), a0.size(), context, &crosstive::complete<Abi, SensorAccessCodec, SensorsErrorCodec>);
+    cts_sensors_request_permission(a0.data(), a0.size(), context, &crosstive::complete<Abi, SensorPermissionCodec, SensorsErrorCodec>);
   });
 #else
   return crosstive::rejectUnavailable(rt, Abi::name, "requestPermission");
@@ -244,7 +245,7 @@ jsi::Value permission_(jsi::Runtime &rt, react::TurboModule &turboModule, const 
   SensorCodec::write(rt, args[0], a0, "sensor");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_sensors_permission(a0.data(), a0.size(), context, &crosstive::complete<Abi, SensorAccessCodec, SensorsErrorCodec>);
+    cts_sensors_permission(a0.data(), a0.size(), context, &crosstive::complete<Abi, SensorPermissionCodec, SensorsErrorCodec>);
   });
 #else
   return crosstive::rejectUnavailable(rt, Abi::name, "permission");
@@ -256,7 +257,7 @@ jsi::Value setInterval_(jsi::Runtime &rt, react::TurboModule &turboModule, const
   crosstive::requireArgs(rt, count, 2, "Sensors.setInterval");
   crosstive::Writer a0;
   SensorCodec::write(rt, args[0], a0, "sensor");
-  auto a1 = crosstive::U32::fromJs(rt, args[1], "milliseconds");
+  auto a1 = crosstive::U32::fromJs(rt, args[1], "intervalMs");
   crosstive::Owned error(Abi::free);
   int32_t status = cts_sensors_set_interval(a0.data(), a0.size(), a1, error.ptr(), error.len());
   if (status != crosstive::kOk) {
@@ -379,7 +380,7 @@ CrosstiveSensors::CrosstiveSensors(std::shared_ptr<facebook::react::CallInvoker>
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_WEB
   session = std::make_shared<crosstive::Session<&cts_sensors_javascript_stopped>>();
 #endif
-  methodMap_["available"] = MethodMetadata{1, crosstive::generated::sensors::available_};
+  methodMap_["isAvailable"] = MethodMetadata{1, crosstive::generated::sensors::isAvailable_};
   methodMap_["requestPermission"] = MethodMetadata{1, crosstive::generated::sensors::requestPermission_};
   methodMap_["permission"] = MethodMetadata{1, crosstive::generated::sensors::permission_};
   methodMap_["setInterval"] = MethodMetadata{2, crosstive::generated::sensors::setInterval_};

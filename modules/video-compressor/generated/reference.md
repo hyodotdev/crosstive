@@ -46,10 +46,10 @@ Available on Android and iOS only. On other platforms it does nothing.
 
 ### Events
 
-#### `onProgress`
+#### `onProgressed`
 
 ```ts
-VideoCompressor.onProgress(listener: (event: CompressProgress) => void): Subscription
+VideoCompressor.onProgressed(listener: (event: CompressProgress) => void): Subscription
 ```
 
 Emits a few times a second while a video is compressed.
@@ -87,7 +87,7 @@ How far a compression is.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `fraction` | `number` | From `0` to `1`. |
+| `progress` | `number` | From `0` to `1`. |
 
 ### Errors
 

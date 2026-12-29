@@ -11,7 +11,7 @@
     {
       "name": "show",
       "kind": "async",
-      "docs": "Shows `faces` in every copy of a widget. They stay until the next call,\nalso after a restart of the device.\n\nOf the faces that fit a copy's size, the one with the latest `from_ms`\nthat has come shows, and of two with the same one the later in the\nlist. A face that names the size goes before one that names none.",
+      "docs": "Shows `faces` in every copy of a widget. They stay until the next call,\nalso after a restart of the device.\n\nOf the faces that fit a copy's size, the one with the latest `from`\nthat has come shows, and of two with the same one the later in the\nlist. A face that names the size goes before one that names none.",
       "params": [
         {
           "name": "widget",
@@ -107,7 +107,7 @@
           "docs": "The sizes it is for. Every size without a face of its own when missing."
         },
         {
-          "name": "from_ms",
+          "name": "from",
           "type": {
             "kind": "option",
             "of": {
@@ -209,7 +209,7 @@
     },
     {
       "name": "WidgetItem",
-      "docs": "One text, symbol, picture, time, or progress: set exactly one of `text`,\n`symbol`, `image_uri`, `until_ms`, `since_ms`, and `progress`, or `symbol`\nwith `image_uri` for Android.",
+      "docs": "One text, symbol, picture, time, or progress: set exactly one of `text`,\n`symbol_ios`, `image_uri`, `until`, `since`, and `progress`, or `symbol_ios`\nwith `image_uri` for Android.",
       "fields": [
         {
           "name": "text",
@@ -222,7 +222,7 @@
           "docs": "A text."
         },
         {
-          "name": "symbol",
+          "name": "symbol_ios",
           "type": {
             "kind": "option",
             "of": {
@@ -239,10 +239,10 @@
               "kind": "string"
             }
           },
-          "docs": "A picture, from a file or an `https` address. iOS shows `symbol`\ninstead when both are set."
+          "docs": "A picture, from a file or an `https` address. iOS shows `symbol_ios`\ninstead when both are set."
         },
         {
-          "name": "until_ms",
+          "name": "until",
           "type": {
             "kind": "option",
             "of": {
@@ -252,7 +252,7 @@
           "docs": "Counts down to this time, in milliseconds since 1970, and stops at zero."
         },
         {
-          "name": "since_ms",
+          "name": "since",
           "type": {
             "kind": "option",
             "of": {
@@ -448,15 +448,15 @@
       "docs": "Why a call failed.",
       "variants": [
         {
-          "name": "Unsupported",
+          "name": "Unavailable",
           "docs": "The system is too old: before iOS 16."
         },
         {
-          "name": "UnknownWidget",
+          "name": "NotFound",
           "docs": "`crosstive.json` lists no widget with this name, or the app was not\nbuilt since."
         },
         {
-          "name": "InvalidContent",
+          "name": "InvalidInput",
           "docs": "The faces cannot be shown.",
           "fields": [
             {
@@ -469,8 +469,12 @@
           ]
         },
         {
-          "name": "ImageUnreadable",
+          "name": "Unreadable",
           "docs": "A picture could not be read."
+        },
+        {
+          "name": "Busy",
+          "docs": "The app is not on screen."
         },
         {
           "name": "Failed",

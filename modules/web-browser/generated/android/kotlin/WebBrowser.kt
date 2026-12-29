@@ -11,15 +11,15 @@ data class BrowserOptions(
     /** Color of the bars on Android and on iOS before 26, as `#RRGGBB`. */
     val toolbarColor: String?,
     /** Color of the buttons on iOS before 26, as `#RRGGBB`. */
-    val controlsColor: String?,
+    val controlsColorIOS: String?,
     /** Whether Reader shows at once when the page has it. iOS only. */
-    val readerMode: Boolean?,
+    val readerModeIOS: Boolean?,
     /** Whether the bars shrink while the page scrolls. `true` unless set. */
     val barCollapsing: Boolean?,
     /** Whether Android shows the page's title. `true` unless set. */
-    val showTitle: Boolean?,
+    val showTitleAndroid: Boolean?,
     /** How iOS shows the page. `Sheet` unless set. */
-    val presentation: BrowserPresentation?,
+    val presentationIOS: BrowserPresentation?,
 )
 
 /** How a sign-in runs. */
@@ -46,15 +46,11 @@ sealed class WebBrowserError : Exception() {
     class Busy : WebBrowserError()
     /**
      * The URL is not one the browser opens: `open` takes `https://` and
-     * `http://`.
+     * `http://`. Or an option has a value the module cannot use, such as a
+     * color that is not `#RRGGBB`.
      */
-    class InvalidUrl : WebBrowserError()
-    /**
-     * An option has a value the module cannot use, such as a color that
-     * is not `#RRGGBB`.
-     */
-    class InvalidOption(
-        /** Which option, and why. */
+    class InvalidInput(
+        /** Which value, and why. */
         override val message: String,
     ) : WebBrowserError()
     /**
@@ -123,20 +119,20 @@ interface WebBrowserSpec {
 
 internal fun WireWriter.browserOptions(value: BrowserOptions) {
     option(value.toolbarColor) { string(it) }
-    option(value.controlsColor) { string(it) }
-    option(value.readerMode) { bool(it) }
+    option(value.controlsColorIOS) { string(it) }
+    option(value.readerModeIOS) { bool(it) }
     option(value.barCollapsing) { bool(it) }
-    option(value.showTitle) { bool(it) }
-    option(value.presentation) { browserPresentation(it) }
+    option(value.showTitleAndroid) { bool(it) }
+    option(value.presentationIOS) { browserPresentation(it) }
 }
 
 internal fun WireReader.browserOptions(): BrowserOptions = BrowserOptions(
     toolbarColor = option { string() },
-    controlsColor = option { string() },
-    readerMode = option { bool() },
+    controlsColorIOS = option { string() },
+    readerModeIOS = option { bool() },
     barCollapsing = option { bool() },
-    showTitle = option { bool() },
-    presentation = option { browserPresentation() },
+    showTitleAndroid = option { bool() },
+    presentationIOS = option { browserPresentation() },
 )
 
 internal fun WireWriter.authOptions(value: AuthOptions) {
@@ -157,18 +153,15 @@ internal fun WireWriter.webBrowserError(value: WebBrowserError) {
         is WebBrowserError.Busy -> {
             i32(0)
         }
-        is WebBrowserError.InvalidUrl -> {
+        is WebBrowserError.InvalidInput -> {
             i32(1)
-        }
-        is WebBrowserError.InvalidOption -> {
-            i32(2)
             string(value.message)
         }
         is WebBrowserError.Unavailable -> {
-            i32(3)
+            i32(2)
         }
         is WebBrowserError.Failed -> {
-            i32(4)
+            i32(3)
             string(value.message)
         }
     }
@@ -176,12 +169,11 @@ internal fun WireWriter.webBrowserError(value: WebBrowserError) {
 
 internal fun WireReader.webBrowserError(): WebBrowserError = when (i32()) {
     0 -> WebBrowserError.Busy()
-    1 -> WebBrowserError.InvalidUrl()
-    2 -> WebBrowserError.InvalidOption(
+    1 -> WebBrowserError.InvalidInput(
         message = string(),
     )
-    3 -> WebBrowserError.Unavailable()
-    4 -> WebBrowserError.Failed(
+    2 -> WebBrowserError.Unavailable()
+    3 -> WebBrowserError.Failed(
         message = string(),
     )
     else -> throw WireException("unknown `WebBrowserError` variant")

@@ -45,7 +45,7 @@ export interface PdfRenderOptions {
 }
 
 /** A page saved as a picture. */
-export interface PdfPicture {
+export interface PdfImage {
   /** `file://` URI of the PNG; a `blob:` URL on the web. */
   uri: string;
   /** Width in pixels. */
@@ -94,7 +94,7 @@ export type PdfErrorCode =
   /** The file is not a PDF, or it is damaged. */
   | 'unreadable'
   /** The file has no page with this number. */
-  | 'no-such-page'
+  | 'invalid-input'
   /** This Android version cannot do it. */
   | 'unavailable'
   /** The operating system reported a failure. */
@@ -178,7 +178,7 @@ export interface PdfModule {
    *
    * @throws {PdfError}
    */
-  render(uri: string, page: number, options?: PdfRenderOptions | null): Promise<PdfPicture>;
+  render(uri: string, page: number, options?: PdfRenderOptions | null): Promise<PdfImage>;
 }
 
 /**

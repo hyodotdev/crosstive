@@ -6,57 +6,57 @@ import Foundation
 /// What to show while waiting for a tag.
 public struct NfcOptions: Equatable, Sendable {
     /// The text in the sheet of iOS. A plain one unless set.
-    public var message: String?
+    public var messageIOS: String?
     /// The text in the sheet of iOS once the tag was read. The first text
     /// stays unless set.
-    public var doneMessage: String?
+    public var doneMessageIOS: String?
 
-    public init(message: String?, doneMessage: String?) {
-        self.message = message
-        self.doneMessage = doneMessage
+    public init(messageIOS: String?, doneMessageIOS: String?) {
+        self.messageIOS = messageIOS
+        self.doneMessageIOS = doneMessageIOS
     }
 }
 
 extension NfcOptions: Wire {
     public init(from reader: inout WireReader) throws {
-        message = try Optional<String>(from: &reader)
-        doneMessage = try Optional<String>(from: &reader)
+        messageIOS = try Optional<String>(from: &reader)
+        doneMessageIOS = try Optional<String>(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
-        message.write(to: &writer)
-        doneMessage.write(to: &writer)
+        messageIOS.write(to: &writer)
+        doneMessageIOS.write(to: &writer)
     }
 }
 
 /// How to write.
 public struct WriteOptions: Equatable, Sendable {
     /// The text in the sheet of iOS. A plain one unless set.
-    public var message: String?
+    public var messageIOS: String?
     /// The text in the sheet of iOS once the tag was written. The first text
     /// stays unless set.
-    public var doneMessage: String?
+    public var doneMessageIOS: String?
     /// Locks the tag, so nobody can ever write it again. This cannot be undone.
     /// `false` unless set.
     public var locks: Bool?
 
-    public init(message: String?, doneMessage: String?, locks: Bool?) {
-        self.message = message
-        self.doneMessage = doneMessage
+    public init(messageIOS: String?, doneMessageIOS: String?, locks: Bool?) {
+        self.messageIOS = messageIOS
+        self.doneMessageIOS = doneMessageIOS
         self.locks = locks
     }
 }
 
 extension WriteOptions: Wire {
     public init(from reader: inout WireReader) throws {
-        message = try Optional<String>(from: &reader)
-        doneMessage = try Optional<String>(from: &reader)
+        messageIOS = try Optional<String>(from: &reader)
+        doneMessageIOS = try Optional<String>(from: &reader)
         locks = try Optional<Bool>(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
-        message.write(to: &writer)
-        doneMessage.write(to: &writer)
+        messageIOS.write(to: &writer)
+        doneMessageIOS.write(to: &writer)
         locks.write(to: &writer)
     }
 }
@@ -64,24 +64,24 @@ extension WriteOptions: Wire {
 /// How to end.
 public struct CloseOptions: Equatable, Sendable {
     /// The text in the sheet of iOS as it closes.
-    public var message: String?
+    public var messageIOS: String?
     /// Shows the text as a failure. `false` unless set.
     public var failed: Bool?
 
-    public init(message: String?, failed: Bool?) {
-        self.message = message
+    public init(messageIOS: String?, failed: Bool?) {
+        self.messageIOS = messageIOS
         self.failed = failed
     }
 }
 
 extension CloseOptions: Wire {
     public init(from reader: inout WireReader) throws {
-        message = try Optional<String>(from: &reader)
+        messageIOS = try Optional<String>(from: &reader)
         failed = try Optional<Bool>(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
-        message.write(to: &writer)
+        messageIOS.write(to: &writer)
         failed.write(to: &writer)
     }
 }
@@ -97,10 +97,10 @@ public struct NfcTag: Equatable, Sendable {
     public var records: [NfcRecord]
     /// Whether records can be put on it.
     public var writable: Bool
-    /// How many bytes of records it holds. `0` when the tag does not tell.
-    public var capacity: UInt32
+    /// How many bytes of records it holds. `None` when the tag does not tell.
+    public var capacity: UInt32?
 
-    public init(id: String?, technologies: [NfcTechnology], records: [NfcRecord], writable: Bool, capacity: UInt32) {
+    public init(id: String?, technologies: [NfcTechnology], records: [NfcRecord], writable: Bool, capacity: UInt32?) {
         self.id = id
         self.technologies = technologies
         self.records = records
@@ -115,7 +115,7 @@ extension NfcTag: Wire {
         technologies = try Array<NfcTechnology>(from: &reader)
         records = try Array<NfcRecord>(from: &reader)
         writable = try Bool(from: &reader)
-        capacity = try UInt32(from: &reader)
+        capacity = try Optional<UInt32>(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
@@ -288,12 +288,10 @@ public enum NfcError: Error, Equatable, Sendable {
     /// NFC is off.
     case off
     /// The device or browser cannot read tags.
-    case unsupported
+    case unavailable
     /// The user did not allow it to the page.
     case permissionDenied
-    /// The user closed the sheet, or `close` ended the wait.
-    case cancelled
-    /// Another call waits for a tag, or holds one.
+    /// Another call waits for a tag or holds one, or the app is not on screen.
     case busy
     /// No tag is open.
     case notOpen
@@ -302,9 +300,13 @@ public enum NfcError: Error, Equatable, Sendable {
     /// The tag cannot be written.
     case readOnly
     /// The records do not fit on the tag.
-    case tooLong
+    case tooLarge
     /// The user held no tag to the phone in the time that iOS gives.
     case timedOut
+    /// There is no record to write, or one lacks a text, a url, and a kind.
+    ///
+    /// - `message`: Which one, and why.
+    case invalidInput(message: String)
     /// The system reported a failure.
     ///
     /// - `message`: What it reported.
@@ -315,15 +317,18 @@ extension NfcError: Wire {
     public init(from reader: inout WireReader) throws {
         switch try UInt32(from: &reader) {
         case 0: self = .off
-        case 1: self = .unsupported
+        case 1: self = .unavailable
         case 2: self = .permissionDenied
-        case 3: self = .cancelled
-        case 4: self = .busy
-        case 5: self = .notOpen
-        case 6: self = .tagLost
-        case 7: self = .readOnly
-        case 8: self = .tooLong
-        case 9: self = .timedOut
+        case 3: self = .busy
+        case 4: self = .notOpen
+        case 5: self = .tagLost
+        case 6: self = .readOnly
+        case 7: self = .tooLarge
+        case 8: self = .timedOut
+        case 9:
+            self = .invalidInput(
+                message: try String(from: &reader)
+            )
         case 10:
             self = .failed(
                 message: try String(from: &reader)
@@ -336,24 +341,25 @@ extension NfcError: Wire {
         switch self {
         case .off:
             UInt32(0).write(to: &writer)
-        case .unsupported:
+        case .unavailable:
             UInt32(1).write(to: &writer)
         case .permissionDenied:
             UInt32(2).write(to: &writer)
-        case .cancelled:
-            UInt32(3).write(to: &writer)
         case .busy:
-            UInt32(4).write(to: &writer)
+            UInt32(3).write(to: &writer)
         case .notOpen:
-            UInt32(5).write(to: &writer)
+            UInt32(4).write(to: &writer)
         case .tagLost:
-            UInt32(6).write(to: &writer)
+            UInt32(5).write(to: &writer)
         case .readOnly:
+            UInt32(6).write(to: &writer)
+        case .tooLarge:
             UInt32(7).write(to: &writer)
-        case .tooLong:
-            UInt32(8).write(to: &writer)
         case .timedOut:
+            UInt32(8).write(to: &writer)
+        case let .invalidInput(message):
             UInt32(9).write(to: &writer)
+            message.write(to: &writer)
         case let .failed(message):
             UInt32(10).write(to: &writer)
             message.write(to: &writer)
@@ -376,23 +382,24 @@ public protocol NfcSpec: AnyObject {
 
     /// Waits for a tag and returns what is on it. iOS shows its own sheet
     /// meanwhile, on the other platforms the app tells the user what to do.
-    func read(options: NfcOptions?) async throws(NfcError) -> NfcTag
+    /// Returns nothing when the user closed the sheet or `close` ended the wait.
+    func read(options: NfcOptions?) async throws(NfcError) -> NfcTag?
 
     /// Waits for a tag and puts these records on it, in place of what was
-    /// there. Returns the tag as it was before; in a browser, without its
-    /// records.
-    func write(records: [NewRecord], options: WriteOptions?) async throws(NfcError) -> NfcTag
+    /// there. Returns the tag as it was before, in a browser without its
+    /// records, or nothing as `read` does.
+    func write(records: [NewRecord], options: WriteOptions?) async throws(NfcError) -> NfcTag?
 
     /// Waits for a tag and keeps the connection to it, for `send`, until
-    /// `close`.
-    func open(options: NfcOptions?) async throws(NfcError) -> NfcTag
+    /// `close`. Returns nothing as `read` does.
+    func open(options: NfcOptions?) async throws(NfcError) -> NfcTag?
 
     /// Sends a command to the tag of `open` in the tag's own language, and
     /// returns its answer.
     func send(command: Data) async throws(NfcError) -> Data
 
     /// Ends `open`, and also a `read` or `write` that waits for a tag, which
-    /// then fails with `Cancelled`. Without one, nothing happens.
+    /// then returns nothing. Without one, nothing happens.
     func close(options: CloseOptions?) async throws(NfcError)
 
     /// Runs when the JavaScript that used the module is gone, such as on a

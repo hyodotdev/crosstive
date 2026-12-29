@@ -11,11 +11,11 @@ pub trait Audio {
         ios = "NSMicrophoneUsageDescription",
         android = "android.permission.RECORD_AUDIO"
     )]
-    async fn request_recording_permission(&self) -> Result<MicrophoneAccess, AudioError>;
+    async fn request_permission(&self) -> Result<MicrophonePermission, AudioError>;
 
     /// Returns the access to the microphone without asking.
     #[crosstive::platforms(android, ios, web)]
-    async fn recording_permission(&self) -> Result<MicrophoneAccess, AudioError>;
+    async fn permission(&self) -> Result<MicrophonePermission, AudioError>;
 
     /// The microphones the device has now, such as one in a headset.
     #[crosstive::platforms(android, ios, web)]
@@ -46,10 +46,10 @@ pub trait Audio {
     /// Emits about ten times a second while recording.
     #[crosstive::platforms(android, ios, web)]
     #[crosstive::event]
-    fn recording_progress(&self) -> RecordingProgress;
+    fn recording_progressed(&self) -> RecordingProgress;
 
     /// Emits when a recording ends before `stop_recording`, such as when a
-    /// phone call or another app takes the microphone, or at `max_duration`.
+    /// phone call or another app takes the microphone, or at `max_duration_ms`.
     /// `stop_recording` then returns what was recorded.
     #[crosstive::platforms(android, ios, web)]
     #[crosstive::event]
@@ -112,8 +112,9 @@ pub trait Audio {
     /// Pauses the sound and keeps its position.
     fn pause(&self, sound: u32) -> Result<(), AudioError>;
 
-    /// Moves the sound to `seconds` from the start of its track.
-    fn seek(&self, sound: u32, seconds: f64) -> Result<(), AudioError>;
+    /// Moves the sound to `position_ms` milliseconds from the start of its
+    /// track.
+    fn seek_to(&self, sound: u32, position_ms: f64) -> Result<(), AudioError>;
 
     /// Changes how the sound plays, also while it does. What is not set stays
     /// as it is.
@@ -151,12 +152,12 @@ pub trait Audio {
 
 /// Whether the app may record.
 #[crosstive::enumeration]
-pub enum MicrophoneAccess {
+pub enum MicrophonePermission {
     /// It may.
     Granted,
     /// It may not. The user said no, or closed the question.
     Denied,
-    /// The user was not asked yet. `request_recording_permission` never
+    /// The user was not asked yet. `request_permission` never
     /// returns it.
     NotAsked,
 }
@@ -177,9 +178,9 @@ pub struct RecordingOptions {
     /// How the sound is kept. `Standard` unless set. A browser records in its
     /// own way.
     pub quality: Option<RecordingQuality>,
-    /// Ends the recording after this many seconds, which
+    /// Ends the recording after this many milliseconds, which
     /// `recording_interrupted` tells.
-    pub max_duration: Option<f64>,
+    pub max_duration_ms: Option<f64>,
     /// The `id` of a microphone. The system chooses unless set, and when it is
     /// gone.
     pub microphone: Option<String>,
@@ -248,15 +249,15 @@ pub struct Recording {
     /// `file://` URI of the recording. On the web, a `blob:` URL that lasts
     /// as long as the page.
     pub uri: String,
-    /// Length in seconds.
-    pub duration: f64,
+    /// Length in milliseconds.
+    pub duration_ms: f64,
 }
 
 /// The state of a recording in progress.
 #[crosstive::record]
 pub struct RecordingProgress {
     /// Seconds recorded so far.
-    pub duration: f64,
+    pub duration_ms: f64,
     /// Loudness of the last moment, from `0.0` (silence) to `1.0`.
     pub level: f32,
 }
@@ -265,7 +266,7 @@ pub struct RecordingProgress {
 #[crosstive::record]
 pub struct RecordingInterruption {
     /// Seconds recorded until then.
-    pub duration: f64,
+    pub duration_ms: f64,
     /// Why it ended, for logs. The text differs between platforms.
     pub message: String,
 }
@@ -291,8 +292,8 @@ pub struct Track {
 pub struct Sound {
     /// Identifies the sound in the other calls.
     pub id: u32,
-    /// Length in seconds of the first track. `0` for a live stream.
-    pub duration: f64,
+    /// Length of the first track in milliseconds. `None` for a live stream.
+    pub duration_ms: Option<f64>,
 }
 
 /// How a sound plays.
@@ -347,9 +348,9 @@ pub enum AudioMix {
 /// Which buttons the controls have, besides play, pause, and the position.
 #[crosstive::record]
 pub struct ControlOptions {
-    /// Shows buttons that go this many seconds back and ahead, for speech, in
-    /// place of the ones for the tracks.
-    pub skip_seconds: Option<f64>,
+    /// Shows buttons that go this many milliseconds back and ahead, for
+    /// speech, in place of the ones for the tracks.
+    pub skip_ms: Option<f64>,
 }
 
 /// Where a sound is and whether it plays.
@@ -359,11 +360,11 @@ pub struct PlaybackStatus {
     pub sound: u32,
     /// The position of the track among the sound's, from `0`.
     pub track: u32,
-    /// Seconds from the start of the track.
-    pub position: f64,
-    /// Length of the track in seconds. `0` for a live stream, and until the
-    /// track is loaded.
-    pub duration: f64,
+    /// Milliseconds from the start of the track.
+    pub position_ms: f64,
+    /// Length of the track in milliseconds. `None` for a live stream, and
+    /// until the track is loaded.
+    pub duration_ms: Option<f64>,
     /// Whether it is playing now, or waiting for the network to go on.
     pub playing: bool,
     /// Whether it is waiting for the network.
@@ -390,13 +391,16 @@ pub enum AudioError {
     Busy,
     /// No recording is in progress.
     NotRecording,
-    /// No loaded sound has this id.
-    NotLoaded,
-    /// The sound has no track at this position, or `load_tracks` got none.
-    NoSuchTrack,
+    /// No loaded sound has this id, or it has no track at this position.
+    NotFound,
     /// The sound could not be opened.
-    CannotLoad {
+    Unreadable {
         /// What the operating system reported.
+        message: String,
+    },
+    /// `load_tracks` got no track, or a sample rate is out of range.
+    InvalidInput {
+        /// Which one, and why.
         message: String,
     },
     /// The operating system reported a failure.

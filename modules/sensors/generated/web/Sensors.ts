@@ -13,25 +13,25 @@ const Attitude: c.Codec = c.record([['pitch', () => c.f64], ['roll', () => c.f64
 
 const Sensor: c.Codec = c.plainEnum(['accelerometer', 'linear-acceleration', 'gyroscope', 'magnetometer', 'attitude', 'barometer', 'step-counter', 'light', 'proximity']);
 
-const SensorAccess: c.Codec = c.plainEnum(['granted', 'denied', 'not-asked']);
+const SensorPermission: c.Codec = c.plainEnum(['granted', 'denied', 'not-asked']);
 
 const SensorsError = c.error('SensorsError', [
   ['unavailable', []],
   ['permission-denied', []],
   ['busy', []],
-  ['invalid-input', []],
+  ['invalid-input', [['message', () => c.string]]],
   ['failed', [['message', () => c.string]]],
 ]);
 
 const module: PlatformModule = {
   kind: 'platform',
   name: 'Sensors',
-  implementation: web satisfies Pick<SensorsModule, 'available' | 'requestPermission' | 'permission' | 'setInterval' | 'onAccelerationChanged' | 'onLinearAccelerationChanged' | 'onRotationChanged' | 'onAttitudeChanged'>,
+  implementation: web satisfies Pick<SensorsModule, 'isAvailable' | 'requestPermission' | 'permission' | 'setInterval' | 'onAccelerationChanged' | 'onLinearAccelerationChanged' | 'onRotationChanged' | 'onAttitudeChanged'>,
   members: [
     {
       kind: 'async',
-      name: 'available',
-      symbol: 'available',
+      name: 'isAvailable',
+      symbol: 'is_available',
       params: [['sensor', Sensor]],
       returns: c.bool,
       error: null,
@@ -41,7 +41,7 @@ const module: PlatformModule = {
       name: 'requestPermission',
       symbol: 'request_permission',
       params: [['sensor', Sensor]],
-      returns: SensorAccess,
+      returns: SensorPermission,
       error: SensorsError,
     },
     {
@@ -49,14 +49,14 @@ const module: PlatformModule = {
       name: 'permission',
       symbol: 'permission',
       params: [['sensor', Sensor]],
-      returns: SensorAccess,
+      returns: SensorPermission,
       error: SensorsError,
     },
     {
       kind: 'sync',
       name: 'setInterval',
       symbol: 'set_interval',
-      params: [['sensor', Sensor], ['milliseconds', c.u32]],
+      params: [['sensor', Sensor], ['intervalMs', c.u32]],
       returns: c.unit,
       error: SensorsError,
     },

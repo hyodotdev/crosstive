@@ -3,6 +3,31 @@
 import CrosstiveRuntime
 import Foundation
 
+/// Which part of the library to return.
+public struct PageOptions: Equatable, Sendable {
+    /// How many of the newest to skip. `0` unless set.
+    public var offset: UInt32?
+    /// The most to return. `50` unless set.
+    public var limit: UInt32?
+
+    public init(offset: UInt32?, limit: UInt32?) {
+        self.offset = offset
+        self.limit = limit
+    }
+}
+
+extension PageOptions: Wire {
+    public init(from reader: inout WireReader) throws {
+        offset = try Optional<UInt32>(from: &reader)
+        limit = try Optional<UInt32>(from: &reader)
+    }
+
+    public func write(to writer: inout WireWriter) {
+        offset.write(to: &writer)
+        limit.write(to: &writer)
+    }
+}
+
 /// Where `save` puts a photo or a video.
 public struct SaveOptions: Equatable, Sendable {
     /// Name of the album to add it to. The album is created when it is missing.
@@ -31,15 +56,14 @@ public struct Photo: Equatable, Sendable {
     public var width: UInt32
     /// Height in pixels.
     public var height: UInt32
-    /// When it was taken or added, in seconds since 1970, not milliseconds:
-    /// `new Date(photo.created * 1000)`.
-    public var created: Double
+    /// When it was taken or added, in milliseconds since 1970.
+    public var createdAt: Double
 
-    public init(id: String, width: UInt32, height: UInt32, created: Double) {
+    public init(id: String, width: UInt32, height: UInt32, createdAt: Double) {
         self.id = id
         self.width = width
         self.height = height
-        self.created = created
+        self.createdAt = createdAt
     }
 }
 
@@ -48,14 +72,14 @@ extension Photo: Wire {
         id = try String(from: &reader)
         width = try UInt32(from: &reader)
         height = try UInt32(from: &reader)
-        created = try Double(from: &reader)
+        createdAt = try Double(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
         id.write(to: &writer)
         width.write(to: &writer)
         height.write(to: &writer)
-        created.write(to: &writer)
+        createdAt.write(to: &writer)
     }
 }
 
@@ -67,16 +91,16 @@ public struct LibraryVideo: Equatable, Sendable {
     public var width: UInt32
     /// Height in pixels.
     public var height: UInt32
-    /// When it was taken or added, in seconds since 1970, as for a photo.
-    public var created: Double
+    /// When it was taken or added, in milliseconds since 1970.
+    public var createdAt: Double
     /// Length in milliseconds.
     public var durationMs: Double
 
-    public init(id: String, width: UInt32, height: UInt32, created: Double, durationMs: Double) {
+    public init(id: String, width: UInt32, height: UInt32, createdAt: Double, durationMs: Double) {
         self.id = id
         self.width = width
         self.height = height
-        self.created = created
+        self.createdAt = createdAt
         self.durationMs = durationMs
     }
 }
@@ -86,7 +110,7 @@ extension LibraryVideo: Wire {
         id = try String(from: &reader)
         width = try UInt32(from: &reader)
         height = try UInt32(from: &reader)
-        created = try Double(from: &reader)
+        createdAt = try Double(from: &reader)
         durationMs = try Double(from: &reader)
     }
 
@@ -94,28 +118,31 @@ extension LibraryVideo: Wire {
         id.write(to: &writer)
         width.write(to: &writer)
         height.write(to: &writer)
-        created.write(to: &writer)
+        createdAt.write(to: &writer)
         durationMs.write(to: &writer)
     }
 }
 
 /// The access the user gave to the photos and videos.
-public enum PhotoAccess: Equatable, Sendable {
+public enum MediaLibraryPermission: Equatable, Sendable {
     /// Every photo.
     case granted
     /// Only the photos the user chose.
     case limited
     /// No photo.
     case denied
+    /// The user was not asked yet.
+    case notAsked
 }
 
-extension PhotoAccess: Wire {
+extension MediaLibraryPermission: Wire {
     public init(from reader: inout WireReader) throws {
         switch try UInt32(from: &reader) {
         case 0: self = .granted
         case 1: self = .limited
         case 2: self = .denied
-        default: throw WireError("unknown `PhotoAccess` variant")
+        case 3: self = .notAsked
+        default: throw WireError("unknown `MediaLibraryPermission` variant")
         }
     }
 
@@ -127,6 +154,8 @@ extension PhotoAccess: Wire {
             UInt32(1).write(to: &writer)
         case .denied:
             UInt32(2).write(to: &writer)
+        case .notAsked:
+            UInt32(3).write(to: &writer)
         }
     }
 }
@@ -139,6 +168,8 @@ public enum MediaLibraryError: Error, Equatable, Sendable {
     case notFound
     /// The file to save is not a photo or a video that can be read.
     case unreadable
+    /// The app is not on screen, where the system asks the user.
+    case busy
     /// The operating system reported a failure.
     ///
     /// - `message`: What it reported.
@@ -151,7 +182,8 @@ extension MediaLibraryError: Wire {
         case 0: self = .permissionDenied
         case 1: self = .notFound
         case 2: self = .unreadable
-        case 3:
+        case 3: self = .busy
+        case 4:
             self = .failed(
                 message: try String(from: &reader)
             )
@@ -167,8 +199,10 @@ extension MediaLibraryError: Wire {
             UInt32(1).write(to: &writer)
         case .unreadable:
             UInt32(2).write(to: &writer)
-        case let .failed(message):
+        case .busy:
             UInt32(3).write(to: &writer)
+        case let .failed(message):
+            UInt32(4).write(to: &writer)
             message.write(to: &writer)
         }
     }
@@ -186,17 +220,18 @@ public protocol MediaLibrarySpec: AnyObject {
 
     /// Asks for the photos and videos the first time and returns the access the
     /// user gave. Later calls return it without asking.
-    func requestPermission() async throws(MediaLibraryError) -> PhotoAccess
+    func requestPermission() async throws(MediaLibraryError) -> MediaLibraryPermission
 
-    /// Up to `limit` photos the app may read, newest first, after skipping
-    /// the first `offset`.
-    func photos(offset: UInt32, limit: UInt32) async throws(MediaLibraryError) -> [Photo]
+    /// Returns the access without asking.
+    func permission() async -> MediaLibraryPermission
 
-    /// Up to `limit` videos the app may read, newest first, after skipping
-    /// the first `offset`. An Android app declares
+    /// The photos the app may read, newest first.
+    func photos(options: PageOptions) async throws(MediaLibraryError) -> [Photo]
+
+    /// The videos the app may read, newest first. An Android app declares
     /// `android.permission.READ_MEDIA_VIDEO` itself; without it this fails on
     /// Android 13 and later.
-    func videos(offset: UInt32, limit: UInt32) async throws(MediaLibraryError) -> [LibraryVideo]
+    func videos(options: PageOptions) async throws(MediaLibraryError) -> [LibraryVideo]
 
     /// A JPEG of the photo, or of a picture in the video, scaled to fit `size`
     /// pixels on its longer side, as a `file://` URI an `Image` shows. The

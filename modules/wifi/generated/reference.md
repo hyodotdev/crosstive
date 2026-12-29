@@ -104,7 +104,7 @@ What it takes to connect to a network.
 | `name` | `string` | The name people see, or its beginning with `isPrefix`. |
 | `password` | `string \| null` | The password. `null` for a network without one. |
 | `securityAndroid` | `WifiSecurity \| null` | How the network is protected. `"wpa2"` unless set. iOS finds out by itself. |
-| `isHidden` | `boolean \| null` | Whether the network does not send its name. Android ignores it with `isPrefix`. |
+| `hidden` | `boolean \| null` | Whether the network does not send its name. Android ignores it with `isPrefix`. |
 | `isPrefix` | `boolean \| null` | Whether `name` is only the beginning, such as `Camera-` for a device that ends its name with a number. For `join`: with `save`, Android fails with `"invalid-input"`. |
 
 #### `WifiNetwork`
@@ -142,7 +142,7 @@ Why a network could not be used.
 
 | `code` | Fields | Description |
 | --- | --- | --- |
-| `unsupported` |  | This system does not let apps do this. |
+| `unavailable` |  | This system does not let apps do this. |
 | `invalid-input` | `message: string` | The name or the password cannot be right. |
 | `not-joined` |  | The user refused, or no such network is near. |
 | `busy` |  | Another request is on the screen, or the app is not. |

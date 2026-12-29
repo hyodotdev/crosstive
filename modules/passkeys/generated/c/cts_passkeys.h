@@ -25,7 +25,7 @@ void cts_passkeys_free(uint8_t *data, size_t size);
 // Tells the module that the JavaScript runtime using it is gone.
 void cts_passkeys_javascript_stopped(void);
 
-int32_t cts_passkeys_supported(bool *cts_out, uint8_t **cts_error, size_t *cts_error_len);
+int32_t cts_passkeys_is_available(bool *cts_out, uint8_t **cts_error, size_t *cts_error_len);
 
 void cts_passkeys_create(const uint8_t *options, size_t options_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 

@@ -14,7 +14,7 @@ const module: PlatformModule = {
     {kind: 'unavailable', name: 'subscribe', call: 'async'},
     {kind: 'unavailable', name: 'unsubscribe', call: 'async'},
     {kind: 'unavailable', name: 'onRegistered', call: 'event'},
-    {kind: 'unavailable', name: 'onMessage', call: 'event'},
+    {kind: 'unavailable', name: 'onReceived', call: 'event'},
   ],
 };
 

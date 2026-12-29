@@ -36,8 +36,8 @@ internal object AppIntegrityBridge {
     fun javaScriptStopped() = module.javaScriptStopped()
 
     @JvmStatic
-    fun available(): Boolean =
-        module.available()
+    fun isAvailable(): Boolean =
+        module.isAvailable()
 
     @JvmStatic
     fun prepareAndroid(a0: ByteArray, context: Long, done: Long) = calls.launch(context, done) {

@@ -81,10 +81,16 @@ public enum QuickActionsError: Error, Equatable, Sendable {
     /// - `limit`: How many it takes.
     case tooMany(limit: UInt32)
     /// `icon_android` is not a picture the app can read.
-    case iconUnreadable
+    case unreadable
+    /// An `id` or a `title` is empty.
+    ///
+    /// - `message`: Which one.
+    case invalidInput(message: String)
     /// The system refused, such as when the app sets them too often in the
-    /// background, or an `id` or a `title` is empty.
-    case refused
+    /// background.
+    ///
+    /// - `message`: What it reported.
+    case failed(message: String)
 }
 
 extension QuickActionsError: Wire {
@@ -94,8 +100,15 @@ extension QuickActionsError: Wire {
             self = .tooMany(
                 limit: try UInt32(from: &reader)
             )
-        case 1: self = .iconUnreadable
-        case 2: self = .refused
+        case 1: self = .unreadable
+        case 2:
+            self = .invalidInput(
+                message: try String(from: &reader)
+            )
+        case 3:
+            self = .failed(
+                message: try String(from: &reader)
+            )
         default: throw WireError("unknown `QuickActionsError` variant")
         }
     }
@@ -105,10 +118,14 @@ extension QuickActionsError: Wire {
         case let .tooMany(limit):
             UInt32(0).write(to: &writer)
             limit.write(to: &writer)
-        case .iconUnreadable:
+        case .unreadable:
             UInt32(1).write(to: &writer)
-        case .refused:
+        case let .invalidInput(message):
             UInt32(2).write(to: &writer)
+            message.write(to: &writer)
+        case let .failed(message):
+            UInt32(3).write(to: &writer)
+            message.write(to: &writer)
         }
     }
 }

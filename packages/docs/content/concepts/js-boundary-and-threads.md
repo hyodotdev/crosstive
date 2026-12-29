@@ -49,7 +49,7 @@ import { Kv, KvError } from "@crosstive/kv";
 try {
   Kv.keys();
 } catch (error) {
-  if (error instanceof KvError && error.code === "corrupted") {
+  if (error instanceof KvError && error.code === "unreadable") {
     Kv.clear();
   }
 }
@@ -71,7 +71,7 @@ stops when the last one is removed.
 import { Audio } from "@crosstive/audio";
 
 const subscription = Audio.onPlaybackChanged((status) => {
-  console.log(status.position, status.playing);
+  console.log(status.positionMs, status.playing);
 });
 
 subscription.remove();

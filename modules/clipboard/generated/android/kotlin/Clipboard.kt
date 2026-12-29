@@ -16,7 +16,7 @@ data class CopyOptions(
      */
     val sensitive: Boolean?,
     /** Milliseconds after which iOS removes it. Android and the web keep it. */
-    val expiresAfterMs: Double?,
+    val expiresAfterMsIOS: Double?,
 )
 
 /** What kinds of content the clipboard holds. */
@@ -45,9 +45,16 @@ sealed class ClipboardError : Exception() {
      * The user did not let the app paste, or the app is not in front: Android
      * and browsers give the clipboard only to the app the user looks at.
      */
-    class NotAllowed : ClipboardError()
+    class PermissionDenied : ClipboardError()
     /** The file is missing or is not a picture. */
-    class ImageUnreadable : ClipboardError()
+    class Unreadable : ClipboardError()
+    /** `expires_after_ms` is below `0`. */
+    class InvalidInput(
+        /** Which one, and why. */
+        override val message: String,
+    ) : ClipboardError()
+    /** This browser has no clipboard for pages. */
+    class Unavailable : ClipboardError()
     /** The system reported a failure. */
     class Failed(
         /** What it reported. */
@@ -129,12 +136,12 @@ interface ClipboardSpec {
 
 internal fun WireWriter.copyOptions(value: CopyOptions) {
     option(value.sensitive) { bool(it) }
-    option(value.expiresAfterMs) { f64(it) }
+    option(value.expiresAfterMsIOS) { f64(it) }
 }
 
 internal fun WireReader.copyOptions(): CopyOptions = CopyOptions(
     sensitive = option { bool() },
-    expiresAfterMs = option { f64() },
+    expiresAfterMsIOS = option { f64() },
 )
 
 internal fun WireWriter.clipboardContents(value: ClipboardContents) {
@@ -163,23 +170,34 @@ internal fun WireReader.clipboardImage(): ClipboardImage = ClipboardImage(
 
 internal fun WireWriter.clipboardError(value: ClipboardError) {
     when (value) {
-        is ClipboardError.NotAllowed -> {
+        is ClipboardError.PermissionDenied -> {
             i32(0)
         }
-        is ClipboardError.ImageUnreadable -> {
+        is ClipboardError.Unreadable -> {
             i32(1)
         }
-        is ClipboardError.Failed -> {
+        is ClipboardError.InvalidInput -> {
             i32(2)
+            string(value.message)
+        }
+        is ClipboardError.Unavailable -> {
+            i32(3)
+        }
+        is ClipboardError.Failed -> {
+            i32(4)
             string(value.message)
         }
     }
 }
 
 internal fun WireReader.clipboardError(): ClipboardError = when (i32()) {
-    0 -> ClipboardError.NotAllowed()
-    1 -> ClipboardError.ImageUnreadable()
-    2 -> ClipboardError.Failed(
+    0 -> ClipboardError.PermissionDenied()
+    1 -> ClipboardError.Unreadable()
+    2 -> ClipboardError.InvalidInput(
+        message = string(),
+    )
+    3 -> ClipboardError.Unavailable()
+    4 -> ClipboardError.Failed(
         message = string(),
     )
     else -> throw WireException("unknown `ClipboardError` variant")

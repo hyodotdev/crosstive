@@ -4,10 +4,10 @@
 
 ### Methods
 
-#### `requestRecordingPermission`
+#### `requestPermission`
 
 ```ts
-Audio.requestRecordingPermission(): Promise<MicrophoneAccess>
+Audio.requestPermission(): Promise<MicrophonePermission>
 ```
 
 Asks for the microphone the first time and returns the user's answer.
@@ -20,10 +20,10 @@ Available on Android, iOS, and Web only. On other platforms it rejects with a
 
 Requires `android.permission.RECORD_AUDIO` on Android and `NSMicrophoneUsageDescription` on iOS.
 
-#### `recordingPermission`
+#### `permission`
 
 ```ts
-Audio.recordingPermission(): Promise<MicrophoneAccess>
+Audio.permission(): Promise<MicrophonePermission>
 ```
 
 Returns the access to the microphone without asking.
@@ -207,13 +207,14 @@ Pauses the sound and keeps its position.
 
 Throws [`AudioError`](#audioerror).
 
-#### `seek`
+#### `seekTo`
 
 ```ts
-Audio.seek(sound: number, seconds: number): void
+Audio.seekTo(sound: number, positionMs: number): void
 ```
 
-Moves the sound to `seconds` from the start of its track.
+Moves the sound to `positionMs` milliseconds from the start of its
+track.
 
 Throws [`AudioError`](#audioerror).
 
@@ -278,10 +279,10 @@ Takes the controls away. `unload` of their sound does so too.
 
 ### Events
 
-#### `onRecordingProgress`
+#### `onRecordingProgressed`
 
 ```ts
-Audio.onRecordingProgress(listener: (event: RecordingProgress) => void): Subscription
+Audio.onRecordingProgressed(listener: (event: RecordingProgress) => void): Subscription
 ```
 
 Emits about ten times a second while recording.
@@ -296,7 +297,7 @@ Audio.onRecordingInterrupted(listener: (event: RecordingInterruption) => void): 
 ```
 
 Emits when a recording ends before `stopRecording`, such as when a
-phone call or another app takes the microphone, or at `maxDuration`.
+phone call or another app takes the microphone, or at `maxDurationMs`.
 `stopRecording` then returns what was recorded.
 
 Available on Android, iOS, and Web only. On other platforms the listener is
@@ -362,7 +363,7 @@ How to record.
 | Field | Type | Description |
 | --- | --- | --- |
 | `quality` | `RecordingQuality \| null` | How the sound is kept. `"standard"` unless set. A browser records in its own way. |
-| `maxDuration` | `number \| null` | Ends the recording after this many seconds, which `onRecordingInterrupted` tells. |
+| `maxDurationMs` | `number \| null` | Ends the recording after this many milliseconds, which `onRecordingInterrupted` tells. |
 | `microphone` | `string \| null` | The `id` of a microphone. The system chooses unless set, and when it is gone. |
 | `backgroundNotification` | `RecordingNotification \| null` | Records on when the app leaves the screen, with this notification on Android. Unset, Android ends the recording there, and before Android 10 records silence. iOS needs the `audio` background mode and shows its own sign. |
 
@@ -409,7 +410,7 @@ A finished recording.
 | Field | Type | Description |
 | --- | --- | --- |
 | `uri` | `string` | `file://` URI of the recording. On the web, a `blob:` URL that lasts as long as the page. |
-| `duration` | `number` | Length in seconds. |
+| `durationMs` | `number` | Length in milliseconds. |
 
 #### `RecordingProgress`
 
@@ -417,7 +418,7 @@ The state of a recording in progress.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `duration` | `number` | Seconds recorded so far. |
+| `durationMs` | `number` | Seconds recorded so far. |
 | `level` | `number` | Loudness of the last moment, from `0.0` (silence) to `1.0`. |
 
 #### `RecordingInterruption`
@@ -426,7 +427,7 @@ A recording that ended before it was stopped.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `duration` | `number` | Seconds recorded until then. |
+| `durationMs` | `number` | Seconds recorded until then. |
 | `message` | `string` | Why it ended, for logs. The text differs between platforms. |
 
 #### `Track`
@@ -449,7 +450,7 @@ A sound ready to play.
 | Field | Type | Description |
 | --- | --- | --- |
 | `id` | `number` | Identifies the sound in the other calls. |
-| `duration` | `number` | Length in seconds of the first track. `0` for a live stream. |
+| `durationMs` | `number \| null` | Length of the first track in milliseconds. `null` for a live stream. |
 
 #### `PlaybackOptions`
 
@@ -477,7 +478,7 @@ Which buttons the controls have, besides play, pause, and the position.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `skipSeconds` | `number \| null` | Shows buttons that go this many seconds back and ahead, for speech, in place of the ones for the tracks. |
+| `skipMs` | `number \| null` | Shows buttons that go this many milliseconds back and ahead, for speech, in place of the ones for the tracks. |
 
 #### `PlaybackStatus`
 
@@ -487,8 +488,8 @@ Where a sound is and whether it plays.
 | --- | --- | --- |
 | `sound` | `number` | The sound's `id`. |
 | `track` | `number` | The position of the track among the sound's, from `0`. |
-| `position` | `number` | Seconds from the start of the track. |
-| `duration` | `number` | Length of the track in seconds. `0` for a live stream, and until the track is loaded. |
+| `positionMs` | `number` | Milliseconds from the start of the track. |
+| `durationMs` | `number \| null` | Length of the track in milliseconds. `null` for a live stream, and until the track is loaded. |
 | `playing` | `boolean` | Whether it is playing now, or waiting for the network to go on. |
 | `waiting` | `boolean` | Whether it is waiting for the network. |
 | `finished` | `boolean` | Whether it played to the end. |
@@ -502,7 +503,7 @@ A sound that failed.
 | `sound` | `number` | The sound's `id`. |
 | `message` | `string` | Why it failed, for logs. The text differs between platforms. |
 
-#### `MicrophoneAccess`
+#### `MicrophonePermission`
 
 Whether the app may record.
 
@@ -510,7 +511,7 @@ Whether the app may record.
 | --- | --- |
 | `granted` | It may. |
 | `denied` | It may not. The user said no, or closed the question. |
-| `not-asked` | The user was not asked yet. `requestRecordingPermission` never returns it. |
+| `not-asked` | The user was not asked yet. `requestPermission` never returns it. |
 
 #### `RecordingQuality`
 
@@ -553,7 +554,7 @@ Why an Audio operation failed.
 | `permission-denied` |  | The user did not allow the microphone. |
 | `busy` |  | A recording is already in progress, or the app already listens. |
 | `not-recording` |  | No recording is in progress. |
-| `not-loaded` |  | No loaded sound has this id. |
-| `no-such-track` |  | The sound has no track at this position, or `loadTracks` got none. |
-| `cannot-load` | `message: string` | The sound could not be opened. |
+| `not-found` |  | No loaded sound has this id, or it has no track at this position. |
+| `unreadable` | `message: string` | The sound could not be opened. |
+| `invalid-input` | `message: string` | `loadTracks` got no track, or a sample rate is out of range. |
 | `failed` | `message: string` | The operating system reported a failure. |

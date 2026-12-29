@@ -26,10 +26,10 @@ void cts_audio_free(uint8_t *data, size_t size);
 void cts_audio_javascript_stopped(void);
 
 // Defined on android, ios, web only.
-void cts_audio_request_recording_permission(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+void cts_audio_request_permission(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
 // Defined on android, ios, web only.
-void cts_audio_recording_permission(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+void cts_audio_permission(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
 // Defined on android, ios, web only.
 void cts_audio_microphones(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
@@ -47,8 +47,8 @@ void cts_audio_resume_recording(void *cts_context, void (*cts_done)(void *contex
 void cts_audio_stop_recording(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
 // Defined on android, ios, web only.
-int32_t cts_audio_recording_progress_subscribe(void *cts_context, void (*cts_emit)(void *context, uint8_t *data, size_t size), uint8_t **cts_error, size_t *cts_error_len);
-void cts_audio_recording_progress_unsubscribe(void *cts_context);
+int32_t cts_audio_recording_progressed_subscribe(void *cts_context, void (*cts_emit)(void *context, uint8_t *data, size_t size), uint8_t **cts_error, size_t *cts_error_len);
+void cts_audio_recording_progressed_unsubscribe(void *cts_context);
 
 // Defined on android, ios, web only.
 int32_t cts_audio_recording_interrupted_subscribe(void *cts_context, void (*cts_emit)(void *context, uint8_t *data, size_t size), uint8_t **cts_error, size_t *cts_error_len);
@@ -82,7 +82,7 @@ int32_t cts_audio_play(uint32_t sound, uint8_t **cts_error, size_t *cts_error_le
 
 int32_t cts_audio_pause(uint32_t sound, uint8_t **cts_error, size_t *cts_error_len);
 
-int32_t cts_audio_seek(uint32_t sound, double seconds, uint8_t **cts_error, size_t *cts_error_len);
+int32_t cts_audio_seek_to(uint32_t sound, double position_ms, uint8_t **cts_error, size_t *cts_error_len);
 
 int32_t cts_audio_adjust(uint32_t sound, const uint8_t *options, size_t options_len, uint8_t **cts_error, size_t *cts_error_len);
 

@@ -9,8 +9,8 @@ const module: PlatformModule = {
   name: 'TrackingTransparency',
   implementation: {},
   members: [
-    {kind: 'unavailable', name: 'status', call: 'sync'},
-    {kind: 'unavailable', name: 'request', call: 'async'},
+    {kind: 'unavailable', name: 'permission', call: 'sync'},
+    {kind: 'unavailable', name: 'requestPermission', call: 'async'},
   ],
 };
 

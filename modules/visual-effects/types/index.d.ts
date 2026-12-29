@@ -50,7 +50,7 @@ export interface MeshGradientViewProps {
    * They change at once unless set, on iOS 17 and older, and when the user
    * asked for less motion.
    */
-  transition?: number | null;
+  transitionMs?: number | null;
 }
 
 /** A place in a view. */
@@ -139,14 +139,14 @@ export interface VisualEffectsModule {
    * Whether `GlassView` draws the system's Liquid Glass here: iOS and
    * Apple TV from version 26. Elsewhere it draws a blur.
    */
-  glassAvailable(): boolean;
+  isGlassAvailable(): boolean;
 
   /**
    * Whether the views blur what lies behind them here. `false` on
    * Android 11 and older and in a browser without `backdrop-filter`,
    * where they draw a denser color instead.
    */
-  blurAvailable(): boolean;
+  isBlurAvailable(): boolean;
 }
 
 /**

@@ -16,18 +16,18 @@ public struct UserAge: Equatable, Sendable {
     public var limitsCommunication: Bool
     /// On Android, whether a guardian allows the last significant change of
     /// the app. Nothing where no such change needs it.
-    public var changeApproval: ChangeApproval?
+    public var changeApprovalAndroid: ChangeApproval?
     /// On Android, the ID by which Google Play tells your server that a
     /// guardian no longer allows the app. Nothing for other users.
-    public var installId: String?
+    public var installIdAndroid: String?
 
-    public init(atLeast: UInt32, under: UInt32?, source: AgeSource?, limitsCommunication: Bool, changeApproval: ChangeApproval?, installId: String?) {
+    public init(atLeast: UInt32, under: UInt32?, source: AgeSource?, limitsCommunication: Bool, changeApprovalAndroid: ChangeApproval?, installIdAndroid: String?) {
         self.atLeast = atLeast
         self.under = under
         self.source = source
         self.limitsCommunication = limitsCommunication
-        self.changeApproval = changeApproval
-        self.installId = installId
+        self.changeApprovalAndroid = changeApprovalAndroid
+        self.installIdAndroid = installIdAndroid
     }
 }
 
@@ -37,8 +37,8 @@ extension UserAge: Wire {
         under = try Optional<UInt32>(from: &reader)
         source = try Optional<AgeSource>(from: &reader)
         limitsCommunication = try Bool(from: &reader)
-        changeApproval = try Optional<ChangeApproval>(from: &reader)
-        installId = try Optional<String>(from: &reader)
+        changeApprovalAndroid = try Optional<ChangeApproval>(from: &reader)
+        installIdAndroid = try Optional<String>(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
@@ -46,8 +46,8 @@ extension UserAge: Wire {
         under.write(to: &writer)
         source.write(to: &writer)
         limitsCommunication.write(to: &writer)
-        changeApproval.write(to: &writer)
-        installId.write(to: &writer)
+        changeApprovalAndroid.write(to: &writer)
+        installIdAndroid.write(to: &writer)
     }
 }
 
@@ -156,17 +156,19 @@ extension AgeRequirement: Wire {
 /// Why an AgeRange operation failed.
 public enum AgeRangeError: Error, Equatable, Sendable {
     /// The app is not on screen, so the question cannot be shown.
-    case notVisible
+    case busy
     /// `ages` are not one to three ages at least two years apart.
-    case invalidAges
+    ///
+    /// - `message`: Which value, and why.
+    case invalidInput(message: String)
     /// The system is too old, or Google Play does not support the device.
-    case unsupported
+    case unavailable
     /// The law asks the user to confirm their age in Google Play first.
     case verificationRequired
     /// Google Play is missing or too old, or did not install the app.
     case playUnavailable
     /// Apple or Google cannot be reached now. Try again later.
-    case tryLater
+    case network
     /// The system reported a failure.
     ///
     /// - `message`: What the system reported.
@@ -176,12 +178,15 @@ public enum AgeRangeError: Error, Equatable, Sendable {
 extension AgeRangeError: Wire {
     public init(from reader: inout WireReader) throws {
         switch try UInt32(from: &reader) {
-        case 0: self = .notVisible
-        case 1: self = .invalidAges
-        case 2: self = .unsupported
+        case 0: self = .busy
+        case 1:
+            self = .invalidInput(
+                message: try String(from: &reader)
+            )
+        case 2: self = .unavailable
         case 3: self = .verificationRequired
         case 4: self = .playUnavailable
-        case 5: self = .tryLater
+        case 5: self = .network
         case 6:
             self = .failed(
                 message: try String(from: &reader)
@@ -192,17 +197,18 @@ extension AgeRangeError: Wire {
 
     public func write(to writer: inout WireWriter) {
         switch self {
-        case .notVisible:
+        case .busy:
             UInt32(0).write(to: &writer)
-        case .invalidAges:
+        case let .invalidInput(message):
             UInt32(1).write(to: &writer)
-        case .unsupported:
+            message.write(to: &writer)
+        case .unavailable:
             UInt32(2).write(to: &writer)
         case .verificationRequired:
             UInt32(3).write(to: &writer)
         case .playUnavailable:
             UInt32(4).write(to: &writer)
-        case .tryLater:
+        case .network:
             UInt32(5).write(to: &writer)
         case let .failed(message):
             UInt32(6).write(to: &writer)

@@ -79,7 +79,7 @@ pub enum ScreenOrientationError {
     /// The device or the app's configuration does not allow this lock, as
     /// on an iPad that shows apps side by side, or the browser has no
     /// lock.
-    Unsupported,
+    Unavailable,
     /// The system reported a failure.
     Failed {
         /// What it reported.

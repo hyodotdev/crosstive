@@ -14,22 +14,22 @@ public struct SearchItem: Equatable, Sendable {
     /// Other words that find it.
     public var keywords: [String]?
     /// A small picture beside it: a file of the app or a web address.
-    public var pictureUri: String?
+    public var imageUri: String?
     /// The group it belongs to, for `remove_group`. A dot starts a group
     /// below another: `notes.work`.
     public var group: String?
     /// When it goes away on its own, in milliseconds since 1970. Unset, it
     /// stays until you remove it.
-    public var expiresAtMs: Double?
+    public var expiresAt: Double?
 
-    public init(id: String, title: String, text: String?, keywords: [String]?, pictureUri: String?, group: String?, expiresAtMs: Double?) {
+    public init(id: String, title: String, text: String?, keywords: [String]?, imageUri: String?, group: String?, expiresAt: Double?) {
         self.id = id
         self.title = title
         self.text = text
         self.keywords = keywords
-        self.pictureUri = pictureUri
+        self.imageUri = imageUri
         self.group = group
-        self.expiresAtMs = expiresAtMs
+        self.expiresAt = expiresAt
     }
 }
 
@@ -39,9 +39,9 @@ extension SearchItem: Wire {
         title = try String(from: &reader)
         text = try Optional<String>(from: &reader)
         keywords = try Optional<Array<String>>(from: &reader)
-        pictureUri = try Optional<String>(from: &reader)
+        imageUri = try Optional<String>(from: &reader)
         group = try Optional<String>(from: &reader)
-        expiresAtMs = try Optional<Double>(from: &reader)
+        expiresAt = try Optional<Double>(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
@@ -49,9 +49,9 @@ extension SearchItem: Wire {
         title.write(to: &writer)
         text.write(to: &writer)
         keywords.write(to: &writer)
-        pictureUri.write(to: &writer)
+        imageUri.write(to: &writer)
         group.write(to: &writer)
-        expiresAtMs.write(to: &writer)
+        expiresAt.write(to: &writer)
     }
 }
 
@@ -104,7 +104,7 @@ public enum SpotlightError: Error, Equatable, Sendable {
     /// - `message`: What is wrong with it.
     case invalidInput(message: String)
     /// The app has added as much as the system takes.
-    case full
+    case tooMany
     /// The system refused.
     ///
     /// - `message`: What it says.
@@ -119,7 +119,7 @@ extension SpotlightError: Wire {
             self = .invalidInput(
                 message: try String(from: &reader)
             )
-        case 2: self = .full
+        case 2: self = .tooMany
         case 3:
             self = .failed(
                 message: try String(from: &reader)
@@ -135,7 +135,7 @@ extension SpotlightError: Wire {
         case let .invalidInput(message):
             UInt32(1).write(to: &writer)
             message.write(to: &writer)
-        case .full:
+        case .tooMany:
             UInt32(2).write(to: &writer)
         case let .failed(message):
             UInt32(3).write(to: &writer)
@@ -171,7 +171,7 @@ public protocol SpotlightSpec: AnyObject {
 
     /// Removes every item of the app, such as when the user signs out. It
     /// returns when iOS has the request, as `remove_group` does.
-    func removeAll() async throws(SpotlightError)
+    func clear() async throws(SpotlightError)
 
     /// The user chose an item. The first listener also receives the one that
     /// started the app.

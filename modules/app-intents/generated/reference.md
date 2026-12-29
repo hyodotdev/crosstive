@@ -131,7 +131,7 @@ Why an AppIntents operation failed.
 
 | `code` | Fields | Description |
 | --- | --- | --- |
-| `unsupported` |  | The device is older than iOS 16. |
+| `unavailable` |  | The device is older than iOS 16. |
 | `not-found` |  | `crosstive.json` has no intent or list with this name, or the app was not built since it does. |
 | `invalid-input` | `message: string` | A value does not fit. |
 | `failed` | `message: string` | The system reported a failure. |

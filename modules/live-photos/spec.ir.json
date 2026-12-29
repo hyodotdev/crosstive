@@ -93,7 +93,7 @@
           "docs": "The video that belongs to it, at an address of the same kinds. On iOS\nboth must be the files of one Live Photo, unchanged."
         },
         {
-          "name": "fit",
+          "name": "content_fit",
           "type": {
             "kind": "option",
             "of": {

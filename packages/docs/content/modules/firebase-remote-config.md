@@ -86,8 +86,8 @@ export async function activateLastConfig() {
 
 Both ask Firebase only when the values are **older than 12 hours**. Pass another age in
 milliseconds if you need it: `refresh(60 * 60 * 1000)` asks after an hour. Use `0` only
-while you develop; Firebase refuses an app that asks too often with `throttled`, and
-`retryAtMs` tells until when.
+while you develop; Firebase refuses an app that asks too often with `rate-limited`, and
+`retryAt` tells until when.
 
 ## Follow changes while the app runs
 

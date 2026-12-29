@@ -51,12 +51,15 @@ sealed class LocalDiscoveryError : Exception() {
     /** This platform cannot look for services. */
     class Unavailable : LocalDiscoveryError()
     /** The type is not one such as `_ipp._tcp`. */
-    class InvalidType : LocalDiscoveryError()
+    class InvalidInput(
+        /** Which value, and why. */
+        override val message: String,
+    ) : LocalDiscoveryError()
     /**
      * The app may not do this: the user said no to the local network, or on
      * iOS the type is missing from `NSBonjourServices`.
      */
-    class NotAllowed : LocalDiscoveryError()
+    class PermissionDenied : LocalDiscoveryError()
     /** The service does not answer. */
     class NotFound : LocalDiscoveryError()
     /** The operating system reported a failure. */
@@ -172,10 +175,11 @@ internal fun WireWriter.localDiscoveryError(value: LocalDiscoveryError) {
         is LocalDiscoveryError.Unavailable -> {
             i32(0)
         }
-        is LocalDiscoveryError.InvalidType -> {
+        is LocalDiscoveryError.InvalidInput -> {
             i32(1)
+            string(value.message)
         }
-        is LocalDiscoveryError.NotAllowed -> {
+        is LocalDiscoveryError.PermissionDenied -> {
             i32(2)
         }
         is LocalDiscoveryError.NotFound -> {
@@ -190,8 +194,10 @@ internal fun WireWriter.localDiscoveryError(value: LocalDiscoveryError) {
 
 internal fun WireReader.localDiscoveryError(): LocalDiscoveryError = when (i32()) {
     0 -> LocalDiscoveryError.Unavailable()
-    1 -> LocalDiscoveryError.InvalidType()
-    2 -> LocalDiscoveryError.NotAllowed()
+    1 -> LocalDiscoveryError.InvalidInput(
+        message = string(),
+    )
+    2 -> LocalDiscoveryError.PermissionDenied()
     3 -> LocalDiscoveryError.NotFound()
     4 -> LocalDiscoveryError.Failed(
         message = string(),

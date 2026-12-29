@@ -38,7 +38,7 @@ pub trait FirebaseMessaging {
     /// from before the listener is reported to it. The app has about ten
     /// seconds for it in the background.
     #[crosstive::event]
-    fn message(&self) -> RemoteMessage;
+    fn received(&self) -> RemoteMessage;
 }
 
 /// A registration with Firebase.

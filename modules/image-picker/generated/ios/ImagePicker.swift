@@ -3,33 +3,59 @@
 import CrosstiveRuntime
 import Foundation
 
+/// What the user may choose.
+public struct PickOptions: Equatable, Sendable {
+    /// Photos, videos, or both. `Images` unless set.
+    public var media: PickedMedia?
+    /// The most they may choose, `1` unless set. `0` means no limit.
+    public var limit: UInt32?
+
+    public init(media: PickedMedia?, limit: UInt32?) {
+        self.media = media
+        self.limit = limit
+    }
+}
+
+extension PickOptions: Wire {
+    public init(from reader: inout WireReader) throws {
+        media = try Optional<PickedMedia>(from: &reader)
+        limit = try Optional<UInt32>(from: &reader)
+    }
+
+    public func write(to writer: inout WireWriter) {
+        media.write(to: &writer)
+        limit.write(to: &writer)
+    }
+}
+
 /// What the camera takes.
 public struct CaptureOptions: Equatable, Sendable {
     /// A photo or a video. `Image` unless set.
     public var kind: AssetKind?
-    /// Whether the front camera opens first. Android apps may ignore it.
-    public var front: Bool?
-    /// The longest video, in seconds. The system's limit unless set.
-    public var maxSeconds: UInt32?
+    /// The camera that opens first. `Back` unless set. Android apps may ignore
+    /// it.
+    public var side: CameraSide?
+    /// The longest video, in milliseconds. The system's limit unless set.
+    public var maxDurationMs: Double?
 
-    public init(kind: AssetKind?, front: Bool?, maxSeconds: UInt32?) {
+    public init(kind: AssetKind?, side: CameraSide?, maxDurationMs: Double?) {
         self.kind = kind
-        self.front = front
-        self.maxSeconds = maxSeconds
+        self.side = side
+        self.maxDurationMs = maxDurationMs
     }
 }
 
 extension CaptureOptions: Wire {
     public init(from reader: inout WireReader) throws {
         kind = try Optional<AssetKind>(from: &reader)
-        front = try Optional<Bool>(from: &reader)
-        maxSeconds = try Optional<UInt32>(from: &reader)
+        side = try Optional<CameraSide>(from: &reader)
+        maxDurationMs = try Optional<Double>(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
         kind.write(to: &writer)
-        front.write(to: &writer)
-        maxSeconds.write(to: &writer)
+        side.write(to: &writer)
+        maxDurationMs.write(to: &writer)
     }
 }
 
@@ -102,6 +128,33 @@ extension Asset: Wire {
         height.write(to: &writer)
         durationMs.write(to: &writer)
         videoUri.write(to: &writer)
+    }
+}
+
+/// A camera of the device.
+public enum CameraSide: Equatable, Sendable {
+    /// The one that faces away from the user.
+    case back
+    /// The one that faces the user.
+    case front
+}
+
+extension CameraSide: Wire {
+    public init(from reader: inout WireReader) throws {
+        switch try UInt32(from: &reader) {
+        case 0: self = .back
+        case 1: self = .front
+        default: throw WireError("unknown `CameraSide` variant")
+        }
+    }
+
+    public func write(to writer: inout WireWriter) {
+        switch self {
+        case .back:
+            UInt32(0).write(to: &writer)
+        case .front:
+            UInt32(1).write(to: &writer)
+        }
     }
 }
 
@@ -227,9 +280,9 @@ public protocol ImagePickerSpec: AnyObject {
 
     /// Shows the picker and returns copies of what the user chose, in the
     /// order they chose it. The list is empty when they closed the picker.
-    /// `limit` is the most they may choose; `0` means no limit. A browser
-    /// lists files in its own order, and only those up to `limit` are returned.
-    func pick(media: PickedMedia, limit: UInt32) async throws(ImagePickerError) -> [Asset]
+    /// A browser lists files in its own order, and only those up to `limit`
+    /// are returned.
+    func pick(options: PickOptions) async throws(ImagePickerError) -> [Asset]
 
     /// Shows the picker for one photo, then lets the user crop it. Returns
     /// nothing when they closed either. iOS always crops a square; Android

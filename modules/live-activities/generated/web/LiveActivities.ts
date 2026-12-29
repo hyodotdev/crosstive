@@ -16,7 +16,7 @@ const module: PlatformModule = {
     {kind: 'unavailable', name: 'end', call: 'async'},
     {kind: 'unavailable', name: 'running', call: 'async'},
     {kind: 'unavailable', name: 'onRemoved', call: 'event'},
-    {kind: 'unavailable', name: 'onPushTokenIOS', call: 'event'},
+    {kind: 'unavailable', name: 'onPushTokenChangedIOS', call: 'event'},
   ],
 };
 

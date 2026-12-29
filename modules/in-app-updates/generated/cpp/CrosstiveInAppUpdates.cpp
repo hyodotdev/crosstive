@@ -29,8 +29,8 @@ struct UpdateFlowNames {
 using UpdateFlowCodec = crosstive::PlainEnum<UpdateFlowNames>;
 
 struct UpdateProgressNames {
-  static constexpr const char *names[] = {"downloaded", "canceled", "failed"};
-  static constexpr const char *expected = "'downloaded', 'canceled', or 'failed'";
+  static constexpr const char *names[] = {"downloaded", "cancelled", "failed"};
+  static constexpr const char *expected = "'downloaded', 'cancelled', or 'failed'";
 };
 using UpdateProgressCodec = crosstive::PlainEnum<UpdateProgressNames>;
 
@@ -61,7 +61,7 @@ struct InAppUpdatesErrorCodec {
     jsi::Object fields(rt);
     switch (r.take<uint32_t>()) {
       case 0:
-        crosstive::throwError(rt, module, "InAppUpdatesError", "not-visible", std::move(fields));
+        crosstive::throwError(rt, module, "InAppUpdatesError", "busy", std::move(fields));
       case 1:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "InAppUpdatesError", "failed", std::move(fields));
@@ -71,13 +71,13 @@ struct InAppUpdatesErrorCodec {
   }
 };
 
-using ProgressEvent = crosstive::Event<Abi, UpdateProgressCodec>;
+using ProgressedEvent = crosstive::Event<Abi, UpdateProgressCodec>;
 
 } // namespace crosstive::generated::in_app_updates
 
 struct CrosstiveInAppUpdates::Events {
 #if CROSSTIVE_PLATFORM_ANDROID
-  crosstive::generated::in_app_updates::ProgressEvent progress{&cts_in_app_updates_progress_subscribe, &cts_in_app_updates_progress_unsubscribe};
+  crosstive::generated::in_app_updates::ProgressedEvent progressed{&cts_in_app_updates_progressed_subscribe, &cts_in_app_updates_progressed_unsubscribe};
 #endif
 };
 
@@ -121,11 +121,11 @@ jsi::Value install_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi
 #endif
 }
 
-jsi::Value onProgress_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+jsi::Value onProgressed_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_ANDROID
-  crosstive::requireArgs(rt, count, 1, "InAppUpdates.onProgress");
+  crosstive::requireArgs(rt, count, 1, "InAppUpdates.onProgressed");
   auto &module = static_cast<CrosstiveInAppUpdates &>(turboModule);
-  return module.events->progress.add(rt, module.invoker(), args[0]);
+  return module.events->progressed.add(rt, module.invoker(), args[0]);
 #else
   return crosstive::silentSubscription(rt);
 #endif
@@ -141,5 +141,5 @@ CrosstiveInAppUpdates::CrosstiveInAppUpdates(std::shared_ptr<facebook::react::Ca
   methodMap_["check"] = MethodMetadata{0, crosstive::generated::in_app_updates::check_};
   methodMap_["start"] = MethodMetadata{1, crosstive::generated::in_app_updates::start_};
   methodMap_["install"] = MethodMetadata{0, crosstive::generated::in_app_updates::install_};
-  methodMap_["onProgress"] = MethodMetadata{1, crosstive::generated::in_app_updates::onProgress_};
+  methodMap_["onProgressed"] = MethodMetadata{1, crosstive::generated::in_app_updates::onProgressed_};
 }

@@ -54,7 +54,7 @@ pub struct CopyOptions {
     /// devices. `false` unless set.
     pub sensitive: Option<bool>,
     /// Milliseconds after which iOS removes it. Android and the web keep it.
-    pub expires_after_ms: Option<f64>,
+    pub expires_after_ms_ios: Option<f64>,
 }
 
 /// What kinds of content the clipboard holds.
@@ -84,9 +84,16 @@ pub struct ClipboardImage {
 pub enum ClipboardError {
     /// The user did not let the app paste, or the app is not in front: Android
     /// and browsers give the clipboard only to the app the user looks at.
-    NotAllowed,
+    PermissionDenied,
     /// The file is missing or is not a picture.
-    ImageUnreadable,
+    Unreadable,
+    /// `expires_after_ms` is below `0`.
+    InvalidInput {
+        /// Which one, and why.
+        message: String,
+    },
+    /// This browser has no clipboard for pages.
+    Unavailable,
     /// The system reported a failure.
     Failed {
         /// What it reported.

@@ -87,7 +87,7 @@ try {
 | ------------------- | ------------------------------------------------- |
 | `not-found`         | Nothing is at the location                        |
 | `permission-denied` | The system does not let the app read or write it  |
-| `invalid-uri`       | The location is not a `file://` URI or a path     |
+| `invalid-input`     | The location is not a `file://` URI or a path     |
 | `not-text`          | `readText` met bytes that are not UTF-8           |
 | `failed`            | Anything else; `message` holds the system's words |
 

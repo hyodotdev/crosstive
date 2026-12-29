@@ -6,6 +6,14 @@ import io.github.hyodotdev.crosstive.WireException
 import io.github.hyodotdev.crosstive.WireReader
 import io.github.hyodotdev.crosstive.WireWriter
 
+/** Which part of the library to return. */
+data class PageOptions(
+    /** How many of the newest to skip. `0` unless set. */
+    val offset: UInt?,
+    /** The most to return. `50` unless set. */
+    val limit: UInt?,
+)
+
 /** Where `save` puts a photo or a video. */
 data class SaveOptions(
     /** Name of the album to add it to. The album is created when it is missing. */
@@ -20,11 +28,8 @@ data class Photo(
     val width: UInt,
     /** Height in pixels. */
     val height: UInt,
-    /**
-     * When it was taken or added, in seconds since 1970, not milliseconds:
-     * `new Date(photo.created * 1000)`.
-     */
-    val created: Double,
+    /** When it was taken or added, in milliseconds since 1970. */
+    val createdAt: Double,
 )
 
 /** A video in the library. */
@@ -35,20 +40,22 @@ data class LibraryVideo(
     val width: UInt,
     /** Height in pixels. */
     val height: UInt,
-    /** When it was taken or added, in seconds since 1970, as for a photo. */
-    val created: Double,
+    /** When it was taken or added, in milliseconds since 1970. */
+    val createdAt: Double,
     /** Length in milliseconds. */
     val durationMs: Double,
 )
 
 /** The access the user gave to the photos and videos. */
-enum class PhotoAccess {
+enum class MediaLibraryPermission {
     /** Every photo. */
     GRANTED,
     /** Only the photos the user chose. */
     LIMITED,
     /** No photo. */
     DENIED,
+    /** The user was not asked yet. */
+    NOT_ASKED,
 }
 
 /** Why a MediaLibrary operation failed. */
@@ -59,6 +66,8 @@ sealed class MediaLibraryError : Exception() {
     class NotFound : MediaLibraryError()
     /** The file to save is not a photo or a video that can be read. */
     class Unreadable : MediaLibraryError()
+    /** The app is not on screen, where the system asks the user. */
+    class Busy : MediaLibraryError()
     /** The operating system reported a failure. */
     class Failed(
         /** What it reported. */
@@ -80,23 +89,22 @@ interface MediaLibrarySpec {
      * user gave. Later calls return it without asking.
      */
     @Throws(MediaLibraryError::class)
-    suspend fun requestPermission(): PhotoAccess
+    suspend fun requestPermission(): MediaLibraryPermission
 
-    /**
-     * Up to `limit` photos the app may read, newest first, after skipping
-     * the first `offset`.
-     */
+    /** Returns the access without asking. */
+    suspend fun permission(): MediaLibraryPermission
+
+    /** The photos the app may read, newest first. */
     @Throws(MediaLibraryError::class)
-    suspend fun photos(offset: UInt, limit: UInt): List<Photo>
+    suspend fun photos(options: PageOptions): List<Photo>
 
     /**
-     * Up to `limit` videos the app may read, newest first, after skipping
-     * the first `offset`. An Android app declares
+     * The videos the app may read, newest first. An Android app declares
      * `android.permission.READ_MEDIA_VIDEO` itself; without it this fails on
      * Android 13 and later.
      */
     @Throws(MediaLibraryError::class)
-    suspend fun videos(offset: UInt, limit: UInt): List<LibraryVideo>
+    suspend fun videos(options: PageOptions): List<LibraryVideo>
 
     /**
      * A JPEG of the photo, or of a picture in the video, scaled to fit `size`
@@ -131,6 +139,16 @@ interface MediaLibrarySpec {
     fun javaScriptStopped() = Unit
 }
 
+internal fun WireWriter.pageOptions(value: PageOptions) {
+    option(value.offset) { u32(it) }
+    option(value.limit) { u32(it) }
+}
+
+internal fun WireReader.pageOptions(): PageOptions = PageOptions(
+    offset = option { u32() },
+    limit = option { u32() },
+)
+
 internal fun WireWriter.saveOptions(value: SaveOptions) {
     option(value.album) { string(it) }
 }
@@ -143,21 +161,21 @@ internal fun WireWriter.photo(value: Photo) {
     string(value.id)
     u32(value.width)
     u32(value.height)
-    f64(value.created)
+    f64(value.createdAt)
 }
 
 internal fun WireReader.photo(): Photo = Photo(
     id = string(),
     width = u32(),
     height = u32(),
-    created = f64(),
+    createdAt = f64(),
 )
 
 internal fun WireWriter.libraryVideo(value: LibraryVideo) {
     string(value.id)
     u32(value.width)
     u32(value.height)
-    f64(value.created)
+    f64(value.createdAt)
     f64(value.durationMs)
 }
 
@@ -165,14 +183,14 @@ internal fun WireReader.libraryVideo(): LibraryVideo = LibraryVideo(
     id = string(),
     width = u32(),
     height = u32(),
-    created = f64(),
+    createdAt = f64(),
     durationMs = f64(),
 )
 
-internal fun WireWriter.photoAccess(value: PhotoAccess) = i32(value.ordinal)
+internal fun WireWriter.mediaLibraryPermission(value: MediaLibraryPermission) = i32(value.ordinal)
 
-internal fun WireReader.photoAccess(): PhotoAccess =
-    PhotoAccess.entries.getOrNull(i32()) ?: throw WireException("unknown `PhotoAccess` variant")
+internal fun WireReader.mediaLibraryPermission(): MediaLibraryPermission =
+    MediaLibraryPermission.entries.getOrNull(i32()) ?: throw WireException("unknown `MediaLibraryPermission` variant")
 
 internal fun WireWriter.mediaLibraryError(value: MediaLibraryError) {
     when (value) {
@@ -185,8 +203,11 @@ internal fun WireWriter.mediaLibraryError(value: MediaLibraryError) {
         is MediaLibraryError.Unreadable -> {
             i32(2)
         }
-        is MediaLibraryError.Failed -> {
+        is MediaLibraryError.Busy -> {
             i32(3)
+        }
+        is MediaLibraryError.Failed -> {
+            i32(4)
             string(value.message)
         }
     }
@@ -196,7 +217,8 @@ internal fun WireReader.mediaLibraryError(): MediaLibraryError = when (i32()) {
     0 -> MediaLibraryError.PermissionDenied()
     1 -> MediaLibraryError.NotFound()
     2 -> MediaLibraryError.Unreadable()
-    3 -> MediaLibraryError.Failed(
+    3 -> MediaLibraryError.Busy()
+    4 -> MediaLibraryError.Failed(
         message = string(),
     )
     else -> throw WireException("unknown `MediaLibraryError` variant")

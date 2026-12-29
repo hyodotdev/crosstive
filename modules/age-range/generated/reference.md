@@ -62,8 +62,8 @@ The age range of a user.
 | `under` | `number \| null` | The user is younger than this. Nothing from the highest age on. |
 | `source` | `AgeSource \| null` | Where the age comes from. Nothing when the system does not tell. |
 | `limitsCommunication` | `boolean` | Whether a guardian limits who the user communicates with. Always `false` on Android. |
-| `changeApproval` | `ChangeApproval \| null` | On Android, whether a guardian allows the last significant change of the app. Nothing where no such change needs it. |
-| `installId` | `string \| null` | On Android, the ID by which Google Play tells your server that a guardian no longer allows the app. Nothing for other users. |
+| `changeApprovalAndroid` | `ChangeApproval \| null` | On Android, whether a guardian allows the last significant change of the app. Nothing where no such change needs it. |
+| `installIdAndroid` | `string \| null` | On Android, the ID by which Google Play tells your server that a guardian no longer allows the app. Nothing for other users. |
 
 #### `AgeSource`
 
@@ -105,10 +105,10 @@ Why an AgeRange operation failed.
 
 | `code` | Fields | Description |
 | --- | --- | --- |
-| `not-visible` |  | The app is not on screen, so the question cannot be shown. |
-| `invalid-ages` |  | `ages` are not one to three ages at least two years apart. |
-| `unsupported` |  | The system is too old, or Google Play does not support the device. |
+| `busy` |  | The app is not on screen, so the question cannot be shown. |
+| `invalid-input` | `message: string` | `ages` are not one to three ages at least two years apart. |
+| `unavailable` |  | The system is too old, or Google Play does not support the device. |
 | `verification-required` |  | The law asks the user to confirm their age in Google Play first. |
 | `play-unavailable` |  | Google Play is missing or too old, or did not install the app. |
-| `try-later` |  | Apple or Google cannot be reached now. Try again later. |
+| `network` |  | Apple or Google cannot be reached now. Try again later. |
 | `failed` | `message: string` | The system reported a failure. |

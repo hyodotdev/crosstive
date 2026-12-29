@@ -21,7 +21,7 @@ It also takes the props of React Native's `View`, and its size comes from
 | `request?` | `AdRequest \| null` | What the request says. |
 | `onLoaded?` | `(event: AdSize) => void` | An ad arrived. Give the view this height. |
 | `onFailed?` | `(event: AdFailure) => void` | No ad arrived. |
-| `onImpression?` | `(event: AdUnit) => void` | The ad was seen. |
+| `onImpressionRecorded?` | `(event: AdUnit) => void` | The ad was seen. |
 | `onClicked?` | `(event: AdUnit) => void` | The user touched the ad. |
 | `onPaid?` | `(event: AdRevenue) => void` | The ad earned money. |
 
@@ -61,7 +61,7 @@ It also takes the props of React Native's `View`, and its size comes from
 | `videoMuted?` | `boolean \| null` | Whether a video starts without sound. `true` unless set. |
 | `onLoaded?` | `(event: NativeAdContent) => void` | An ad arrived and is drawn. |
 | `onFailed?` | `(event: AdFailure) => void` | No ad arrived. Hide the view. |
-| `onImpression?` | `(event: AdUnit) => void` | The ad was seen. |
+| `onImpressionRecorded?` | `(event: AdUnit) => void` | The ad was seen. |
 | `onClicked?` | `(event: AdUnit) => void` | The user touched the ad. |
 | `onPaid?` | `(event: AdRevenue) => void` | The ad earned money. |
 
@@ -84,7 +84,7 @@ GoogleMobileAds.start(): Promise<void>
 Starts the SDK. Call it once, after consent is settled, before the
 first ad loads. Calling it again does nothing.
 
-Throws [`AdsError`](#adserror).
+Throws [`GoogleMobileAdsError`](#googlemobileadserror).
 
 Available on Android and iOS only. On other platforms it rejects with a
 `CrosstiveError` with code `unavailable`.
@@ -97,7 +97,7 @@ GoogleMobileAds.configure(settings: AdSettings): Promise<void>
 
 Sets what applies to every ad request from now on.
 
-Throws [`AdsError`](#adserror).
+Throws [`GoogleMobileAdsError`](#googlemobileadserror).
 
 Available on Android and iOS only. On other platforms it rejects with a
 `CrosstiveError` with code `unavailable`.
@@ -111,7 +111,7 @@ GoogleMobileAds.updateConsent(options?: ConsentOptions): Promise<ConsentState>
 Asks Google whether this user must be asked for consent. Call it at
 every app start.
 
-Throws [`AdsError`](#adserror).
+Throws [`GoogleMobileAdsError`](#googlemobileadserror).
 
 Available on Android and iOS only. On other platforms it rejects with a
 `CrosstiveError` with code `unavailable`.
@@ -125,7 +125,7 @@ GoogleMobileAds.showConsentForm(): Promise<ConsentState>
 Shows the consent form when `updateConsent` found one is required,
 and waits until the user answers. Returns at once otherwise.
 
-Throws [`AdsError`](#adserror).
+Throws [`GoogleMobileAdsError`](#googlemobileadserror).
 
 Available on Android and iOS only. On other platforms it rejects with a
 `CrosstiveError` with code `unavailable`.
@@ -140,7 +140,7 @@ Shows the form where the user changes their answer, for a "Privacy
 settings" button. Offer it when `privacyOptionsRequired` is
 `true`.
 
-Throws [`AdsError`](#adserror).
+Throws [`GoogleMobileAdsError`](#googlemobileadserror).
 
 Available on Android and iOS only. On other platforms it rejects with a
 `CrosstiveError` with code `unavailable`.
@@ -176,15 +176,15 @@ GoogleMobileAds.load(format: FullScreenFormat, unitId: string, options?: AdReque
 Loads a full-screen ad and keeps it until `show`. Loading the same
 unit again replaces what is kept.
 
-Throws [`AdsError`](#adserror).
+Throws [`GoogleMobileAdsError`](#googlemobileadserror).
 
 Available on Android and iOS only. On other platforms it rejects with a
 `CrosstiveError` with code `unavailable`.
 
-#### `loaded`
+#### `isLoaded`
 
 ```ts
-GoogleMobileAds.loaded(unitId: string): Promise<boolean>
+GoogleMobileAds.isLoaded(unitId: string): Promise<boolean>
 ```
 
 Whether `load` holds an ad for this unit that can still be shown.
@@ -202,7 +202,7 @@ Shows the ad `load` holds for this unit over the app and waits
 until the user closes it. Returns what a rewarded ad earned, or
 `null`.
 
-Throws [`AdsError`](#adserror).
+Throws [`GoogleMobileAdsError`](#googlemobileadserror).
 
 Available on Android and iOS only. On other platforms it rejects with a
 `CrosstiveError` with code `unavailable`.
@@ -216,7 +216,7 @@ GoogleMobileAds.openAdInspector(): Promise<void>
 Opens Google's ad inspector, which shows what each ad unit loads,
 on a test device.
 
-Throws [`AdsError`](#adserror).
+Throws [`GoogleMobileAdsError`](#googlemobileadserror).
 
 Available on Android and iOS only. On other platforms it rejects with a
 `CrosstiveError` with code `unavailable`.
@@ -371,7 +371,7 @@ What a loaded native ad holds.
 | `headline` | `string` | The headline. |
 | `advertiser` | `string \| null` | The advertiser's name, when the ad has one. |
 | `hasVideo` | `boolean` | Whether the ad has a video. |
-| `mediaAspectRatio` | `number` | Width of the picture or video divided by its height, or `0` when the ad has none. |
+| `mediaAspectRatio` | `number \| null` | Width of the picture or video divided by its height, or `null` when the ad has none. |
 | `height` | `number` | The height the view needs at its width, in points. |
 
 #### `AdFailure`
@@ -463,7 +463,7 @@ How a native ad is laid out.
 
 ### Errors
 
-#### `AdsError`
+#### `GoogleMobileAdsError`
 
 Why a GoogleMobileAds operation failed.
 
@@ -473,4 +473,5 @@ Why a GoogleMobileAds operation failed.
 | `busy` |  | The app is not on screen, or another full-screen ad or form shows. |
 | `not-loaded` |  | `show` found no ad for the unit: `load` was not called, has not finished, or the ad was shown or expired. |
 | `load-failed` | `errorCode: number`, `message: string` | No ad arrived. |
+| `invalid-input` | `message: string` | The volume is not from `0` to `1`. |
 | `failed` | `message: string` | The ad or the form could not be shown, or consent could not be updated. |

@@ -5,7 +5,7 @@ import {CrosstiveError, requireModule, type Subscription} from 'crosstive';
 /** Whether something is close to the front of the device. */
 export interface Proximity {
   /** Whether it is, within a few centimeters. */
-  isNear: boolean;
+  near: boolean;
   /** When it changed, in milliseconds since 1970. */
   at: number;
 }
@@ -93,7 +93,7 @@ export type Sensor =
   | 'proximity';
 
 /** Whether the app may read a sensor. */
-export type SensorAccess =
+export type SensorPermission =
   /** It may. */
   | 'granted'
   /** The user said no. */
@@ -134,7 +134,7 @@ export interface SensorsModule {
    * Available on Android, iOS, and Web only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
    */
-  available(sensor: Sensor): Promise<boolean>;
+  isAvailable(sensor: Sensor): Promise<boolean>;
 
   /**
    * Asks the user where the platform wants permission, and returns the
@@ -148,7 +148,7 @@ export interface SensorsModule {
    *
    * @throws {SensorsError}
    */
-  requestPermission(sensor: Sensor): Promise<SensorAccess>;
+  requestPermission(sensor: Sensor): Promise<SensorPermission>;
 
   /**
    * Whether the app may read the sensor, without asking. `"granted"` where
@@ -159,7 +159,7 @@ export interface SensorsModule {
    *
    * @throws {SensorsError}
    */
-  permission(sensor: Sensor): Promise<SensorAccess>;
+  permission(sensor: Sensor): Promise<SensorPermission>;
 
   /**
    * Sets how many milliseconds pass between two readings of a sensor,
@@ -172,7 +172,7 @@ export interface SensorsModule {
    *
    * @throws {SensorsError}
    */
-  setInterval(sensor: Sensor, milliseconds: number): void;
+  setInterval(sensor: Sensor, intervalMs: number): void;
 
   /**
    * Acceleration of the device with gravity, in units of gravity: a
@@ -272,6 +272,5 @@ export const Sensors: SensorsModule = requireModule<SensorsModule>('Sensors', {S
     "unavailable": "This device or browser does not have the sensor. Use another one.",
     "permission-denied": "The app may not read motion data. Allow it in the settings.",
     "busy": "The app is not on screen. Return to it, and try again.",
-    "invalid-input": "Use an interval of 10 milliseconds or more, and a start before the end.",
   },
 });

@@ -19,7 +19,7 @@ This file holds what is specific to BackgroundLocation.
   again reports `entered` again, so nothing else may count as lost.
 - **Tracking on Android** is a foreground service that always shows its notification
   first, since Android ends an app whose service does not. When it cannot go on, it
-  clears the stored plan, so that `tracking()` tells the truth.
+  clears the stored plan, so that `isTracking()` tells the truth.
 - **Events wait for JavaScript** (`Broadcast(waits: true)`): the event is what
   started it.
 - **Verify** with a moving position: `xcrun simctl location <device> start`

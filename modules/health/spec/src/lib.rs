@@ -341,7 +341,7 @@ pub struct NewWorkout {
 #[crosstive::error]
 pub enum HealthError {
     /// The device keeps no health data, or Health Connect is missing.
-    Unsupported,
+    Unavailable,
     /// The user did not allow it.
     PermissionDenied,
     /// The app is not set up for this kind of data.
@@ -349,6 +349,13 @@ pub enum HealthError {
         /// What is missing.
         message: String,
     },
+    /// A value of the call is wrong, such as a range that ends before it starts.
+    InvalidInput {
+        /// Which one, and why.
+        message: String,
+    },
+    /// The app is not on screen, or asks already.
+    Busy,
     /// The system locks the data while the phone is locked.
     Locked,
     /// The system reported a failure.

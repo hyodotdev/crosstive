@@ -11,10 +11,10 @@ export interface PermissionOptions {
   /** Sounds. `true` when missing. */
   sound?: boolean | null;
   /**
-   * iOS grants `provisional` without a prompt. `false` when missing.
+   * iOS grants `"provisional"` without a prompt. `false` when missing.
    * Android ignores it.
    */
-  provisional?: boolean | null;
+  provisionalIOS?: boolean | null;
 }
 
 /** A notification to show. */
@@ -41,17 +41,17 @@ export interface NotificationContent {
    * The Android channel. `default` when missing, which the module creates
    * with the name "General".
    */
-  channelId?: string | null;
+  channelIdAndroid?: string | null;
 }
 
 /** Which parts of a notification show while the app is in front. */
 export interface ForegroundPresentation {
-  /** The banner, and the entry in the notification list. */
-  banner: boolean;
-  /** The sound. */
-  sound: boolean;
-  /** The number on the app's icon. */
-  badge: boolean;
+  /** The banner, and the entry in the notification list. `true` unless set. */
+  banner?: boolean | null;
+  /** The sound. `true` unless set. */
+  sound?: boolean | null;
+  /** The number on the app's icon. `true` unless set. */
+  badge?: boolean | null;
 }
 
 /**
@@ -59,7 +59,7 @@ export interface ForegroundPresentation {
  * settings.
  */
 export interface NotificationChannel {
-  /** The id `NotificationContent.channelId` names. */
+  /** The id `NotificationContent.channelIdAndroid` names. */
   id: string;
   /** The name the user sees in the settings. */
   name: string;
@@ -124,14 +124,19 @@ export type ChannelImportance =
 /** Code of a {@link NotificationsError}. */
 export type NotificationsErrorCode =
   /** The user has not allowed notifications. */
-  | 'not-permitted'
+  | 'permission-denied'
   /** The picture at `imageUri` could not be read. */
-  | 'image-unreadable'
+  | 'unreadable'
+  /**
+   * No channel has this `channelIdAndroid`. Create it with
+   * `setChannelAndroid` first.
+   */
+  | 'not-found'
   /**
    * The device has no push service: an iOS simulator without one, or an
    * app without the push entitlement.
    */
-  | 'push-unavailable'
+  | 'unavailable'
   /** The system refused the notification. */
   | 'failed';
 
@@ -195,7 +200,7 @@ export interface NotificationsModule {
    *
    * @throws {NotificationsError}
    */
-  schedule(content: NotificationContent, atMs: number): Promise<string>;
+  schedule(content: NotificationContent, at: number): Promise<string>;
 
   /**
    * Ids of the notifications that are scheduled and not shown yet.
@@ -265,7 +270,7 @@ export interface NotificationsModule {
    * Available on Android only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
    */
-  deleteChannelAndroid(id: string): Promise<void>;
+  removeChannelAndroid(id: string): Promise<void>;
 
   /**
    * Registers with Apple's push service and returns the device token as

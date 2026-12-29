@@ -99,9 +99,9 @@ extension AppleButtonProps: Wire {
 /// What Apple returns for a signed-in user.
 public struct AppleCredential: Equatable, Sendable {
     /// Identifies the user to every app of the same team.
-    public var user: String
+    public var id: String
     /// Signed token a server verifies.
-    public var identityToken: String?
+    public var idToken: String?
     /// One-time code a server exchanges for tokens.
     public var authorizationCode: String?
     /// Email address, only the first time the user signs in.
@@ -111,9 +111,9 @@ public struct AppleCredential: Equatable, Sendable {
     /// Family name, only the first time the user signs in.
     public var familyName: String?
 
-    public init(user: String, identityToken: String?, authorizationCode: String?, email: String?, givenName: String?, familyName: String?) {
-        self.user = user
-        self.identityToken = identityToken
+    public init(id: String, idToken: String?, authorizationCode: String?, email: String?, givenName: String?, familyName: String?) {
+        self.id = id
+        self.idToken = idToken
         self.authorizationCode = authorizationCode
         self.email = email
         self.givenName = givenName
@@ -123,8 +123,8 @@ public struct AppleCredential: Equatable, Sendable {
 
 extension AppleCredential: Wire {
     public init(from reader: inout WireReader) throws {
-        user = try String(from: &reader)
-        identityToken = try Optional<String>(from: &reader)
+        id = try String(from: &reader)
+        idToken = try Optional<String>(from: &reader)
         authorizationCode = try Optional<String>(from: &reader)
         email = try Optional<String>(from: &reader)
         givenName = try Optional<String>(from: &reader)
@@ -132,8 +132,8 @@ extension AppleCredential: Wire {
     }
 
     public func write(to writer: inout WireWriter) {
-        user.write(to: &writer)
-        identityToken.write(to: &writer)
+        id.write(to: &writer)
+        idToken.write(to: &writer)
         authorizationCode.write(to: &writer)
         email.write(to: &writer)
         givenName.write(to: &writer)
@@ -149,7 +149,7 @@ public enum AppleCredentialState: Equatable, Sendable {
     case revoked
     /// This device's Apple account never signed in to the app.
     case notFound
-    /// The app moved to another team, and the user has a new `user` there.
+    /// The app moved to another team, and the user has a new `id` there.
     case transferred
 }
 
@@ -367,10 +367,10 @@ public protocol AppleAuthenticationSpec: AnyObject {
     /// shared, or nothing when they closed it.
     func signIn(options: AppleSignInOptions) async throws(AppleAuthenticationError) -> AppleCredential?
 
-    /// Whether a user who signed in still lets the app sign them in. `user` is
+    /// Whether a user who signed in still lets the app sign them in. `id` is
     /// the one of their credential. Ask when the app starts, and sign the
     /// user out unless the answer is `Authorized`.
-    func credentialState(user: String) async throws(AppleAuthenticationError) -> AppleCredentialState
+    func credentialState(id: String) async throws(AppleAuthenticationError) -> AppleCredentialState
 
     /// Runs when the JavaScript that used the module is gone, such as on a
     /// reload. Stop what it started; the next JavaScript gets the same instance.

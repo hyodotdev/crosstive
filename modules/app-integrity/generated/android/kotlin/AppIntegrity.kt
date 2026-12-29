@@ -9,7 +9,7 @@ import io.github.hyodotdev.crosstive.WireWriter
 /** Why an AppIntegrity operation failed. */
 sealed class AppIntegrityError : Exception() {
     /** The device cannot do it, such as the iOS simulator. */
-    class Unsupported : AppIntegrityError()
+    class Unavailable : AppIntegrityError()
     /**
      * There is no such key, or Apple attested it before or refuses it.
      * Create another one.
@@ -21,7 +21,7 @@ sealed class AppIntegrityError : Exception() {
      * Apple or Google cannot be reached now, or gets too many requests. Try
      * again later, with the same key.
      */
-    class TryLater : AppIntegrityError()
+    class Network : AppIntegrityError()
     /**
      * Google Play is missing, turned off, or too old. Ask the user to update
      * it.
@@ -48,7 +48,7 @@ interface AppIntegritySpec {
      * Returns whether this device can prove anything: App Attest on iOS, and
      * Google Play on Android. It is `false` in the iOS simulator.
      */
-    fun available(): Boolean
+    fun isAvailable(): Boolean
 
     /**
      * Gets Google Play ready, which takes a few seconds. Call it when the
@@ -90,7 +90,7 @@ interface AppIntegritySpec {
 
 internal fun WireWriter.appIntegrityError(value: AppIntegrityError) {
     when (value) {
-        is AppIntegrityError.Unsupported -> {
+        is AppIntegrityError.Unavailable -> {
             i32(0)
         }
         is AppIntegrityError.InvalidKey -> {
@@ -99,7 +99,7 @@ internal fun WireWriter.appIntegrityError(value: AppIntegrityError) {
         is AppIntegrityError.NotPrepared -> {
             i32(2)
         }
-        is AppIntegrityError.TryLater -> {
+        is AppIntegrityError.Network -> {
             i32(3)
         }
         is AppIntegrityError.PlayUnavailable -> {
@@ -113,10 +113,10 @@ internal fun WireWriter.appIntegrityError(value: AppIntegrityError) {
 }
 
 internal fun WireReader.appIntegrityError(): AppIntegrityError = when (i32()) {
-    0 -> AppIntegrityError.Unsupported()
+    0 -> AppIntegrityError.Unavailable()
     1 -> AppIntegrityError.InvalidKey()
     2 -> AppIntegrityError.NotPrepared()
-    3 -> AppIntegrityError.TryLater()
+    3 -> AppIntegrityError.Network()
     4 -> AppIntegrityError.PlayUnavailable()
     5 -> AppIntegrityError.Failed(
         message = string(),

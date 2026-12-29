@@ -21,7 +21,7 @@ data class ShareContent(
      * The MIME type of the files, such as `application/pdf`, for a file
      * whose name does not tell it. Android offers the apps that take this
      * type. `share` rejects text that is not a MIME type with
-     * `InvalidContent`.
+     * `InvalidInput`.
      */
     val mimeType: String?,
     /**
@@ -73,7 +73,7 @@ sealed class SharingError : Exception() {
      * The content is empty, a file is missing, or `url` or `mime_type` is
      * not in its form.
      */
-    class InvalidContent(
+    class InvalidInput(
         /** What is wrong with it. */
         override val message: String,
     ) : SharingError()
@@ -164,7 +164,7 @@ internal fun WireWriter.sharingError(value: SharingError) {
         is SharingError.Busy -> {
             i32(0)
         }
-        is SharingError.InvalidContent -> {
+        is SharingError.InvalidInput -> {
             i32(1)
             string(value.message)
         }
@@ -180,7 +180,7 @@ internal fun WireWriter.sharingError(value: SharingError) {
 
 internal fun WireReader.sharingError(): SharingError = when (i32()) {
     0 -> SharingError.Busy()
-    1 -> SharingError.InvalidContent(
+    1 -> SharingError.InvalidInput(
         message = string(),
     )
     2 -> SharingError.Unavailable()

@@ -7,7 +7,7 @@
 #### `requestPermission`
 
 ```ts
-BackgroundLocation.requestPermission(): Promise<BackgroundLocationAccess>
+BackgroundLocation.requestPermission(): Promise<BackgroundLocationPermission>
 ```
 
 Asks for the location all the time, and returns the answer. The user
@@ -22,7 +22,7 @@ Requires `android.permission.ACCESS_BACKGROUND_LOCATION` on Android and `android
 #### `permission`
 
 ```ts
-BackgroundLocation.permission(): Promise<BackgroundLocationAccess>
+BackgroundLocation.permission(): Promise<BackgroundLocationPermission>
 ```
 
 Returns the access without asking.
@@ -56,10 +56,10 @@ Ends `start`.
 Available on Android and iOS only. On other platforms it rejects with a
 `CrosstiveError` with code `unavailable`.
 
-#### `tracking`
+#### `isTracking`
 
 ```ts
-BackgroundLocation.tracking(): Promise<boolean>
+BackgroundLocation.isTracking(): Promise<boolean>
 ```
 
 Whether `start` still follows the device.
@@ -128,10 +128,18 @@ How to follow the device.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `notificationTitle` | `string` | The title of the notification that Android shows while it goes on. |
-| `notificationText` | `string \| null` | Its text. |
+| `notificationAndroid` | `TrackingNotification` | The notification that Android shows while it goes on. |
 | `accuracy` | `TrackingAccuracy \| null` | How exact the positions are. `"balanced"` unless set. |
 | `distance` | `number \| null` | Meters the device moves before `onMoved` reports it again. `10` unless set. |
+
+#### `TrackingNotification`
+
+What the user reads while Android tells the app where the device is.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `title` | `string` | The title. |
+| `text` | `string \| null` | The text below it. |
 
 #### `TrackedPosition`
 
@@ -145,7 +153,7 @@ Where the device was.
 | `altitude` | `number \| null` | Meters above sea level, when known. |
 | `speed` | `number \| null` | Meters per second, when known. |
 | `course` | `number \| null` | The direction of the movement, in degrees clockwise from north, when known. |
-| `time` | `number` | When the device was there, in milliseconds since 1970. |
+| `at` | `number` | When the device was there, in milliseconds since 1970. |
 
 #### `Area`
 
@@ -166,9 +174,9 @@ The device crossed the edge of an area.
 | --- | --- | --- |
 | `id` | `string` | The id of the area. |
 | `entered` | `boolean` | `true` when it entered, `false` when it left. |
-| `time` | `number` | When, in milliseconds since 1970. |
+| `at` | `number` | When, in milliseconds since 1970. |
 
-#### `BackgroundLocationAccess`
+#### `BackgroundLocationPermission`
 
 When the app may read the location.
 
@@ -198,7 +206,7 @@ Why a BackgroundLocation operation failed.
 | `code` | Fields | Description |
 | --- | --- | --- |
 | `permission-denied` |  | The user did not allow what the call needs. |
-| `not-visible` |  | `start` was called while the app is not on screen. |
+| `busy` |  | `start` was called while the app is not on screen. |
 | `unavailable` |  | Location is turned off, or the device has no source for it. |
-| `invalid-area` | `message: string` | An area is not valid, or there are more than the system takes: 20 on iOS, 100 on Android. |
+| `invalid-input` | `message: string` | An area is not valid, or there are more than the system takes: 20 on iOS, 100 on Android. |
 | `failed` | `message: string` | The system reported a failure. |

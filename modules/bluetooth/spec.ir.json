@@ -38,7 +38,7 @@
       "params": [],
       "returns": {
         "kind": "enum",
-        "name": "BluetoothAccess"
+        "name": "BluetoothPermission"
       },
       "error": "BluetoothError",
       "requires": [
@@ -107,7 +107,7 @@
     {
       "name": "choose_web",
       "kind": "async",
-      "docs": "Shows the browser's list of devices, of which the user chooses one. Call\nit from a tap.",
+      "docs": "Shows the browser's list of devices, of which the user chooses one.\nReturns nothing when they closed it. Call it from a tap.",
       "params": [
         {
           "name": "options",
@@ -118,8 +118,11 @@
         }
       ],
       "returns": {
-        "kind": "record",
-        "name": "ChosenDevice"
+        "kind": "option",
+        "of": {
+          "kind": "record",
+          "name": "ChosenDevice"
+        }
       },
       "error": "BluetoothError",
       "platforms": [
@@ -215,7 +218,7 @@
           }
         },
         {
-          "name": "bytes",
+          "name": "data",
           "type": {
             "kind": "bytes"
           }
@@ -459,14 +462,14 @@
       "docs": "How to connect.",
       "fields": [
         {
-          "name": "timeout",
+          "name": "timeout_ms",
           "type": {
             "kind": "option",
             "of": {
               "kind": "f64"
             }
           },
-          "docs": "Gives up after this many seconds. `15` unless set."
+          "docs": "Gives up after this many milliseconds. `15000` unless set."
         }
       ]
     },
@@ -581,7 +584,7 @@
           "docs": "The UUID of the value in lower case."
         },
         {
-          "name": "bytes",
+          "name": "data",
           "type": {
             "kind": "bytes"
           },
@@ -638,7 +641,7 @@
       ]
     },
     {
-      "name": "BluetoothAccess",
+      "name": "BluetoothPermission",
       "docs": "Whether the app may use Bluetooth.",
       "variants": [
         {
@@ -666,28 +669,33 @@
           "docs": "Bluetooth is off."
         },
         {
-          "name": "Unsupported",
+          "name": "Unavailable",
           "docs": "The device or browser has no Bluetooth Low Energy."
         },
         {
-          "name": "Cancelled",
-          "docs": "The user closed the list without a choice."
-        },
-        {
-          "name": "NoSuchDevice",
-          "docs": "No device with this `id` was found or chosen."
+          "name": "NotFound",
+          "docs": "No device with this `id` was found or chosen, or it has no such value,\nor does not allow this with it."
         },
         {
           "name": "NotConnected",
           "docs": "The device is not connected."
         },
         {
-          "name": "NoSuchValue",
-          "docs": "The device has no such value, or it does not allow this."
-        },
-        {
           "name": "TimedOut",
           "docs": "The device did not answer in time."
+        },
+        {
+          "name": "InvalidInput",
+          "docs": "The id of a service or a value is not a UUID.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "Which one, and why."
+            }
+          ]
         },
         {
           "name": "Failed",

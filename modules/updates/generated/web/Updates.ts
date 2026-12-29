@@ -14,7 +14,7 @@ const module: PlatformModule = {
     {kind: 'unavailable', name: 'download', call: 'async'},
     {kind: 'unavailable', name: 'reload', call: 'async'},
     {kind: 'unavailable', name: 'setChannel', call: 'async'},
-    {kind: 'unavailable', name: 'onProgress', call: 'event'},
+    {kind: 'unavailable', name: 'onProgressed', call: 'event'},
     {kind: 'unavailable', name: 'onDownloaded', call: 'event'},
   ],
 };

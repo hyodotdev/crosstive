@@ -27,7 +27,7 @@ pub struct ShareContent {
     /// The MIME type of the files, such as `application/pdf`, for a file
     /// whose name does not tell it. Android offers the apps that take this
     /// type. `share` rejects text that is not a MIME type with
-    /// `InvalidContent`.
+    /// `InvalidInput`.
     pub mime_type: Option<String>,
     /// The title Android shows above the sheet, and the subject of an
     /// email on both platforms.
@@ -71,7 +71,7 @@ pub enum SharingError {
     Busy,
     /// The content is empty, a file is missing, or `url` or `mime_type` is
     /// not in its form.
-    InvalidContent {
+    InvalidInput {
         /// What is wrong with it.
         message: String,
     },

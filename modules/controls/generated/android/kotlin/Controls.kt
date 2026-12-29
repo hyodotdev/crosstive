@@ -61,7 +61,7 @@ data class PickerProps(
     /** Text while no option is on. */
     val placeholder: String?,
     /** How iOS draws it. `Menu` unless set. */
-    val display: PickerDisplay?,
+    val displayIOS: PickerDisplay?,
     /** Whether the user can change it. `true` unless set. */
     val enabled: Boolean?,
     /** What a screen reader calls it, such as "Country". */
@@ -108,7 +108,7 @@ data class MenuItem(
      * Whether the item deletes something, which iOS shows in red. `false`
      * unless set.
      */
-    val destructive: Boolean?,
+    val destructiveIOS: Boolean?,
     /** Whether the user can choose it. `true` unless set. */
     val enabled: Boolean?,
 )
@@ -331,7 +331,7 @@ internal fun WireWriter.pickerProps(value: PickerProps) {
     list(value.options) { controlOption(it) }
     option(value.selected) { string(it) }
     option(value.placeholder) { string(it) }
-    option(value.display) { pickerDisplay(it) }
+    option(value.displayIOS) { pickerDisplay(it) }
     option(value.enabled) { bool(it) }
     option(value.label) { string(it) }
 }
@@ -340,7 +340,7 @@ internal fun WireReader.pickerProps(): PickerProps = PickerProps(
     options = list { controlOption() },
     selected = option { string() },
     placeholder = option { string() },
-    display = option { pickerDisplay() },
+    displayIOS = option { pickerDisplay() },
     enabled = option { bool() },
     label = option { string() },
 )
@@ -382,7 +382,7 @@ internal fun WireWriter.menuItem(value: MenuItem) {
     string(value.title)
     option(value.iconIOS) { string(it) }
     option(value.checked) { bool(it) }
-    option(value.destructive) { bool(it) }
+    option(value.destructiveIOS) { bool(it) }
     option(value.enabled) { bool(it) }
 }
 
@@ -391,7 +391,7 @@ internal fun WireReader.menuItem(): MenuItem = MenuItem(
     title = string(),
     iconIOS = option { string() },
     checked = option { bool() },
-    destructive = option { bool() },
+    destructiveIOS = option { bool() },
     enabled = option { bool() },
 )
 

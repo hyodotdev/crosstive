@@ -78,7 +78,7 @@ public struct PaymentRequest: Equatable, Sendable {
     /// Asks for the user's email address.
     public var needsEmail: Bool?
     /// Asks for the user's phone number.
-    public var needsPhone: Bool?
+    public var needsPhoneNumber: Bool?
     /// Asks for the address the card belongs to.
     public var needsBillingAddress: Bool?
     /// Asks where to send the goods.
@@ -88,7 +88,7 @@ public struct PaymentRequest: Equatable, Sendable {
     /// What Google Pay needs. `pay` fails on Android without it.
     public var google: GooglePay?
 
-    public init(merchantName: String, country: String, currency: String, total: String, items: [PaymentItem]?, networks: [CardNetwork]?, needsEmail: Bool?, needsPhone: Bool?, needsBillingAddress: Bool?, needsShippingAddress: Bool?, apple: ApplePay?, google: GooglePay?) {
+    public init(merchantName: String, country: String, currency: String, total: String, items: [PaymentItem]?, networks: [CardNetwork]?, needsEmail: Bool?, needsPhoneNumber: Bool?, needsBillingAddress: Bool?, needsShippingAddress: Bool?, apple: ApplePay?, google: GooglePay?) {
         self.merchantName = merchantName
         self.country = country
         self.currency = currency
@@ -96,7 +96,7 @@ public struct PaymentRequest: Equatable, Sendable {
         self.items = items
         self.networks = networks
         self.needsEmail = needsEmail
-        self.needsPhone = needsPhone
+        self.needsPhoneNumber = needsPhoneNumber
         self.needsBillingAddress = needsBillingAddress
         self.needsShippingAddress = needsShippingAddress
         self.apple = apple
@@ -113,7 +113,7 @@ extension PaymentRequest: Wire {
         items = try Optional<Array<PaymentItem>>(from: &reader)
         networks = try Optional<Array<CardNetwork>>(from: &reader)
         needsEmail = try Optional<Bool>(from: &reader)
-        needsPhone = try Optional<Bool>(from: &reader)
+        needsPhoneNumber = try Optional<Bool>(from: &reader)
         needsBillingAddress = try Optional<Bool>(from: &reader)
         needsShippingAddress = try Optional<Bool>(from: &reader)
         apple = try Optional<ApplePay>(from: &reader)
@@ -128,7 +128,7 @@ extension PaymentRequest: Wire {
         items.write(to: &writer)
         networks.write(to: &writer)
         needsEmail.write(to: &writer)
-        needsPhone.write(to: &writer)
+        needsPhoneNumber.write(to: &writer)
         needsBillingAddress.write(to: &writer)
         needsShippingAddress.write(to: &writer)
         apple.write(to: &writer)
@@ -225,18 +225,18 @@ public struct Payment: Equatable, Sendable {
     /// The email address, if the request asked for it.
     public var email: String?
     /// The phone number, if the request asked for it.
-    public var phone: String?
+    public var phoneNumber: String?
     /// The address the card belongs to, if the request asked for it.
     public var billingAddress: PostalAddress?
     /// Where to send the goods, if the request asked for it.
     public var shippingAddress: PostalAddress?
 
-    public init(token: String, card: String, network: String, email: String?, phone: String?, billingAddress: PostalAddress?, shippingAddress: PostalAddress?) {
+    public init(token: String, card: String, network: String, email: String?, phoneNumber: String?, billingAddress: PostalAddress?, shippingAddress: PostalAddress?) {
         self.token = token
         self.card = card
         self.network = network
         self.email = email
-        self.phone = phone
+        self.phoneNumber = phoneNumber
         self.billingAddress = billingAddress
         self.shippingAddress = shippingAddress
     }
@@ -248,7 +248,7 @@ extension Payment: Wire {
         card = try String(from: &reader)
         network = try String(from: &reader)
         email = try Optional<String>(from: &reader)
-        phone = try Optional<String>(from: &reader)
+        phoneNumber = try Optional<String>(from: &reader)
         billingAddress = try Optional<PostalAddress>(from: &reader)
         shippingAddress = try Optional<PostalAddress>(from: &reader)
     }
@@ -258,7 +258,7 @@ extension Payment: Wire {
         card.write(to: &writer)
         network.write(to: &writer)
         email.write(to: &writer)
-        phone.write(to: &writer)
+        phoneNumber.write(to: &writer)
         billingAddress.write(to: &writer)
         shippingAddress.write(to: &writer)
     }

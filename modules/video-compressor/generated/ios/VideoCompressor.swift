@@ -77,20 +77,20 @@ extension VideoMetadata: Wire {
 /// How far a compression is.
 public struct CompressProgress: Equatable, Sendable {
     /// From `0` to `1`.
-    public var fraction: Double
+    public var progress: Double
 
-    public init(fraction: Double) {
-        self.fraction = fraction
+    public init(progress: Double) {
+        self.progress = progress
     }
 }
 
 extension CompressProgress: Wire {
     public init(from reader: inout WireReader) throws {
-        fraction = try Double(from: &reader)
+        progress = try Double(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
-        fraction.write(to: &writer)
+        progress.write(to: &writer)
     }
 }
 
@@ -165,7 +165,7 @@ public protocol VideoCompressorSpec: AnyObject {
     ///
     /// Called when the first listener subscribes. The stream ends when the
     /// last one leaves; stop the source in the stream's `onTermination`.
-    func progress() -> AsyncStream<CompressProgress>
+    func progressed() -> AsyncStream<CompressProgress>
 
     /// Runs when the JavaScript that used the module is gone, such as on a
     /// reload. Stop what it started; the next JavaScript gets the same instance.

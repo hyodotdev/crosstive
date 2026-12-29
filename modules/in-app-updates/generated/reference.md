@@ -47,10 +47,10 @@ Available on Android only. On other platforms it rejects with a
 
 ### Events
 
-#### `onProgress`
+#### `onProgressed`
 
 ```ts
-InAppUpdates.onProgress(listener: (event: UpdateProgress) => void): Subscription
+InAppUpdates.onProgressed(listener: (event: UpdateProgress) => void): Subscription
 ```
 
 Emits when an update that started with the flexible flow is
@@ -98,7 +98,7 @@ What happened to a flexible update.
 | Value | Description |
 | --- | --- |
 | `downloaded` | It is ready to install. |
-| `canceled` | The user canceled it. |
+| `cancelled` | The user canceled it. |
 | `failed` | It could not be downloaded or installed. |
 
 ### Errors
@@ -109,5 +109,5 @@ Why an InAppUpdates operation failed.
 
 | `code` | Fields | Description |
 | --- | --- | --- |
-| `not-visible` |  | The app is not on screen, so the question cannot be shown. |
+| `busy` |  | The app is not on screen, so the question cannot be shown. |
 | `failed` | `message: string` | Google Play refused, for example because the app was not installed from it. |

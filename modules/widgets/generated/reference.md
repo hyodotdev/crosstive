@@ -13,7 +13,7 @@ Widgets.show(widget: string, faces: WidgetFace[]): Promise<void>
 Shows `faces` in every copy of a widget. They stay until the next call,
 also after a restart of the device.
 
-Of the faces that fit a copy's size, the one with the latest `fromMs`
+Of the faces that fit a copy's size, the one with the latest `from`
 that has come shows, and of two with the same one the later in the
 list. A face that names the size goes before one that names none.
 
@@ -72,7 +72,7 @@ What a widget shows, from a time on, in some sizes or in all.
 | Field | Type | Description |
 | --- | --- | --- |
 | `sizes` | `WidgetSize[] \| null` | The sizes it is for. Every size without a face of its own when missing. |
-| `fromMs` | `number \| null` | When it takes over, in milliseconds since 1970. At once when missing. |
+| `from` | `number \| null` | When it takes over, in milliseconds since 1970. At once when missing. |
 | `rows` | `WidgetRow[]` | What it shows, from top to bottom. |
 | `background` | `string \| null` | `#RRGGBB` behind the rows. The system's color when missing. |
 | `backgroundDark` | `string \| null` | `background` while the device is in dark mode. `background` when missing. |
@@ -92,16 +92,16 @@ Items beside each other.
 #### `WidgetItem`
 
 One text, symbol, picture, time, or progress: set exactly one of `text`,
-`symbol`, `imageUri`, `untilMs`, `sinceMs`, and `progress`, or `symbol`
+`symbolIOS`, `imageUri`, `until`, `since`, and `progress`, or `symbolIOS`
 with `imageUri` for Android.
 
 | Field | Type | Description |
 | --- | --- | --- |
 | `text` | `string \| null` | A text. |
-| `symbol` | `string \| null` | The name of one of Apple's SF Symbols, for iOS. |
-| `imageUri` | `string \| null` | A picture, from a file or an `https` address. iOS shows `symbol` instead when both are set. |
-| `untilMs` | `number \| null` | Counts down to this time, in milliseconds since 1970, and stops at zero. |
-| `sinceMs` | `number \| null` | Counts up from this time, in milliseconds since 1970. |
+| `symbolIOS` | `string \| null` | The name of one of Apple's SF Symbols, for iOS. |
+| `imageUri` | `string \| null` | A picture, from a file or an `https` address. iOS shows `symbolIOS` instead when both are set. |
+| `until` | `number \| null` | Counts down to this time, in milliseconds since 1970, and stops at zero. |
+| `since` | `number \| null` | Counts up from this time, in milliseconds since 1970. |
 | `progress` | `number \| null` | How much is done, from `0` to `1`: a bar as wide as the row allows. |
 | `ring` | `boolean \| null` | Draws `progress` as a ring. `false` when missing. |
 | `size` | `number \| null` | The size of the letters, or the height of anything else, in points or dp. `15` for text, `24` for a symbol, `40` for a picture and a ring, and `6` for a bar when missing. |
@@ -163,8 +163,9 @@ Why a call failed.
 
 | `code` | Fields | Description |
 | --- | --- | --- |
-| `unsupported` |  | The system is too old: before iOS 16. |
-| `unknown-widget` |  | `crosstive.json` lists no widget with this name, or the app was not built since. |
-| `invalid-content` | `message: string` | The faces cannot be shown. |
-| `image-unreadable` |  | A picture could not be read. |
+| `unavailable` |  | The system is too old: before iOS 16. |
+| `not-found` |  | `crosstive.json` lists no widget with this name, or the app was not built since. |
+| `invalid-input` | `message: string` | The faces cannot be shown. |
+| `unreadable` |  | A picture could not be read. |
+| `busy` |  | The app is not on screen. |
 | `failed` | `message: string` | The system reported a failure. |

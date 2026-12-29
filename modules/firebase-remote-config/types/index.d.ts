@@ -13,7 +13,7 @@ export type FirebaseRemoteConfigErrorCode =
   /** `crosstive.json` lacks the values of your Firebase project. */
   | 'not-configured'
   /** The app asked too often. The values it has stay in use. */
-  | 'throttled'
+  | 'rate-limited'
   /** Firebase could not be reached. The values the app has stay in use. */
   | 'network'
   /** Firebase reported another failure. */
@@ -26,9 +26,9 @@ export interface FirebaseRemoteConfigError {
   /**
    * When Firebase answers again, in milliseconds since 1970.
    *
-   * Set when `code` is `throttled`.
+   * Set when `code` is `rate-limited`.
    */
-  readonly retryAtMs?: number | null;
+  readonly retryAt?: number | null;
 }
 
 /**

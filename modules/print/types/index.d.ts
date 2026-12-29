@@ -51,7 +51,7 @@ export type PrintErrorCode =
    * The page size does not work. Use smaller margins, and sides of 14,400
    * points at most.
    */
-  | 'invalid-size'
+  | 'invalid-input'
   /** Printing failed. Try again. */
   | 'failed';
 

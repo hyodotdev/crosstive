@@ -26,20 +26,20 @@ fn read_compact_report(r: &mut wire::Reader<'_>) -> wire::Result<CompactReport> 
 
 fn write_kv_error(w: &mut wire::Writer, value: &KvError) {
     match value {
-        KvError::Io { message } => {
+        KvError::Failed { message } => {
             w.u32(0);
             w.string(message);
         }
-        KvError::Corrupted => w.u32(1),
+        KvError::Unreadable => w.u32(1),
     }
 }
 
 fn read_kv_error(r: &mut wire::Reader<'_>) -> wire::Result<KvError> {
     Ok(match r.u32()? {
-        0 => KvError::Io {
+        0 => KvError::Failed {
             message: r.string()?,
         },
-        1 => KvError::Corrupted,
+        1 => KvError::Unreadable,
         _ => return Err(wire::WireError("unknown `KvError` variant")),
     })
 }

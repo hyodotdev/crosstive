@@ -17,12 +17,12 @@
       "props": "VideoProps",
       "members": [
         {
-          "name": "seek",
+          "name": "seek_to",
           "kind": "sync",
-          "docs": "Moves to `seconds` from the start. `seeked` follows.",
+          "docs": "Moves to `position_ms` milliseconds from the start. `seeked` follows.",
           "params": [
             {
-              "name": "seconds",
+              "name": "position_ms",
               "type": {
                 "kind": "f64"
               }
@@ -92,7 +92,7 @@
         {
           "name": "seeked",
           "kind": "event",
-          "docs": "A `seek` landed.",
+          "docs": "A `seek_to` landed.",
           "params": [],
           "returns": {
             "kind": "record",
@@ -102,7 +102,7 @@
         {
           "name": "ended",
           "kind": "event",
-          "docs": "The video reached its end. Not sent while `repeat` is `true`.",
+          "docs": "The video reached its end. Not sent while `repeats` is `true`.",
           "params": [],
           "returns": {
             "kind": "record",
@@ -232,7 +232,7 @@
           "docs": "Speed, where `1` is normal. `1` unless set, and for `0` or less."
         },
         {
-          "name": "repeat",
+          "name": "repeats",
           "type": {
             "kind": "option",
             "of": {
@@ -325,14 +325,14 @@
           "docs": "Whether the screen stays on while the video plays. `true` unless\nset."
         },
         {
-          "name": "start_at",
+          "name": "start_position_ms",
           "type": {
             "kind": "option",
             "of": {
               "kind": "f64"
             }
           },
-          "docs": "Seconds from the start where playback begins."
+          "docs": "Milliseconds from the start where playback begins."
         }
       ]
     },
@@ -378,14 +378,14 @@
           "docs": "The picture: a `file://` URI or an `https://` URL."
         },
         {
-          "name": "skip_seconds",
+          "name": "skip_ms",
           "type": {
             "kind": "option",
             "of": {
               "kind": "f64"
             }
           },
-          "docs": "Shows buttons that go back and ahead by this many seconds."
+          "docs": "Shows buttons that go back and ahead by this many milliseconds."
         }
       ]
     },
@@ -394,11 +394,14 @@
       "docs": "A video that can play.",
       "fields": [
         {
-          "name": "duration",
+          "name": "duration_ms",
           "type": {
-            "kind": "f64"
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
           },
-          "docs": "Length in seconds, or `0` for a live stream."
+          "docs": "Length in milliseconds, or `None` for a live stream."
         },
         {
           "name": "width",
@@ -428,25 +431,28 @@
       "docs": "Where playback is.",
       "fields": [
         {
-          "name": "position",
+          "name": "position_ms",
           "type": {
             "kind": "f64"
           },
-          "docs": "Seconds from the start."
+          "docs": "Milliseconds from the start."
         },
         {
-          "name": "buffered",
+          "name": "buffered_ms",
           "type": {
             "kind": "f64"
           },
-          "docs": "Seconds from the start that are loaded and can play without\nwaiting."
+          "docs": "Milliseconds from the start that are loaded and can play without\nwaiting."
         },
         {
-          "name": "duration",
+          "name": "duration_ms",
           "type": {
-            "kind": "f64"
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
           },
-          "docs": "Length in seconds, or `0` for a live stream."
+          "docs": "Length in milliseconds, or `None` for a live stream."
         }
       ]
     },
@@ -469,11 +475,11 @@
       "docs": "A position in a video.",
       "fields": [
         {
-          "name": "position",
+          "name": "position_ms",
           "type": {
             "kind": "f64"
           },
-          "docs": "Seconds from the start."
+          "docs": "Milliseconds from the start."
         }
       ]
     },

@@ -62,12 +62,12 @@ void LiveActivityContentCodec::write(jsi::Runtime &rt, const jsi::Value &value, 
   crosstive::Str::write(rt, object.getProperty(rt, "title"), w, "title");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "text"), w, "text");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "shortText"), w, "shortText");
-  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "symbol"), w, "symbol");
+  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "symbolIOS"), w, "symbolIOS");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "imageUri"), w, "imageUri");
   crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "progress"), w, "progress");
   crosstive::Opt<crosstive::U32>::write(rt, object.getProperty(rt, "steps"), w, "steps");
-  crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "startedAtMs"), w, "startedAtMs");
-  crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "endsAtMs"), w, "endsAtMs");
+  crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "startedAt"), w, "startedAt");
+  crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "endsAt"), w, "endsAt");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "color"), w, "color");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "url"), w, "url");
   crosstive::Opt<crosstive::List<LiveActivityButtonCodec>>::write(rt, object.getProperty(rt, "buttons"), w, "buttons");
@@ -78,12 +78,12 @@ jsi::Value LiveActivityContentCodec::read(jsi::Runtime &rt, crosstive::Reader &r
   object.setProperty(rt, "title", crosstive::Str::read(rt, r));
   object.setProperty(rt, "text", crosstive::Opt<crosstive::Str>::read(rt, r));
   object.setProperty(rt, "shortText", crosstive::Opt<crosstive::Str>::read(rt, r));
-  object.setProperty(rt, "symbol", crosstive::Opt<crosstive::Str>::read(rt, r));
+  object.setProperty(rt, "symbolIOS", crosstive::Opt<crosstive::Str>::read(rt, r));
   object.setProperty(rt, "imageUri", crosstive::Opt<crosstive::Str>::read(rt, r));
   object.setProperty(rt, "progress", crosstive::Opt<crosstive::F64>::read(rt, r));
   object.setProperty(rt, "steps", crosstive::Opt<crosstive::U32>::read(rt, r));
-  object.setProperty(rt, "startedAtMs", crosstive::Opt<crosstive::F64>::read(rt, r));
-  object.setProperty(rt, "endsAtMs", crosstive::Opt<crosstive::F64>::read(rt, r));
+  object.setProperty(rt, "startedAt", crosstive::Opt<crosstive::F64>::read(rt, r));
+  object.setProperty(rt, "endsAt", crosstive::Opt<crosstive::F64>::read(rt, r));
   object.setProperty(rt, "color", crosstive::Opt<crosstive::Str>::read(rt, r));
   object.setProperty(rt, "url", crosstive::Opt<crosstive::Str>::read(rt, r));
   object.setProperty(rt, "buttons", crosstive::Opt<crosstive::List<LiveActivityButtonCodec>>::read(rt, r));
@@ -106,13 +106,13 @@ jsi::Value LiveActivityButtonCodec::read(jsi::Runtime &rt, crosstive::Reader &r)
 void StartOptionsCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
   auto object = crosstive::asObject(rt, value, what);
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "id"), w, "id");
-  crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "push"), w, "push");
+  crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "pushIOS"), w, "pushIOS");
 }
 
 jsi::Value StartOptionsCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   jsi::Object object(rt);
   object.setProperty(rt, "id", crosstive::Opt<crosstive::Str>::read(rt, r));
-  object.setProperty(rt, "push", crosstive::Opt<crosstive::Bool>::read(rt, r));
+  object.setProperty(rt, "pushIOS", crosstive::Opt<crosstive::Bool>::read(rt, r));
   return object;
 }
 
@@ -130,13 +130,13 @@ jsi::Value UpdateOptionsCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
 void EndOptionsCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
   auto object = crosstive::asObject(rt, value, what);
   crosstive::Opt<LiveActivityContentCodec>::write(rt, object.getProperty(rt, "content"), w, "content");
-  crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "keepSeconds"), w, "keepSeconds");
+  crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "keepMs"), w, "keepMs");
 }
 
 jsi::Value EndOptionsCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   jsi::Object object(rt);
   object.setProperty(rt, "content", crosstive::Opt<LiveActivityContentCodec>::read(rt, r));
-  object.setProperty(rt, "keepSeconds", crosstive::Opt<crosstive::F64>::read(rt, r));
+  object.setProperty(rt, "keepMs", crosstive::Opt<crosstive::F64>::read(rt, r));
   return object;
 }
 
@@ -169,21 +169,23 @@ struct LiveActivitiesErrorCodec {
     jsi::Object fields(rt);
     switch (r.take<uint32_t>()) {
       case 0:
-        crosstive::throwError(rt, module, "LiveActivitiesError", "unsupported", std::move(fields));
+        crosstive::throwError(rt, module, "LiveActivitiesError", "unavailable", std::move(fields));
       case 1:
-        crosstive::throwError(rt, module, "LiveActivitiesError", "not-permitted", std::move(fields));
+        crosstive::throwError(rt, module, "LiveActivitiesError", "permission-denied", std::move(fields));
       case 2:
-        crosstive::throwError(rt, module, "LiveActivitiesError", "not-in-front", std::move(fields));
+        crosstive::throwError(rt, module, "LiveActivitiesError", "busy", std::move(fields));
       case 3:
-        crosstive::throwError(rt, module, "LiveActivitiesError", "too-much", std::move(fields));
+        crosstive::throwError(rt, module, "LiveActivitiesError", "too-many", std::move(fields));
       case 4:
-        crosstive::throwError(rt, module, "LiveActivitiesError", "not-running", std::move(fields));
+        crosstive::throwError(rt, module, "LiveActivitiesError", "too-large", std::move(fields));
       case 5:
-        crosstive::throwError(rt, module, "LiveActivitiesError", "image-unreadable", std::move(fields));
+        crosstive::throwError(rt, module, "LiveActivitiesError", "not-found", std::move(fields));
       case 6:
-        fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
-        crosstive::throwError(rt, module, "LiveActivitiesError", "invalid-content", std::move(fields));
+        crosstive::throwError(rt, module, "LiveActivitiesError", "unreadable", std::move(fields));
       case 7:
+        fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
+        crosstive::throwError(rt, module, "LiveActivitiesError", "invalid-input", std::move(fields));
+      case 8:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "LiveActivitiesError", "failed", std::move(fields));
       default:
@@ -193,7 +195,7 @@ struct LiveActivitiesErrorCodec {
 };
 
 using RemovedEvent = crosstive::Event<Abi, RemovedLiveActivityCodec>;
-using PushTokenIOSEvent = crosstive::Event<Abi, LiveActivityTokenCodec>;
+using PushTokenChangedIOSEvent = crosstive::Event<Abi, LiveActivityTokenCodec>;
 
 } // namespace crosstive::generated::live_activities
 
@@ -202,7 +204,7 @@ struct CrosstiveLiveActivities::Events {
   crosstive::generated::live_activities::RemovedEvent removed{&cts_live_activities_removed_subscribe, &cts_live_activities_removed_unsubscribe};
 #endif
 #if CROSSTIVE_PLATFORM_IOS
-  crosstive::generated::live_activities::PushTokenIOSEvent pushTokenIOS{&cts_live_activities_push_token_ios_subscribe, &cts_live_activities_push_token_ios_unsubscribe};
+  crosstive::generated::live_activities::PushTokenChangedIOSEvent pushTokenChangedIOS{&cts_live_activities_push_token_changed_ios_subscribe, &cts_live_activities_push_token_changed_ios_unsubscribe};
 #endif
 };
 
@@ -302,11 +304,11 @@ jsi::Value onRemoved_(jsi::Runtime &rt, react::TurboModule &turboModule, const j
 #endif
 }
 
-jsi::Value onPushTokenIOS_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+jsi::Value onPushTokenChangedIOS_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_IOS
-  crosstive::requireArgs(rt, count, 1, "LiveActivities.onPushTokenIOS");
+  crosstive::requireArgs(rt, count, 1, "LiveActivities.onPushTokenChangedIOS");
   auto &module = static_cast<CrosstiveLiveActivities &>(turboModule);
-  return module.events->pushTokenIOS.add(rt, module.invoker(), args[0]);
+  return module.events->pushTokenChangedIOS.add(rt, module.invoker(), args[0]);
 #else
   return crosstive::silentSubscription(rt);
 #endif
@@ -326,5 +328,5 @@ CrosstiveLiveActivities::CrosstiveLiveActivities(std::shared_ptr<facebook::react
   methodMap_["end"] = MethodMetadata{2, crosstive::generated::live_activities::end_};
   methodMap_["running"] = MethodMetadata{0, crosstive::generated::live_activities::running_};
   methodMap_["onRemoved"] = MethodMetadata{1, crosstive::generated::live_activities::onRemoved_};
-  methodMap_["onPushTokenIOS"] = MethodMetadata{1, crosstive::generated::live_activities::onPushTokenIOS_};
+  methodMap_["onPushTokenChangedIOS"] = MethodMetadata{1, crosstive::generated::live_activities::onPushTokenChangedIOS_};
 }

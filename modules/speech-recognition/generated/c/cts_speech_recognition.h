@@ -25,9 +25,9 @@ void cts_speech_recognition_free(uint8_t *data, size_t size);
 // Tells the module that the JavaScript runtime using it is gone.
 void cts_speech_recognition_javascript_stopped(void);
 
-void cts_speech_recognition_available(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+void cts_speech_recognition_is_available(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
-void cts_speech_recognition_locales(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+void cts_speech_recognition_languages(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
 void cts_speech_recognition_request_permission(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 

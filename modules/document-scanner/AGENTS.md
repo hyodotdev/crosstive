@@ -12,6 +12,6 @@ This file holds what is specific to DocumentScanner.
   the screen under it takes it away without a delegate call.
 - **Android copies the files** out of the folder of Google Play services, which the
   next scan uses again.
-- **Verify:** the simulator has no scanner, so the suite checks only `available` and the
+- **Verify:** the simulator has no scanner, so the suite checks only `isAvailable` and the
   rejection there. The emulator's camera shows a drawn scene: press the shutter there,
   since nothing looks like a page.

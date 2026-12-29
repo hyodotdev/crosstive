@@ -15,7 +15,7 @@ const module: PlatformModule = {
     {kind: 'unavailable', name: 'showAccessPickerIOS', call: 'async'},
     {kind: 'unavailable', name: 'list', call: 'async'},
     {kind: 'unavailable', name: 'find', call: 'async'},
-    {kind: 'unavailable', name: 'picture', call: 'async'},
+    {kind: 'unavailable', name: 'image', call: 'async'},
     {kind: 'unavailable', name: 'add', call: 'async'},
     {kind: 'unavailable', name: 'update', call: 'async'},
     {kind: 'unavailable', name: 'remove', call: 'async'},

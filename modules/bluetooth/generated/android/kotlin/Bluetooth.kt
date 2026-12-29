@@ -68,8 +68,8 @@ data class ChosenDevice(
 
 /** How to connect. */
 data class ConnectOptions(
-    /** Gives up after this many seconds. `15` unless set. */
-    val timeout: Double?,
+    /** Gives up after this many milliseconds. `15000` unless set. */
+    val timeoutMs: Double?,
 )
 
 /** A group of values of a device. */
@@ -111,7 +111,7 @@ data class ValueChange(
     /** The UUID of the value in lower case. */
     val value: String,
     /** The content. */
-    val bytes: ByteArray,
+    val data: ByteArray,
 )
 
 /** A connection that ended. */
@@ -137,7 +137,7 @@ enum class BluetoothState {
 }
 
 /** Whether the app may use Bluetooth. */
-enum class BluetoothAccess {
+enum class BluetoothPermission {
     /** It may. */
     GRANTED,
     /** It may not. */
@@ -151,17 +151,21 @@ sealed class BluetoothError : Exception() {
     /** Bluetooth is off. */
     class Off : BluetoothError()
     /** The device or browser has no Bluetooth Low Energy. */
-    class Unsupported : BluetoothError()
-    /** The user closed the list without a choice. */
-    class Cancelled : BluetoothError()
-    /** No device with this `id` was found or chosen. */
-    class NoSuchDevice : BluetoothError()
+    class Unavailable : BluetoothError()
+    /**
+     * No device with this `id` was found or chosen, or it has no such value,
+     * or does not allow this with it.
+     */
+    class NotFound : BluetoothError()
     /** The device is not connected. */
     class NotConnected : BluetoothError()
-    /** The device has no such value, or it does not allow this. */
-    class NoSuchValue : BluetoothError()
     /** The device did not answer in time. */
     class TimedOut : BluetoothError()
+    /** The id of a service or a value is not a UUID. */
+    class InvalidInput(
+        /** Which one, and why. */
+        override val message: String,
+    ) : BluetoothError()
     /** The system reported a failure. */
     class Failed(
         /** What it reported. */
@@ -197,7 +201,7 @@ interface BluetoothSpec {
      * this returns `Granted` there.
      */
     @Throws(BluetoothError::class)
-    suspend fun requestPermission(): BluetoothAccess
+    suspend fun requestPermission(): BluetoothPermission
 
     /**
      * Looks for devices until `stop_scan`, and gives them to `found`. A
@@ -248,7 +252,7 @@ interface BluetoothSpec {
      * confirmed it, or once it is sent when the value takes no confirmation.
      */
     @Throws(BluetoothError::class)
-    suspend fun write(value: ValueId, bytes: ByteArray)
+    suspend fun write(value: ValueId, data: ByteArray)
 
     /**
      * Gives each change of a value to `value_changed`, until `unwatch` or the
@@ -337,11 +341,11 @@ internal fun WireReader.chosenDevice(): ChosenDevice = ChosenDevice(
 )
 
 internal fun WireWriter.connectOptions(value: ConnectOptions) {
-    option(value.timeout) { f64(it) }
+    option(value.timeoutMs) { f64(it) }
 }
 
 internal fun WireReader.connectOptions(): ConnectOptions = ConnectOptions(
-    timeout = option { f64() },
+    timeoutMs = option { f64() },
 )
 
 internal fun WireWriter.service(value: Service) {
@@ -384,14 +388,14 @@ internal fun WireWriter.valueChange(value: ValueChange) {
     string(value.device)
     string(value.service)
     string(value.value)
-    bytes(value.bytes)
+    bytes(value.data)
 }
 
 internal fun WireReader.valueChange(): ValueChange = ValueChange(
     device = string(),
     service = string(),
     value = string(),
-    bytes = bytes(),
+    data = bytes(),
 )
 
 internal fun WireWriter.disconnection(value: Disconnection) {
@@ -409,10 +413,10 @@ internal fun WireWriter.bluetoothState(value: BluetoothState) = i32(value.ordina
 internal fun WireReader.bluetoothState(): BluetoothState =
     BluetoothState.entries.getOrNull(i32()) ?: throw WireException("unknown `BluetoothState` variant")
 
-internal fun WireWriter.bluetoothAccess(value: BluetoothAccess) = i32(value.ordinal)
+internal fun WireWriter.bluetoothPermission(value: BluetoothPermission) = i32(value.ordinal)
 
-internal fun WireReader.bluetoothAccess(): BluetoothAccess =
-    BluetoothAccess.entries.getOrNull(i32()) ?: throw WireException("unknown `BluetoothAccess` variant")
+internal fun WireReader.bluetoothPermission(): BluetoothPermission =
+    BluetoothPermission.entries.getOrNull(i32()) ?: throw WireException("unknown `BluetoothPermission` variant")
 
 internal fun WireWriter.bluetoothError(value: BluetoothError) {
     when (value) {
@@ -422,26 +426,24 @@ internal fun WireWriter.bluetoothError(value: BluetoothError) {
         is BluetoothError.Off -> {
             i32(1)
         }
-        is BluetoothError.Unsupported -> {
+        is BluetoothError.Unavailable -> {
             i32(2)
         }
-        is BluetoothError.Cancelled -> {
+        is BluetoothError.NotFound -> {
             i32(3)
         }
-        is BluetoothError.NoSuchDevice -> {
+        is BluetoothError.NotConnected -> {
             i32(4)
         }
-        is BluetoothError.NotConnected -> {
+        is BluetoothError.TimedOut -> {
             i32(5)
         }
-        is BluetoothError.NoSuchValue -> {
+        is BluetoothError.InvalidInput -> {
             i32(6)
-        }
-        is BluetoothError.TimedOut -> {
-            i32(7)
+            string(value.message)
         }
         is BluetoothError.Failed -> {
-            i32(8)
+            i32(7)
             string(value.message)
         }
     }
@@ -450,13 +452,14 @@ internal fun WireWriter.bluetoothError(value: BluetoothError) {
 internal fun WireReader.bluetoothError(): BluetoothError = when (i32()) {
     0 -> BluetoothError.PermissionDenied()
     1 -> BluetoothError.Off()
-    2 -> BluetoothError.Unsupported()
-    3 -> BluetoothError.Cancelled()
-    4 -> BluetoothError.NoSuchDevice()
-    5 -> BluetoothError.NotConnected()
-    6 -> BluetoothError.NoSuchValue()
-    7 -> BluetoothError.TimedOut()
-    8 -> BluetoothError.Failed(
+    2 -> BluetoothError.Unavailable()
+    3 -> BluetoothError.NotFound()
+    4 -> BluetoothError.NotConnected()
+    5 -> BluetoothError.TimedOut()
+    6 -> BluetoothError.InvalidInput(
+        message = string(),
+    )
+    7 -> BluetoothError.Failed(
         message = string(),
     )
     else -> throw WireException("unknown `BluetoothError` variant")

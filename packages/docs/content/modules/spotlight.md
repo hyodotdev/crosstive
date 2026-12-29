@@ -65,16 +65,16 @@ if (Spotlight.isAvailable()) {
       title: "Order 1042",
       text: "2 bags of green tea, arrives on Friday",
       keywords: ["delivery", "parcel"],
-      pictureUri: "https://example.com/tea.png",
+      imageUri: "https://example.com/tea.png",
       group: "orders.open",
-      expiresAtMs: Date.now() + 14 * 24 * 60 * 60 * 1000,
+      expiresAt: Date.now() + 14 * 24 * 60 * 60 * 1000,
     },
   ]);
 }
 ```
 
 People find an item by its title, its text, and its keywords. An item with the same `id` replaces the old
-one. Without `expiresAtMs` it stays until you remove it.
+one. Without `expiresAt` it stays until you remove it.
 
 A hundred items in one `set` are much faster than a hundred calls.
 
@@ -90,7 +90,7 @@ if (Spotlight.isAvailable()) {
   await Spotlight.removeGroup("orders");
 
   // When the user signs out:
-  await Spotlight.removeAll();
+  await Spotlight.clear();
 }
 ```
 

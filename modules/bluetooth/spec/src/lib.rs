@@ -16,7 +16,7 @@ pub trait Bluetooth {
     /// calls return it without asking. A browser asks in `choose_web` instead, so
     /// this returns `Granted` there.
     #[crosstive::requires(ios = "NSBluetoothAlwaysUsageDescription")]
-    async fn request_permission(&self) -> Result<BluetoothAccess, BluetoothError>;
+    async fn request_permission(&self) -> Result<BluetoothPermission, BluetoothError>;
 
     /// Looks for devices until `stop_scan`, and gives them to `found`. A
     /// second call takes the place of the first.
@@ -33,10 +33,13 @@ pub trait Bluetooth {
     #[crosstive::event]
     fn found(&self) -> FoundDevice;
 
-    /// Shows the browser's list of devices, of which the user chooses one. Call
-    /// it from a tap.
+    /// Shows the browser's list of devices, of which the user chooses one.
+    /// Returns nothing when they closed it. Call it from a tap.
     #[crosstive::platforms(web)]
-    async fn choose_web(&self, options: ChooseOptions) -> Result<ChosenDevice, BluetoothError>;
+    async fn choose_web(
+        &self,
+        options: ChooseOptions,
+    ) -> Result<Option<ChosenDevice>, BluetoothError>;
 
     /// Connects to a device and returns what it offers. A connected device
     /// returns it again.
@@ -59,7 +62,7 @@ pub trait Bluetooth {
 
     /// Writes a value of a connected device, and resolves once the device
     /// confirmed it, or once it is sent when the value takes no confirmation.
-    async fn write(&self, value: ValueId, bytes: Vec<u8>) -> Result<(), BluetoothError>;
+    async fn write(&self, value: ValueId, data: Vec<u8>) -> Result<(), BluetoothError>;
 
     /// Gives each change of a value to `value_changed`, until `unwatch` or the
     /// end of the connection.
@@ -98,7 +101,7 @@ pub enum BluetoothState {
 
 /// Whether the app may use Bluetooth.
 #[crosstive::enumeration]
-pub enum BluetoothAccess {
+pub enum BluetoothPermission {
     /// It may.
     Granted,
     /// It may not.
@@ -159,8 +162,8 @@ pub struct ChosenDevice {
 /// How to connect.
 #[crosstive::record]
 pub struct ConnectOptions {
-    /// Gives up after this many seconds. `15` unless set.
-    pub timeout: Option<f64>,
+    /// Gives up after this many milliseconds. `15000` unless set.
+    pub timeout_ms: Option<f64>,
 }
 
 /// A group of values of a device.
@@ -206,7 +209,7 @@ pub struct ValueChange {
     /// The UUID of the value in lower case.
     pub value: String,
     /// The content.
-    pub bytes: Vec<u8>,
+    pub data: Vec<u8>,
 }
 
 /// A connection that ended.
@@ -226,17 +229,19 @@ pub enum BluetoothError {
     /// Bluetooth is off.
     Off,
     /// The device or browser has no Bluetooth Low Energy.
-    Unsupported,
-    /// The user closed the list without a choice.
-    Cancelled,
-    /// No device with this `id` was found or chosen.
-    NoSuchDevice,
+    Unavailable,
+    /// No device with this `id` was found or chosen, or it has no such value,
+    /// or does not allow this with it.
+    NotFound,
     /// The device is not connected.
     NotConnected,
-    /// The device has no such value, or it does not allow this.
-    NoSuchValue,
     /// The device did not answer in time.
     TimedOut,
+    /// The id of a service or a value is not a UUID.
+    InvalidInput {
+        /// Which one, and why.
+        message: String,
+    },
     /// The system reported a failure.
     Failed {
         /// What it reported.

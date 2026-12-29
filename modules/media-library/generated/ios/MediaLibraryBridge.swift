@@ -38,13 +38,23 @@ public func cts_media_library_request_permission(_ context: UnsafeMutableRawPoin
     }
 }
 
-@_cdecl("cts_media_library_photos")
-public func cts_media_library_photos(_ a0: UInt32, _ a1: UInt32, _ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
+@_cdecl("cts_media_library_permission")
+public func cts_media_library_permission(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
     calls.start {
         guard let module = completion.module(instance) else { return }
+        completion.resolve(await module.permission())
+    }
+}
+
+@_cdecl("cts_media_library_photos")
+public func cts_media_library_photos(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
+    let completion = Completion(context, done)
+    guard let v0: PageOptions = completion.decode(a0, a0Len) else { return }
+    calls.start {
+        guard let module = completion.module(instance) else { return }
         do throws(MediaLibraryError) {
-            completion.resolve(try await module.photos(offset: a0, limit: a1))
+            completion.resolve(try await module.photos(options: v0))
         } catch {
             completion.reject(error)
         }
@@ -52,12 +62,13 @@ public func cts_media_library_photos(_ a0: UInt32, _ a1: UInt32, _ context: Unsa
 }
 
 @_cdecl("cts_media_library_videos")
-public func cts_media_library_videos(_ a0: UInt32, _ a1: UInt32, _ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
+public func cts_media_library_videos(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
+    guard let v0: PageOptions = completion.decode(a0, a0Len) else { return }
     calls.start {
         guard let module = completion.module(instance) else { return }
         do throws(MediaLibraryError) {
-            completion.resolve(try await module.videos(offset: a0, limit: a1))
+            completion.resolve(try await module.videos(options: v0))
         } catch {
             completion.reject(error)
         }

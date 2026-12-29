@@ -248,8 +248,13 @@ sealed class MapsError : Exception() {
      * The latitude is not between `-90` and `90`, or the longitude not
      * between `-180` and `180`.
      */
-    class InvalidPlace : MapsError()
-    /** The app has no screen, or the device has no maps app and no browser. */
+    class InvalidInput(
+        /** Which value, and why. */
+        override val message: String,
+    ) : MapsError()
+    /** The app is not on screen. */
+    class Busy : MapsError()
+    /** The device has no maps app and no browser. */
     class Unavailable : MapsError()
 }
 
@@ -268,17 +273,17 @@ interface MapViewSpec {
     fun update(props: MapViewProps)
 
     /**
-     * Moves the map to `camera` in `seconds`: `0.5` unless set, and `0` to
+     * Moves the map to `camera` in `duration_ms`: `500` unless set, and `0` to
      * jump.
      */
-    fun moveTo(camera: MapCamera, seconds: Double?)
+    fun moveTo(camera: MapCamera, durationMs: Double?)
 
     /**
      * Moves the map so that it shows all `points`, with `padding` points of
-     * the screen around them: `48` unless set. Takes `seconds`: `0.5` unless
+     * the screen around them: `48` unless set. Takes `duration_ms`: `500` unless
      * set.
      */
-    fun showPoints(points: List<MapPoint>, padding: Double?, seconds: Double?)
+    fun showPoints(points: List<MapPoint>, padding: Double?, durationMs: Double?)
 }
 
 /**
@@ -703,17 +708,24 @@ internal fun WireReader.travelMode(): TravelMode =
 
 internal fun WireWriter.mapsError(value: MapsError) {
     when (value) {
-        is MapsError.InvalidPlace -> {
+        is MapsError.InvalidInput -> {
             i32(0)
+            string(value.message)
+        }
+        is MapsError.Busy -> {
+            i32(1)
         }
         is MapsError.Unavailable -> {
-            i32(1)
+            i32(2)
         }
     }
 }
 
 internal fun WireReader.mapsError(): MapsError = when (i32()) {
-    0 -> MapsError.InvalidPlace()
-    1 -> MapsError.Unavailable()
+    0 -> MapsError.InvalidInput(
+        message = string(),
+    )
+    1 -> MapsError.Busy()
+    2 -> MapsError.Unavailable()
     else -> throw WireException("unknown `MapsError` variant")
 }

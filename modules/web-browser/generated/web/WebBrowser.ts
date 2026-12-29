@@ -7,7 +7,7 @@ import {c, type PlatformModule} from 'crosstive/src/web';
 import type {WebBrowserModule} from '../../src';
 import * as web from '../../web';
 
-const BrowserOptions: c.Codec = c.record([['toolbarColor', () => c.option(c.string)], ['controlsColor', () => c.option(c.string)], ['readerMode', () => c.option(c.bool)], ['barCollapsing', () => c.option(c.bool)], ['showTitle', () => c.option(c.bool)], ['presentation', () => c.option(BrowserPresentation)]]);
+const BrowserOptions: c.Codec = c.record([['toolbarColor', () => c.option(c.string)], ['controlsColorIOS', () => c.option(c.string)], ['readerModeIOS', () => c.option(c.bool)], ['barCollapsing', () => c.option(c.bool)], ['showTitleAndroid', () => c.option(c.bool)], ['presentationIOS', () => c.option(BrowserPresentation)]]);
 
 const AuthOptions: c.Codec = c.record([['ephemeral', () => c.option(c.bool)]]);
 
@@ -15,8 +15,7 @@ const BrowserPresentation: c.Codec = c.plainEnum(['sheet', 'full-screen']);
 
 const WebBrowserError = c.error('WebBrowserError', [
   ['busy', []],
-  ['invalid-url', []],
-  ['invalid-option', [['message', () => c.string]]],
+  ['invalid-input', [['message', () => c.string]]],
   ['unavailable', []],
   ['failed', [['message', () => c.string]]],
 ]);

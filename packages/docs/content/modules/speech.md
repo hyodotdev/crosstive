@@ -108,7 +108,7 @@ rules hold on iOS, Android, and the web:
   stops everything, with `stopped` for each text, and returns `false`.
 - **`resume()`** goes on and returns `true`, or `false` when nothing was
   paused. On Android it always returns `false`.
-- **`speaking()`** is `true` while a text is read, paused, or waiting.
+- **`isSpeaking()`** is `true` while a text is read, paused, or waiting.
 
 ## Events
 
@@ -203,11 +203,11 @@ export function ReadAloud({ text }: { text: string }) {
 `speak` rejects with a `SpeechError` before anything is queued. The other
 members never reject.
 
-| Code              | When                                                                                                                                                                |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `invalid-input`   | `text` is empty or only spaces, longer than 4,000 characters on Android or 32,767 on the web, or `rate`, `pitch`, or `volume` is out of range; `message` says which |
-| `voice-not-found` | `voice` is not an `id` that `voices()` lists, or no voice reads `language`                                                                                          |
-| `unavailable`     | Android has no speech engine, or it did not start within 15 seconds; the browser has no `speechSynthesis`                                                           |
+| Code            | When                                                                                                                                                                |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `invalid-input` | `text` is empty or only spaces, longer than 4,000 characters on Android or 32,767 on the web, or `rate`, `pitch`, or `volume` is out of range; `message` says which |
+| `not-found`     | `voice` is not an `id` that `voices()` lists, or no voice reads `language`                                                                                          |
+| `unavailable`   | Android has no speech engine, or it did not start within 15 seconds; the browser has no `speechSynthesis`                                                           |
 
 A failure while reading is not an error of `speak`: the text ends with
 `onFailed`.

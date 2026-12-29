@@ -137,7 +137,7 @@ pub struct PaymentRequest {
     /// Asks for the user's email address.
     pub needs_email: Option<bool>,
     /// Asks for the user's phone number.
-    pub needs_phone: Option<bool>,
+    pub needs_phone_number: Option<bool>,
     /// Asks for the address the card belongs to.
     pub needs_billing_address: Option<bool>,
     /// Asks where to send the goods.
@@ -190,7 +190,7 @@ pub struct Payment {
     /// The email address, if the request asked for it.
     pub email: Option<String>,
     /// The phone number, if the request asked for it.
-    pub phone: Option<String>,
+    pub phone_number: Option<String>,
     /// The address the card belongs to, if the request asked for it.
     pub billing_address: Option<PostalAddress>,
     /// Where to send the goods, if the request asked for it.

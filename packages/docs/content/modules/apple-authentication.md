@@ -20,7 +20,7 @@ export function SignIn() {
     try {
       const credential = await AppleAuthentication.signIn();
       // null: the user closed the sheet. Your server checks the token.
-      console.log(credential?.identityToken);
+      console.log(credential?.idToken);
     } catch (error) {
       // Such as a device without an Apple account.
       Alert.alert("Could not sign in", String(error));
@@ -58,7 +58,7 @@ address on yours that passes the answer on:
    [Identifiers](https://developer.apple.com/account/resources/identifiers/list/serviceId),
    add a **Services ID**, such as `com.example.app.signin`.
 2. Turn on **Sign in with Apple** for it and press **Configure**. Choose your iOS
-   app as the primary App ID, so a person has the same `user` in both apps. Enter
+   app as the primary App ID, so a person has the same `id` in both apps. Enter
    your domain, and as the return URL an `https://` address on it, such as
    `https://example.com/auth/apple/return`. Apple takes no `localhost` and no IP
    address.
@@ -144,11 +144,11 @@ export function SignInWithApple() {
     try {
       const credential = await AppleAuthentication.signIn();
       if (!credential) return; // the user closed the sheet
-      const { identityToken, givenName, familyName, email } = credential;
+      const { idToken, givenName, familyName, email } = credential;
       const response = await fetch("https://example.com/auth/apple", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ identityToken, givenName, familyName, email }),
+        body: JSON.stringify({ idToken, givenName, familyName, email }),
       });
       if (!response.ok) Alert.alert("Could not sign in", "Try again later.");
     } catch (error) {
@@ -177,7 +177,7 @@ Sign in with Apple is one.
 
 - **The name and email come once**, the first time the user signs in to the
   app. Store them then.
-- **Verify `identityToken` on a server.** The app alone cannot tell whether it
+- **Verify `idToken` on a server.** The app alone cannot tell whether it
   is real.
 
 ## With a nonce
@@ -206,24 +206,24 @@ export async function appleToken() {
     nonce: hex(Crypto.digest("sha256", nonce)),
   });
   // Such as `signInWithIdToken({ provider: "apple", token, nonce })` of Supabase.
-  return credential && { token: credential.identityToken, nonce };
+  return credential && { token: credential.idToken, nonce };
 }
 ```
 
 ## Still signed in?
 
 The user can take the access away in the settings of their Apple account. Ask when
-the app starts, with the `user` you kept from the credential:
+the app starts, with the `id` you kept from the credential:
 
 ```ts
 import { AppleAuthentication } from "@crosstive/apple-authentication";
 import { Platform } from "react-native";
 
-export async function stillSignedIn(user: string): Promise<boolean> {
+export async function stillSignedIn(id: string): Promise<boolean> {
   if (Platform.OS !== "ios") return true; // Apple answers only on its devices
   try {
     // "revoked", "not-found", or "transferred": sign the user out of your app.
-    return (await AppleAuthentication.credentialState(user)) === "authorized";
+    return (await AppleAuthentication.credentialState(id)) === "authorized";
   } catch {
     return true; // Apple did not answer; ask again at the next start.
   }

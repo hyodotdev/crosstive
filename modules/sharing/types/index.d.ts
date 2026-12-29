@@ -17,7 +17,7 @@ export interface ShareContent {
    * The MIME type of the files, such as `application/pdf`, for a file
    * whose name does not tell it. Android offers the apps that take this
    * type. `share` rejects text that is not a MIME type with
-   * `"invalid-content"`.
+   * `"invalid-input"`.
    */
   mimeType?: string | null;
   /**
@@ -69,7 +69,7 @@ export type SharingErrorCode =
    * The content is empty, a file is missing, or `url` or `mimeType` is
    * not in its form.
    */
-  | 'invalid-content'
+  | 'invalid-input'
   /** The browser cannot share this content. */
   | 'unavailable'
   /** The system reported a failure. */

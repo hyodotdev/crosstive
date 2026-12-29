@@ -9,8 +9,9 @@ and in TypeScript on the web.
 import { Nfc } from "@crosstive/nfc";
 
 export async function openTag() {
-  const { records } = await Nfc.read({ message: "Hold the tag to the phone" });
-  return records.find(({ url }) => url !== null)?.url;
+  const tag = await Nfc.read({ messageIOS: "Hold the tag to the phone" });
+  // null: the user closed the sheet
+  return tag?.records.find(({ url }) => url !== null)?.url;
 }
 ```
 

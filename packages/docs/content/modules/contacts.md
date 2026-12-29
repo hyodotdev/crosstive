@@ -45,7 +45,7 @@ hand, `npx crosstive doctor` names what to add.
 | ------------------------------------- | --------------------------------------------------- | ---------- |
 | Let the user choose one contact       | `pick()`                                            | No         |
 | Let the user save a new contact       | `showNew(contact)`                                  | No         |
-| Show or search the contacts yourself  | `list(query)`, `find(id)`, `picture(id)`            | Yes        |
+| Show or search the contacts yourself  | `list(query)`, `find(id)`, `image(id)`              | Yes        |
 | Change contacts without a system page | `add(contact)`, `update(id, contact)`, `remove(id)` | Yes        |
 
 ## A list with search
@@ -190,11 +190,11 @@ list. Without access it fails with `permission-denied`, and on Android with
 
 ## Pictures
 
-`hasPicture` tells whether a contact has one. `picture(id)` writes it to the
+`hasImage` tells whether a contact has one. `image(id)` writes it to the
 cache directory and returns its `file://` URI, or `null` without one:
 
 ```tsx
-const uri = contact.hasPicture ? await Contacts.picture(contact.id) : null;
+const uri = contact.hasImage ? await Contacts.image(contact.id) : null;
 ```
 
 The system may clear that directory, so ask again instead of keeping the URI. A
@@ -272,13 +272,13 @@ first call after the user did.
 A failed call rejects with a `ContactsError` and one of these codes. Closing a
 system screen is no error.
 
-| `code`              | When                                                                                     | What to do                                     |
-| ------------------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| `permission-denied` | The user has not allowed the contacts                                                    | Call `requestPermission`, or show how to allow |
-| `not-found`         | `picture`, `update`, or `remove` got an ID no contact has. `find` returns `null` instead | Load the list again                            |
-| `busy`              | The app is not on screen, or another screen of this module is open                       | Call from a tap, once                          |
-| `invalid-contact`   | `birthday` is no day in its form, or `add` got no field. `message` says which            | Correct the field                              |
-| `failed`            | The system reported a problem. `message` says which                                      | Show or report the message                     |
+| `code`              | When                                                                                   | What to do                                     |
+| ------------------- | -------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `permission-denied` | The user has not allowed the contacts                                                  | Call `requestPermission`, or show how to allow |
+| `not-found`         | `image`, `update`, or `remove` got an ID no contact has. `find` returns `null` instead | Load the list again                            |
+| `busy`              | The app is not on screen, or another screen of this module is open                     | Call from a tap, once                          |
+| `invalid-input`     | `birthday` is no day in its form, or `add` got no field. `message` says which          | Correct the field                              |
+| `failed`            | The system reported a problem. `message` says which                                    | Show or report the message                     |
 
 ## Platform notes
 

@@ -10,9 +10,9 @@ This file holds what is specific to Clipboard.
   Keep any new check on those APIs.
 - **A refused paste is detected, not reported.** iOS returns `nil` when the
   user taps "Don't Allow" or denies pasting in Settings, so a read whose `has…`
-  was true and whose value is `nil` becomes `not-allowed`. Android 10 and later
+  was true and whose value is `nil` becomes `permission-denied`. Android 10 and later
   return `null` to an app that is not in front, so a read with no current
-  activity becomes `not-allowed`.
+  activity becomes `permission-denied`.
 - **iOS runs every pasteboard call on one serial queue**, because a read
   blocks its thread until the user answers the prompt.
 - **Android serves a copied picture from `ClipboardFileProvider`**, declared in

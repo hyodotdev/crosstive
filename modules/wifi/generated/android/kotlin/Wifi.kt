@@ -22,7 +22,7 @@ data class WifiCredentials(
      * Whether the network does not send its name. Android ignores it with
      * `is_prefix`.
      */
-    val isHidden: Boolean?,
+    val hidden: Boolean?,
     /**
      * Whether `name` is only the beginning, such as `Camera-` for a device
      * that ends its name with a number. For `join`: with `save`, Android
@@ -58,7 +58,7 @@ enum class WifiSecurity {
 /** Why a network could not be used. */
 sealed class WifiError : Exception() {
     /** This system does not let apps do this. */
-    class Unsupported : WifiError()
+    class Unavailable : WifiError()
     /** The name or the password cannot be right. */
     class InvalidInput(
         /** What is wrong. */
@@ -145,7 +145,7 @@ internal fun WireWriter.wifiCredentials(value: WifiCredentials) {
     string(value.name)
     option(value.password) { string(it) }
     option(value.securityAndroid) { wifiSecurity(it) }
-    option(value.isHidden) { bool(it) }
+    option(value.hidden) { bool(it) }
     option(value.isPrefix) { bool(it) }
 }
 
@@ -153,7 +153,7 @@ internal fun WireReader.wifiCredentials(): WifiCredentials = WifiCredentials(
     name = string(),
     password = option { string() },
     securityAndroid = option { wifiSecurity() },
-    isHidden = option { bool() },
+    hidden = option { bool() },
     isPrefix = option { bool() },
 )
 
@@ -184,7 +184,7 @@ internal fun WireReader.wifiSecurity(): WifiSecurity =
 
 internal fun WireWriter.wifiError(value: WifiError) {
     when (value) {
-        is WifiError.Unsupported -> {
+        is WifiError.Unavailable -> {
             i32(0)
         }
         is WifiError.InvalidInput -> {
@@ -205,7 +205,7 @@ internal fun WireWriter.wifiError(value: WifiError) {
 }
 
 internal fun WireReader.wifiError(): WifiError = when (i32()) {
-    0 -> WifiError.Unsupported()
+    0 -> WifiError.Unavailable()
     1 -> WifiError.InvalidInput(
         message = string(),
     )

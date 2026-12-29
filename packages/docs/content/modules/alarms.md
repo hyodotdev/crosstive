@@ -54,7 +54,7 @@ Alarms need iOS 26. On an older iPhone `Alarms.isAvailable()` is `false`, and th
 
 **2. Android** asks for notifications first, from Android 13 on. Then `requestPermission` opens the
 settings screen for exact alarms, where the user decides. Without both, setting an alarm fails with
-`not-allowed`. An app whose purpose is an alarm clock or a calendar needs no settings screen, so only the
+`permission-denied`. An app whose purpose is an alarm clock or a calendar needs no settings screen, so only the
 question about notifications is left. Google Play checks that it is one:
 
 ```json
@@ -66,15 +66,15 @@ question about notifications is left. Google Play checks that it is one:
 ```
 
 Call `requestPermission` while the app is on the screen. In the background Android can ask nobody, and it
-fails with `failed`.
+fails with `busy`.
 
 ## The three kinds
 
-| You want it to ring                       | Call                                                       |
-| ----------------------------------------- | ---------------------------------------------------------- |
-| At a time of the day, once or every week  | `setAlarm(alarm, { hour, minute, weekdays })`              |
-| At one moment, such as before a departure | `setAlarmAt(alarm, dateMs)`                                |
-| After a while                             | `startTimer(alarm, seconds)`, which shows the time running |
+| You want it to ring                       | Call                                                        |
+| ----------------------------------------- | ----------------------------------------------------------- |
+| At a time of the day, once or every week  | `setAlarm(alarm, { hour, minute, weekdays })`               |
+| At one moment, such as before a departure | `setAlarmAt(alarm, at)`                                     |
+| After a while                             | `setTimer(alarm, durationMs)`, which shows the time running |
 
 A time of the day follows the phone: 6:30 stays 6:30 in another time zone. A moment stays the
 same moment.
@@ -103,7 +103,7 @@ export function TeaTimer() {
 
   const steep = async () => {
     if ((await Alarms.requestPermission()) !== "granted") return;
-    await Alarms.startTimer({ id: "tea", title: "Tea" }, 180);
+    await Alarms.setTimer({ id: "tea", title: "Tea" }, 3 * 60_000);
   };
 
   if (!Alarms.isAvailable()) return null;
@@ -124,7 +124,7 @@ export function TeaTimer() {
 alarm is over. While the app is closed nobody tells it, so ask with `Alarms.all()` when it starts.
 
 A timer and a snooze last as long as you said, also when the clock of the phone changes meanwhile. On iOS,
-`ringsAtMs` is too early after the user paused a timer on the Lock Screen and went on while the app was
+`ringsAt` is too early after the user paused a timer on the Lock Screen and went on while the app was
 closed. It still rings at the right time.
 
 ## Your own sound, color, and words
@@ -134,7 +134,7 @@ import { Image } from "react-native";
 
 import { Alarms } from "@crosstive/alarms";
 
-export const wakeGently = (dateMs: number) =>
+export const wakeGently = (at: number) =>
   Alarms.setAlarmAt(
     {
       id: "gentle",
@@ -144,7 +144,7 @@ export const wakeGently = (dateMs: number) =>
       snoozeMinutes: 5,
       labels: { stop: "I am up", snooze: "5 more minutes" },
     },
-    dateMs,
+    at,
   );
 ```
 

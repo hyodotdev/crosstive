@@ -40,7 +40,7 @@ data class Contact(
     /** Birthday as `1990-04-01`, or `--04-01` without a year. */
     val birthday: String?,
     /** Whether it has a picture. */
-    val hasPicture: Boolean,
+    val hasImage: Boolean,
 )
 
 /** The fields of a contact to write. */
@@ -124,7 +124,7 @@ data class ContactsChange(
 )
 
 /** The access the user gave to the contacts. */
-enum class ContactAccess {
+enum class ContactsPermission {
     /** Every contact. */
     GRANTED,
     /** Only the contacts the user chose. iOS 18 or later. */
@@ -144,10 +144,12 @@ sealed class ContactsError : Exception() {
     /** The app is not on screen, or another screen of this module is open. */
     class Busy : ContactsError()
     /** A birthday is not in its form, or a contact to add has no field. */
-    class InvalidContact(
+    class InvalidInput(
         /** Which field, and why. */
         override val message: String,
     ) : ContactsError()
+    /** The device has no contacts app. */
+    class Unavailable : ContactsError()
     /** The operating system reported a failure. */
     class Failed(
         /** What it reported. */
@@ -181,10 +183,10 @@ interface ContactsSpec {
      * Android, which asks once more after a refusal.
      */
     @Throws(ContactsError::class)
-    suspend fun requestPermission(): ContactAccess
+    suspend fun requestPermission(): ContactsPermission
 
     /** The access the user gave so far, without asking. */
-    suspend fun permission(): ContactAccess
+    suspend fun permission(): ContactsPermission
 
     /**
      * The contacts the app may read, by name in the order of the device's
@@ -202,7 +204,7 @@ interface ContactsSpec {
      * or nothing when it has none.
      */
     @Throws(ContactsError::class)
-    suspend fun picture(id: String): String?
+    suspend fun image(id: String): String?
 
     /** Adds a contact and returns its ID. */
     @Throws(ContactsError::class)
@@ -267,7 +269,7 @@ internal fun WireWriter.contact(value: Contact) {
     list(value.emails) { labeledValue(it) }
     list(value.addresses) { postalAddress(it) }
     option(value.birthday) { string(it) }
-    bool(value.hasPicture)
+    bool(value.hasImage)
 }
 
 internal fun WireReader.contact(): Contact = Contact(
@@ -281,7 +283,7 @@ internal fun WireReader.contact(): Contact = Contact(
     emails = list { labeledValue() },
     addresses = list { postalAddress() },
     birthday = option { string() },
-    hasPicture = bool(),
+    hasImage = bool(),
 )
 
 internal fun WireWriter.contactDetails(value: ContactDetails) {
@@ -370,10 +372,10 @@ internal fun WireReader.contactsChange(): ContactsChange = ContactsChange(
     at = f64(),
 )
 
-internal fun WireWriter.contactAccess(value: ContactAccess) = i32(value.ordinal)
+internal fun WireWriter.contactsPermission(value: ContactsPermission) = i32(value.ordinal)
 
-internal fun WireReader.contactAccess(): ContactAccess =
-    ContactAccess.entries.getOrNull(i32()) ?: throw WireException("unknown `ContactAccess` variant")
+internal fun WireReader.contactsPermission(): ContactsPermission =
+    ContactsPermission.entries.getOrNull(i32()) ?: throw WireException("unknown `ContactsPermission` variant")
 
 internal fun WireWriter.contactsError(value: ContactsError) {
     when (value) {
@@ -386,12 +388,15 @@ internal fun WireWriter.contactsError(value: ContactsError) {
         is ContactsError.Busy -> {
             i32(2)
         }
-        is ContactsError.InvalidContact -> {
+        is ContactsError.InvalidInput -> {
             i32(3)
             string(value.message)
         }
-        is ContactsError.Failed -> {
+        is ContactsError.Unavailable -> {
             i32(4)
+        }
+        is ContactsError.Failed -> {
+            i32(5)
             string(value.message)
         }
     }
@@ -401,10 +406,11 @@ internal fun WireReader.contactsError(): ContactsError = when (i32()) {
     0 -> ContactsError.PermissionDenied()
     1 -> ContactsError.NotFound()
     2 -> ContactsError.Busy()
-    3 -> ContactsError.InvalidContact(
+    3 -> ContactsError.InvalidInput(
         message = string(),
     )
-    4 -> ContactsError.Failed(
+    4 -> ContactsError.Unavailable()
+    5 -> ContactsError.Failed(
         message = string(),
     )
     else -> throw WireException("unknown `ContactsError` variant")

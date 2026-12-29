@@ -61,9 +61,9 @@ pub enum FirebaseRemoteConfigError {
     /// `crosstive.json` lacks the values of your Firebase project.
     NotConfigured,
     /// The app asked too often. The values it has stay in use.
-    Throttled {
+    RateLimited {
         /// When Firebase answers again, in milliseconds since 1970.
-        retry_at_ms: Option<f64>,
+        retry_at: Option<f64>,
     },
     /// Firebase could not be reached. The values the app has stay in use.
     Network {

@@ -24,7 +24,7 @@ public struct CameraViewProps: Equatable, Sendable {
     /// as `-1`. Limited to what the camera can.
     public var exposure: Double?
     /// How the picture fills the view. `Cover` unless set.
-    public var fit: PreviewFit?
+    public var contentFit: PreviewFit?
     /// Whether photos and videos of the front camera are mirrored, as the
     /// view shows them. On the web only photos. Off unless set.
     public var mirrored: Bool?
@@ -35,7 +35,7 @@ public struct CameraViewProps: Equatable, Sendable {
     /// Whether the camera is off, for example while the app shows a photo.
     public var paused: Bool?
 
-    public init(side: CameraSide?, cameraId: String?, mode: CameraMode?, flash: FlashMode?, torch: Bool?, zoom: Double?, exposure: Double?, fit: PreviewFit?, mirrored: Bool?, photoQuality: Double?, videoQuality: VideoQuality?, paused: Bool?) {
+    public init(side: CameraSide?, cameraId: String?, mode: CameraMode?, flash: FlashMode?, torch: Bool?, zoom: Double?, exposure: Double?, contentFit: PreviewFit?, mirrored: Bool?, photoQuality: Double?, videoQuality: VideoQuality?, paused: Bool?) {
         self.side = side
         self.cameraId = cameraId
         self.mode = mode
@@ -43,7 +43,7 @@ public struct CameraViewProps: Equatable, Sendable {
         self.torch = torch
         self.zoom = zoom
         self.exposure = exposure
-        self.fit = fit
+        self.contentFit = contentFit
         self.mirrored = mirrored
         self.photoQuality = photoQuality
         self.videoQuality = videoQuality
@@ -60,7 +60,7 @@ extension CameraViewProps: Wire {
         torch = try Optional<Bool>(from: &reader)
         zoom = try Optional<Double>(from: &reader)
         exposure = try Optional<Double>(from: &reader)
-        fit = try Optional<PreviewFit>(from: &reader)
+        contentFit = try Optional<PreviewFit>(from: &reader)
         mirrored = try Optional<Bool>(from: &reader)
         photoQuality = try Optional<Double>(from: &reader)
         videoQuality = try Optional<VideoQuality>(from: &reader)
@@ -75,7 +75,7 @@ extension CameraViewProps: Wire {
         torch.write(to: &writer)
         zoom.write(to: &writer)
         exposure.write(to: &writer)
-        fit.write(to: &writer)
+        contentFit.write(to: &writer)
         mirrored.write(to: &writer)
         photoQuality.write(to: &writer)
         videoQuality.write(to: &writer)
@@ -198,14 +198,14 @@ extension Photo: Wire {
 public struct RecordOptions: Equatable, Sendable {
     /// Whether to record no sound, which needs no microphone. Off unless set.
     public var muted: Bool?
-    /// The longest it may be, in seconds. No limit unless set.
-    public var maxSeconds: Double?
+    /// The longest it may be, in milliseconds. No limit unless set.
+    public var maxDurationMs: Double?
     /// The most bytes the file may have. No limit unless set.
     public var maxBytes: Double?
 
-    public init(muted: Bool?, maxSeconds: Double?, maxBytes: Double?) {
+    public init(muted: Bool?, maxDurationMs: Double?, maxBytes: Double?) {
         self.muted = muted
-        self.maxSeconds = maxSeconds
+        self.maxDurationMs = maxDurationMs
         self.maxBytes = maxBytes
     }
 }
@@ -213,13 +213,13 @@ public struct RecordOptions: Equatable, Sendable {
 extension RecordOptions: Wire {
     public init(from reader: inout WireReader) throws {
         muted = try Optional<Bool>(from: &reader)
-        maxSeconds = try Optional<Double>(from: &reader)
+        maxDurationMs = try Optional<Double>(from: &reader)
         maxBytes = try Optional<Double>(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
         muted.write(to: &writer)
-        maxSeconds.write(to: &writer)
+        maxDurationMs.write(to: &writer)
         maxBytes.write(to: &writer)
     }
 }
@@ -229,24 +229,24 @@ public struct Recording: Equatable, Sendable {
     /// The file: an MP4 on Android, a QuickTime movie on iOS, and on the web a
     /// `blob:` URL in the browser's format.
     public var uri: String
-    /// Its length in seconds.
-    public var seconds: Double
+    /// Its length in milliseconds.
+    public var durationMs: Double
 
-    public init(uri: String, seconds: Double) {
+    public init(uri: String, durationMs: Double) {
         self.uri = uri
-        self.seconds = seconds
+        self.durationMs = durationMs
     }
 }
 
 extension Recording: Wire {
     public init(from reader: inout WireReader) throws {
         uri = try String(from: &reader)
-        seconds = try Double(from: &reader)
+        durationMs = try Double(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
         uri.write(to: &writer)
-        seconds.write(to: &writer)
+        durationMs.write(to: &writer)
     }
 }
 
@@ -276,7 +276,7 @@ extension CameraFailure: Wire {
 }
 
 /// Whether the app may use the camera or the microphone.
-public enum CameraAccess: Equatable, Sendable {
+public enum CameraPermission: Equatable, Sendable {
     /// It may.
     case granted
     /// The user said no.
@@ -285,13 +285,13 @@ public enum CameraAccess: Equatable, Sendable {
     case notAsked
 }
 
-extension CameraAccess: Wire {
+extension CameraPermission: Wire {
     public init(from reader: inout WireReader) throws {
         switch try UInt32(from: &reader) {
         case 0: self = .granted
         case 1: self = .denied
         case 2: self = .notAsked
-        default: throw WireError("unknown `CameraAccess` variant")
+        default: throw WireError("unknown `CameraPermission` variant")
         }
     }
 
@@ -471,9 +471,9 @@ public enum CameraFailureReason: Equatable, Sendable {
     case unavailable
     /// Another app has the camera. It starts again by itself where the
     /// system tells when it is free.
-    case inUse
+    case busy
     /// Another failure.
-    case other
+    case failed
 }
 
 extension CameraFailureReason: Wire {
@@ -481,8 +481,8 @@ extension CameraFailureReason: Wire {
         switch try UInt32(from: &reader) {
         case 0: self = .permissionDenied
         case 1: self = .unavailable
-        case 2: self = .inUse
-        case 3: self = .other
+        case 2: self = .busy
+        case 3: self = .failed
         default: throw WireError("unknown `CameraFailureReason` variant")
         }
     }
@@ -493,9 +493,9 @@ extension CameraFailureReason: Wire {
             UInt32(0).write(to: &writer)
         case .unavailable:
             UInt32(1).write(to: &writer)
-        case .inUse:
+        case .busy:
             UInt32(2).write(to: &writer)
-        case .other:
+        case .failed:
             UInt32(3).write(to: &writer)
         }
     }
@@ -512,6 +512,8 @@ public enum CameraError: Error, Equatable, Sendable {
     case busy
     /// `record` needs the mode `Video`.
     case wrongMode
+    /// A browser lets only a page served over HTTPS use the camera.
+    case unavailable
     /// The camera reported a failure. Try again.
     ///
     /// - `message`: What it reported.
@@ -525,7 +527,8 @@ extension CameraError: Wire {
         case 1: self = .permissionDenied
         case 2: self = .busy
         case 3: self = .wrongMode
-        case 4:
+        case 4: self = .unavailable
+        case 5:
             self = .failed(
                 message: try String(from: &reader)
             )
@@ -543,8 +546,10 @@ extension CameraError: Wire {
             UInt32(2).write(to: &writer)
         case .wrongMode:
             UInt32(3).write(to: &writer)
-        case let .failed(message):
+        case .unavailable:
             UInt32(4).write(to: &writer)
+        case let .failed(message):
+            UInt32(5).write(to: &writer)
             message.write(to: &writer)
         }
     }
@@ -663,17 +668,17 @@ public protocol CameraSpec: AnyObject {
     /// Asks the user for the camera, and returns the answer. Once the answer
     /// is final it returns without asking. Android asks a second time after a
     /// refusal.
-    func requestPermission() async throws(CameraError) -> CameraAccess
+    func requestPermission() async throws(CameraError) -> CameraPermission
 
     /// Whether the app may use the camera, without asking.
-    func permission() async -> CameraAccess
+    func permission() async -> CameraPermission
 
     /// Asks the user for the microphone, which a video with sound needs, and
     /// returns the answer.
-    func requestMicrophonePermission() async throws(CameraError) -> CameraAccess
+    func requestMicrophonePermission() async throws(CameraError) -> CameraPermission
 
     /// Whether the app may use the microphone, without asking.
-    func microphonePermission() async -> CameraAccess
+    func microphonePermission() async -> CameraPermission
 
     /// Takes a photo and returns the JPEG file, upright. The system
     /// may delete the file, so move what the app keeps.

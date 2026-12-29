@@ -7,7 +7,7 @@ This file holds what is specific to Device.
 - **No Android dependencies.** The biometric prompt is the framework's
   `android.hardware.biometrics.BiometricPrompt`, so the module needs no
   `androidx.biometric` and no `Activity`. That is why API 24–27 report
-  `biometrics-unavailable`.
+  `unavailable`.
 - **`UIDevice` is read on the JavaScript thread.** UIKit documents it as
   main-thread API. Synchronous members run on the JavaScript thread, and
   hopping to the main thread from there can deadlock while the main thread

@@ -41,18 +41,18 @@ It also takes the props of React Native's `View`, and its size comes from
 A `ref` to it holds:
 
 ```ts
-ref.current.moveTo(camera: MapCamera, seconds?: number | null): void
+ref.current.moveTo(camera: MapCamera, durationMs?: number | null): void
 ```
 
-Moves the map to `camera` in `seconds`: `0.5` unless set, and `0` to
+Moves the map to `camera` in `durationMs`: `500` unless set, and `0` to
 jump.
 
 ```ts
-ref.current.showPoints(points: MapPoint[], padding?: number | null, seconds?: number | null): void
+ref.current.showPoints(points: MapPoint[], padding?: number | null, durationMs?: number | null): void
 ```
 
 Moves the map so that it shows all `points`, with `padding` points of
-the screen around them: `48` unless set. Takes `seconds`: `0.5` unless
+the screen around them: `48` unless set. Takes `durationMs`: `500` unless
 set.
 
 ### Methods
@@ -248,7 +248,8 @@ A way to go somewhere.
 
 Why a Maps operation failed.
 
-| `code` | Description |
-| --- | --- |
-| `invalid-place` | The latitude is not between `-90` and `90`, or the longitude not between `-180` and `180`. |
-| `unavailable` | The app has no screen, or the device has no maps app and no browser. |
+| `code` | Fields | Description |
+| --- | --- | --- |
+| `invalid-input` | `message: string` | The latitude is not between `-90` and `90`, or the longitude not between `-180` and `180`. |
+| `busy` |  | The app is not on screen. |
+| `unavailable` |  | The device has no maps app and no browser. |

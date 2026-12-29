@@ -88,12 +88,12 @@ sealed class ImageManipulatorError : Exception() {
     /** The file is missing or is not a picture. */
     class Unreadable : ImageManipulatorError()
     /** A step of `edit` cannot be done, such as a part outside of the picture. */
-    class InvalidStep(
+    class InvalidInput(
         /** Which step, and why. */
         override val message: String,
     ) : ImageManipulatorError()
     /** This device cannot write the format. */
-    class UnsupportedFormat : ImageManipulatorError()
+    class Unavailable : ImageManipulatorError()
     /** The result could not be written. */
     class Failed(
         /** What the operating system or the browser reported. */
@@ -221,11 +221,11 @@ internal fun WireWriter.imageManipulatorError(value: ImageManipulatorError) {
         is ImageManipulatorError.Unreadable -> {
             i32(0)
         }
-        is ImageManipulatorError.InvalidStep -> {
+        is ImageManipulatorError.InvalidInput -> {
             i32(1)
             string(value.message)
         }
-        is ImageManipulatorError.UnsupportedFormat -> {
+        is ImageManipulatorError.Unavailable -> {
             i32(2)
         }
         is ImageManipulatorError.Failed -> {
@@ -237,10 +237,10 @@ internal fun WireWriter.imageManipulatorError(value: ImageManipulatorError) {
 
 internal fun WireReader.imageManipulatorError(): ImageManipulatorError = when (i32()) {
     0 -> ImageManipulatorError.Unreadable()
-    1 -> ImageManipulatorError.InvalidStep(
+    1 -> ImageManipulatorError.InvalidInput(
         message = string(),
     )
-    2 -> ImageManipulatorError.UnsupportedFormat()
+    2 -> ImageManipulatorError.Unavailable()
     3 -> ImageManipulatorError.Failed(
         message = string(),
     )

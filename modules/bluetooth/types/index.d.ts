@@ -63,8 +63,8 @@ export interface ChosenDevice {
 
 /** How to connect. */
 export interface ConnectOptions {
-  /** Gives up after this many seconds. `15` unless set. */
-  timeout?: number | null;
+  /** Gives up after this many milliseconds. `15000` unless set. */
+  timeoutMs?: number | null;
 }
 
 /** A group of values of a device. */
@@ -106,7 +106,7 @@ export interface ValueChange {
   /** The UUID of the value in lower case. */
   value: string;
   /** The content. */
-  bytes: ArrayBuffer;
+  data: ArrayBuffer;
 }
 
 /** A connection that ended. */
@@ -131,7 +131,7 @@ export type BluetoothState =
   | 'unavailable';
 
 /** Whether the app may use Bluetooth. */
-export type BluetoothAccess =
+export type BluetoothPermission =
   /** It may. */
   | 'granted'
   /** It may not. */
@@ -144,17 +144,18 @@ export type BluetoothErrorCode =
   /** Bluetooth is off. */
   | 'off'
   /** The device or browser has no Bluetooth Low Energy. */
-  | 'unsupported'
-  /** The user closed the list without a choice. */
-  | 'cancelled'
-  /** No device with this `id` was found or chosen. */
-  | 'no-such-device'
+  | 'unavailable'
+  /**
+   * No device with this `id` was found or chosen, or it has no such value,
+   * or does not allow this with it.
+   */
+  | 'not-found'
   /** The device is not connected. */
   | 'not-connected'
-  /** The device has no such value, or it does not allow this. */
-  | 'no-such-value'
   /** The device did not answer in time. */
   | 'timed-out'
+  /** The id of a service or a value is not a UUID. */
+  | 'invalid-input'
   /** The system reported a failure. */
   | 'failed';
 
@@ -187,7 +188,7 @@ export interface BluetoothModule {
    *
    * @throws {BluetoothError}
    */
-  requestPermission(): Promise<BluetoothAccess>;
+  requestPermission(): Promise<BluetoothPermission>;
 
   /**
    * Looks for devices until `stopScan`, and gives them to `onFound`. A
@@ -220,15 +221,15 @@ export interface BluetoothModule {
   onFound(listener: (event: FoundDevice) => void): Subscription;
 
   /**
-   * Shows the browser's list of devices, of which the user chooses one. Call
-   * it from a tap.
+   * Shows the browser's list of devices, of which the user chooses one.
+   * Returns nothing when they closed it. Call it from a tap.
    *
    * Available on Web only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
    *
    * @throws {BluetoothError}
    */
-  chooseWeb(options?: ChooseOptions): Promise<ChosenDevice>;
+  chooseWeb(options?: ChooseOptions): Promise<ChosenDevice | null>;
 
   /**
    * Connects to a device and returns what it offers. A connected device
@@ -264,7 +265,7 @@ export interface BluetoothModule {
    *
    * @throws {BluetoothError}
    */
-  write(value: ValueId, bytes: ArrayBuffer | ArrayBufferView | string): Promise<void>;
+  write(value: ValueId, data: ArrayBuffer | ArrayBufferView | string): Promise<void>;
 
   /**
    * Gives each change of a value to `onValueChanged`, until `unwatch` or the

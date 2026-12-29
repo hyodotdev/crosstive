@@ -4,10 +4,10 @@
 
 ### Methods
 
-#### `available`
+#### `isAvailable`
 
 ```ts
-AppIntegrity.available(): boolean | null
+AppIntegrity.isAvailable(): boolean | null
 ```
 
 Returns whether this device can prove anything: App Attest on iOS, and
@@ -125,9 +125,9 @@ Why an AppIntegrity operation failed.
 
 | `code` | Fields | Description |
 | --- | --- | --- |
-| `unsupported` |  | The device cannot do it, such as the iOS simulator. |
+| `unavailable` |  | The device cannot do it, such as the iOS simulator. |
 | `invalid-key` |  | There is no such key, or Apple attested it before or refuses it. Create another one. |
 | `not-prepared` |  | `tokenAndroid` before `prepareAndroid`. |
-| `try-later` |  | Apple or Google cannot be reached now, or gets too many requests. Try again later, with the same key. |
+| `network` |  | Apple or Google cannot be reached now, or gets too many requests. Try again later, with the same key. |
 | `play-unavailable` |  | Google Play is missing, turned off, or too old. Ask the user to update it. |
 | `failed` | `message: string` | The system reported a failure. |

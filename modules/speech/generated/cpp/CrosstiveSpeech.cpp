@@ -136,7 +136,7 @@ struct SpeechErrorCodec {
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "SpeechError", "invalid-input", std::move(fields));
       case 2:
-        crosstive::throwError(rt, module, "SpeechError", "voice-not-found", std::move(fields));
+        crosstive::throwError(rt, module, "SpeechError", "not-found", std::move(fields));
       default:
         crosstive::malformed();
     }
@@ -196,11 +196,11 @@ jsi::Value resume_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi:
   });
 }
 
-jsi::Value speaking_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
-  crosstive::requireArgs(rt, count, 0, "Speech.speaking");
+jsi::Value isSpeaking_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+  crosstive::requireArgs(rt, count, 0, "Speech.isSpeaking");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_speech_speaking(context, &crosstive::complete<Abi, crosstive::Bool, crosstive::NoError>);
+    cts_speech_is_speaking(context, &crosstive::complete<Abi, crosstive::Bool, crosstive::NoError>);
   });
 }
 
@@ -251,7 +251,7 @@ CrosstiveSpeech::CrosstiveSpeech(std::shared_ptr<facebook::react::CallInvoker> j
   methodMap_["stop"] = MethodMetadata{0, crosstive::generated::speech::stop_};
   methodMap_["pause"] = MethodMetadata{0, crosstive::generated::speech::pause_};
   methodMap_["resume"] = MethodMetadata{0, crosstive::generated::speech::resume_};
-  methodMap_["speaking"] = MethodMetadata{0, crosstive::generated::speech::speaking_};
+  methodMap_["isSpeaking"] = MethodMetadata{0, crosstive::generated::speech::isSpeaking_};
   methodMap_["voices"] = MethodMetadata{0, crosstive::generated::speech::voices_};
   methodMap_["onStarted"] = MethodMetadata{1, crosstive::generated::speech::onStarted_};
   methodMap_["onWordReached"] = MethodMetadata{1, crosstive::generated::speech::onWordReached_};

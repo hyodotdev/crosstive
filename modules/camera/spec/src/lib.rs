@@ -18,10 +18,10 @@ pub trait Camera {
         ios = "NSCameraUsageDescription",
         android = "android.permission.CAMERA"
     )]
-    async fn request_permission(&self) -> Result<CameraAccess, CameraError>;
+    async fn request_permission(&self) -> Result<CameraPermission, CameraError>;
 
     /// Whether the app may use the camera, without asking.
-    async fn permission(&self) -> CameraAccess;
+    async fn permission(&self) -> CameraPermission;
 
     /// Asks the user for the microphone, which a video with sound needs, and
     /// returns the answer.
@@ -29,10 +29,10 @@ pub trait Camera {
         ios = "NSMicrophoneUsageDescription",
         android = "android.permission.RECORD_AUDIO"
     )]
-    async fn request_microphone_permission(&self) -> Result<CameraAccess, CameraError>;
+    async fn request_microphone_permission(&self) -> Result<CameraPermission, CameraError>;
 
     /// Whether the app may use the microphone, without asking.
-    async fn microphone_permission(&self) -> CameraAccess;
+    async fn microphone_permission(&self) -> CameraPermission;
 
     /// Takes a photo and returns the JPEG file, upright. The system
     /// may delete the file, so move what the app keeps.
@@ -95,7 +95,7 @@ pub struct CameraViewProps {
     /// as `-1`. Limited to what the camera can.
     pub exposure: Option<f64>,
     /// How the picture fills the view. `Cover` unless set.
-    pub fit: Option<PreviewFit>,
+    pub content_fit: Option<PreviewFit>,
     /// Whether photos and videos of the front camera are mirrored, as the
     /// view shows them. On the web only photos. Off unless set.
     pub mirrored: Option<bool>,
@@ -109,7 +109,7 @@ pub struct CameraViewProps {
 
 /// Whether the app may use the camera or the microphone.
 #[crosstive::enumeration]
-pub enum CameraAccess {
+pub enum CameraPermission {
     /// It may.
     Granted,
     /// The user said no.
@@ -218,8 +218,8 @@ pub struct Photo {
 pub struct RecordOptions {
     /// Whether to record no sound, which needs no microphone. Off unless set.
     pub muted: Option<bool>,
-    /// The longest it may be, in seconds. No limit unless set.
-    pub max_seconds: Option<f64>,
+    /// The longest it may be, in milliseconds. No limit unless set.
+    pub max_duration_ms: Option<f64>,
     /// The most bytes the file may have. No limit unless set.
     pub max_bytes: Option<f64>,
 }
@@ -230,8 +230,8 @@ pub struct Recording {
     /// The file: an MP4 on Android, a QuickTime movie on iOS, and on the web a
     /// `blob:` URL in the browser's format.
     pub uri: String,
-    /// Its length in seconds.
-    pub seconds: f64,
+    /// Its length in milliseconds.
+    pub duration_ms: f64,
 }
 
 /// Why the camera does not run.
@@ -252,9 +252,9 @@ pub enum CameraFailureReason {
     Unavailable,
     /// Another app has the camera. It starts again by itself where the
     /// system tells when it is free.
-    InUse,
+    Busy,
     /// Another failure.
-    Other,
+    Failed,
 }
 
 /// Why a Camera operation failed.
@@ -269,6 +269,8 @@ pub enum CameraError {
     Busy,
     /// `record` needs the mode `Video`.
     WrongMode,
+    /// A browser lets only a page served over HTTPS use the camera.
+    Unavailable,
     /// The camera reported a failure. Try again.
     Failed {
         /// What it reported.

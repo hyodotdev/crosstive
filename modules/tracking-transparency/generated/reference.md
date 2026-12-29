@@ -4,20 +4,20 @@
 
 ### Methods
 
-#### `status`
+#### `permission`
 
 ```ts
-TrackingTransparency.status(): TrackingStatus | null
+TrackingTransparency.permission(): TrackingPermission | null
 ```
 
 The user's answer so far, without asking.
 
 Available on iOS and tvOS only. On other platforms it returns `null`.
 
-#### `request`
+#### `requestPermission`
 
 ```ts
-TrackingTransparency.request(): Promise<TrackingStatus>
+TrackingTransparency.requestPermission(): Promise<TrackingPermission>
 ```
 
 Asks the first time and returns the answer. Later calls return it
@@ -30,7 +30,7 @@ Requires `NSUserTrackingUsageDescription` on iOS.
 
 ### Types
 
-#### `TrackingStatus`
+#### `TrackingPermission`
 
 The user's answer about tracking.
 

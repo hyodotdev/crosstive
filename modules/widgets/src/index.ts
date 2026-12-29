@@ -7,7 +7,7 @@ export interface WidgetFace {
   /** The sizes it is for. Every size without a face of its own when missing. */
   sizes?: WidgetSize[] | null;
   /** When it takes over, in milliseconds since 1970. At once when missing. */
-  fromMs?: number | null;
+  from?: number | null;
   /** What it shows, from top to bottom. */
   rows: WidgetRow[];
   /** `#RRGGBB` behind the rows. The system's color when missing. */
@@ -38,23 +38,23 @@ export interface WidgetRow {
 
 /**
  * One text, symbol, picture, time, or progress: set exactly one of `text`,
- * `symbol`, `imageUri`, `untilMs`, `sinceMs`, and `progress`, or `symbol`
+ * `symbolIOS`, `imageUri`, `until`, `since`, and `progress`, or `symbolIOS`
  * with `imageUri` for Android.
  */
 export interface WidgetItem {
   /** A text. */
   text?: string | null;
   /** The name of one of Apple's SF Symbols, for iOS. */
-  symbol?: string | null;
+  symbolIOS?: string | null;
   /**
-   * A picture, from a file or an `https` address. iOS shows `symbol`
+   * A picture, from a file or an `https` address. iOS shows `symbolIOS`
    * instead when both are set.
    */
   imageUri?: string | null;
   /** Counts down to this time, in milliseconds since 1970, and stops at zero. */
-  untilMs?: number | null;
+  until?: number | null;
   /** Counts up from this time, in milliseconds since 1970. */
-  sinceMs?: number | null;
+  since?: number | null;
   /** How much is done, from `0` to `1`: a bar as wide as the row allows. */
   progress?: number | null;
   /** Draws `progress` as a ring. `false` when missing. */
@@ -131,16 +131,18 @@ export type WidgetWeight =
 /** Code of a {@link WidgetsError}. */
 export type WidgetsErrorCode =
   /** The system is too old: before iOS 16. */
-  | 'unsupported'
+  | 'unavailable'
   /**
    * `crosstive.json` lists no widget with this name, or the app was not
    * built since.
    */
-  | 'unknown-widget'
+  | 'not-found'
   /** The faces cannot be shown. */
-  | 'invalid-content'
+  | 'invalid-input'
   /** A picture could not be read. */
-  | 'image-unreadable'
+  | 'unreadable'
+  /** The app is not on screen. */
+  | 'busy'
   /** The system reported a failure. */
   | 'failed';
 
@@ -160,7 +162,7 @@ export interface WidgetsModule {
    * Shows `faces` in every copy of a widget. They stay until the next call,
    * also after a restart of the device.
    *
-   * Of the faces that fit a copy's size, the one with the latest `fromMs`
+   * Of the faces that fit a copy's size, the one with the latest `from`
    * that has come shows, and of two with the same one the later in the
    * list. A face that names the size goes before one that names none.
    *
@@ -211,8 +213,9 @@ export interface WidgetsModule {
  */
 export const Widgets: WidgetsModule = requireModule<WidgetsModule>('Widgets', {WidgetsError}, {
   WidgetsError: {
-    "unsupported": "The system is too old: before iOS 16.",
-    "unknown-widget": "`crosstive.json` lists no widget with this name, or the app was not built since.",
-    "image-unreadable": "A picture could not be read.",
+    "unavailable": "The system is too old: before iOS 16.",
+    "not-found": "`crosstive.json` lists no widget with this name, or the app was not built since.",
+    "unreadable": "A picture could not be read.",
+    "busy": "The app is not on screen.",
   },
 });

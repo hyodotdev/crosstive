@@ -133,7 +133,7 @@
       "error": "ZipError"
     },
     {
-      "name": "progress",
+      "name": "progressed",
       "kind": "event",
       "docs": "How far `pack` and `unpack` are.",
       "params": [],
@@ -185,7 +185,7 @@
           "docs": "The password of the files."
         },
         {
-          "name": "max_size",
+          "name": "max_bytes",
           "type": {
             "kind": "option",
             "of": {
@@ -229,7 +229,7 @@
           "docs": "Size in bytes in the ZIP file."
         },
         {
-          "name": "is_encrypted",
+          "name": "encrypted",
           "type": {
             "kind": "bool"
           },
@@ -272,8 +272,17 @@
       "docs": "Why a call failed.",
       "variants": [
         {
-          "name": "InvalidUri",
-          "docs": "The argument is not a `file://` URI or an absolute path."
+          "name": "InvalidInput",
+          "docs": "The argument is not a `file://` URI or an absolute path.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "Which value, and why."
+            }
+          ]
         },
         {
           "name": "NotFound",
@@ -284,7 +293,7 @@
           "docs": "The app may not read or write there."
         },
         {
-          "name": "InvalidZip",
+          "name": "Unreadable",
           "docs": "The file is not a ZIP file, is damaged, or uses a format the module does\nnot read."
         },
         {
@@ -293,7 +302,7 @@
         },
         {
           "name": "TooLarge",
-          "docs": "The files are larger than `max_size`. What was written before stays."
+          "docs": "The files are larger than `max_bytes`. What was written before stays."
         },
         {
           "name": "Failed",

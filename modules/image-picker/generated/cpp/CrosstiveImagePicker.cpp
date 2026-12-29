@@ -16,6 +16,12 @@ struct Abi {
   static constexpr crosstive::FreeFn free = &cts_image_picker_free;
 };
 
+struct CameraSideNames {
+  static constexpr const char *names[] = {"back", "front"};
+  static constexpr const char *expected = "'back' or 'front'";
+};
+using CameraSideCodec = crosstive::PlainEnum<CameraSideNames>;
+
 struct PickedMediaNames {
   static constexpr const char *names[] = {"images", "videos", "images-and-videos", "live-photos"};
   static constexpr const char *expected = "'images', 'videos', 'images-and-videos', or 'live-photos'";
@@ -27,6 +33,11 @@ struct AssetKindNames {
   static constexpr const char *expected = "'image' or 'video'";
 };
 using AssetKindCodec = crosstive::PlainEnum<AssetKindNames>;
+
+struct PickOptionsCodec {
+  static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
+  static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
+};
 
 struct CaptureOptionsCodec {
   static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
@@ -43,18 +54,31 @@ struct AssetCodec {
   static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
 };
 
+void PickOptionsCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
+  auto object = crosstive::asObject(rt, value, what);
+  crosstive::Opt<PickedMediaCodec>::write(rt, object.getProperty(rt, "media"), w, "media");
+  crosstive::Opt<crosstive::U32>::write(rt, object.getProperty(rt, "limit"), w, "limit");
+}
+
+jsi::Value PickOptionsCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
+  jsi::Object object(rt);
+  object.setProperty(rt, "media", crosstive::Opt<PickedMediaCodec>::read(rt, r));
+  object.setProperty(rt, "limit", crosstive::Opt<crosstive::U32>::read(rt, r));
+  return object;
+}
+
 void CaptureOptionsCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
   auto object = crosstive::asObject(rt, value, what);
   crosstive::Opt<AssetKindCodec>::write(rt, object.getProperty(rt, "kind"), w, "kind");
-  crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "front"), w, "front");
-  crosstive::Opt<crosstive::U32>::write(rt, object.getProperty(rt, "maxSeconds"), w, "maxSeconds");
+  crosstive::Opt<CameraSideCodec>::write(rt, object.getProperty(rt, "side"), w, "side");
+  crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "maxDurationMs"), w, "maxDurationMs");
 }
 
 jsi::Value CaptureOptionsCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   jsi::Object object(rt);
   object.setProperty(rt, "kind", crosstive::Opt<AssetKindCodec>::read(rt, r));
-  object.setProperty(rt, "front", crosstive::Opt<crosstive::Bool>::read(rt, r));
-  object.setProperty(rt, "maxSeconds", crosstive::Opt<crosstive::U32>::read(rt, r));
+  object.setProperty(rt, "side", crosstive::Opt<CameraSideCodec>::read(rt, r));
+  object.setProperty(rt, "maxDurationMs", crosstive::Opt<crosstive::F64>::read(rt, r));
   return object;
 }
 
@@ -117,13 +141,12 @@ namespace crosstive::generated::image_picker {
 
 jsi::Value pick_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_WEB
-  crosstive::requireArgs(rt, count, 2, "ImagePicker.pick");
+  crosstive::requireArgs(rt, count, 0, "ImagePicker.pick");
   crosstive::Writer a0;
-  PickedMediaCodec::write(rt, args[0], a0, "media");
-  auto a1 = crosstive::U32::fromJs(rt, args[1], "limit");
+  PickOptionsCodec::write(rt, crosstive::optionsArg(rt, args, count, 0), a0, "options");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_image_picker_pick(a0.data(), a0.size(), a1, context, &crosstive::complete<Abi, crosstive::List<AssetCodec>, ImagePickerErrorCodec>);
+    cts_image_picker_pick(a0.data(), a0.size(), context, &crosstive::complete<Abi, crosstive::List<AssetCodec>, ImagePickerErrorCodec>);
   });
 #else
   return crosstive::rejectUnavailable(rt, Abi::name, "pick");
@@ -177,7 +200,7 @@ CrosstiveImagePicker::CrosstiveImagePicker(std::shared_ptr<facebook::react::Call
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_WEB
   session = std::make_shared<crosstive::Session<&cts_image_picker_javascript_stopped>>();
 #endif
-  methodMap_["pick"] = MethodMetadata{2, crosstive::generated::image_picker::pick_};
+  methodMap_["pick"] = MethodMetadata{1, crosstive::generated::image_picker::pick_};
   methodMap_["pickCropped"] = MethodMetadata{1, crosstive::generated::image_picker::pickCropped_};
   methodMap_["capture"] = MethodMetadata{1, crosstive::generated::image_picker::capture_};
   methodMap_["pendingResultAndroid"] = MethodMetadata{0, crosstive::generated::image_picker::pendingResultAndroid_};

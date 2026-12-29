@@ -82,7 +82,7 @@ export function KoreanDownload() {
     }
   };
 
-  if (state === "unsupported") return null;
+  if (state === "unavailable") return null;
   if (state === "available") return <Text>Korean is on this device</Text>;
   return (
     <Button
@@ -130,24 +130,25 @@ works on every iPhone and Android device and needs no download there.
 
 Every member rejects with a `TranslatorError`.
 
-| Code                    | When                                                                                                                                                    |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `unknown-language`      | The language of the text could not be found; set `from`                                                                                                 |
-| `unsupported-languages` | The device cannot translate between the two: `availability` is `unsupported`                                                                            |
-| `not-downloaded`        | A language is missing and could not be downloaded: the user refused, there is no connection, the app is not on screen, or the browser waits for a press |
-| `unavailable`           | iOS before 18, or a browser without a translator                                                                                                        |
-| `failed`                | The system failed, or on iOS before 26 the app is not on screen; `message` says what happened                                                           |
+| Code                   | When                                                                                                                          |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `unknown-language`     | The language of the text could not be found; set `from`                                                                       |
+| `unsupported-language` | The device cannot translate between the two: `availability` is `unavailable`                                                  |
+| `not-downloaded`       | A language is missing and could not be downloaded: the user refused, there is no connection, or the browser waits for a press |
+| `busy`                 | On iOS before 26, the app is not on screen                                                                                    |
+| `unavailable`          | iOS before 18, or a browser without a translator                                                                              |
+| `failed`               | The system failed; `message` says what happened                                                                               |
 
 ## Platform notes
 
 - **iOS** translates from iOS 18 with the system's Translation framework, the one of the
-  Translate app. The simulator answers `unsupported` for every pair, so try it on a device. `identify` works
+  Translate app. The simulator answers `unavailable` for every pair, so try it on a device. `identify` works
   on every version.
 - **Android** uses ML Kit, which adds about 5 MB to the app. It translates most pairs
   through English. It writes Chinese only with simplified letters, so `zh-Hant` is
-  `unsupported` as `to`.
+  `unavailable` as `to`.
 - **On the web** it needs Chrome or Edge 138 or later on a computer. Elsewhere
-  `availability` answers `unsupported` and the others reject with `unavailable`.
+  `availability` answers `unavailable` and the others reject with `unavailable`.
   `languages()` is empty, since a browser does not list them: ask `availability`.
 - **Apple TV** has no translator: every member rejects with a `CrosstiveError` whose code
   is `unavailable`.

@@ -77,7 +77,7 @@ Why a picture could not be read.
 
 | `code` | Fields | Description |
 | --- | --- | --- |
-| `image-unreadable` |  | There is no picture at the URI, or it cannot be opened. |
-| `unknown-language` |  | None of the languages is one of `languages`. |
+| `unreadable` |  | There is no picture at the URI, or it cannot be opened. |
+| `unsupported-language` |  | None of the languages is one of `languages`. |
 | `unavailable` |  | Android could not download the reader: the device is offline, or has no Google Play services. |
 | `failed` | `message: string` | Reading failed. |

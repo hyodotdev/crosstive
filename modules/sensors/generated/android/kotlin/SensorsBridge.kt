@@ -36,18 +36,18 @@ internal object SensorsBridge {
     fun javaScriptStopped() = module.javaScriptStopped()
 
     @JvmStatic
-    fun available(a0: ByteArray, context: Long, done: Long) = calls.launch(context, done) {
-        val value = module.available(decode(a0) { sensor() }); encode { bool(value) }
+    fun isAvailable(a0: ByteArray, context: Long, done: Long) = calls.launch(context, done) {
+        val value = module.isAvailable(decode(a0) { sensor() }); encode { bool(value) }
     }
 
     @JvmStatic
     fun requestPermission(a0: ByteArray, context: Long, done: Long) = calls.launch(context, done) {
-        sensorsErrorOr { val value = module.requestPermission(decode(a0) { sensor() }); encode { sensorAccess(value) } }
+        sensorsErrorOr { val value = module.requestPermission(decode(a0) { sensor() }); encode { sensorPermission(value) } }
     }
 
     @JvmStatic
     fun permission(a0: ByteArray, context: Long, done: Long) = calls.launch(context, done) {
-        sensorsErrorOr { val value = module.permission(decode(a0) { sensor() }); encode { sensorAccess(value) } }
+        sensorsErrorOr { val value = module.permission(decode(a0) { sensor() }); encode { sensorPermission(value) } }
     }
 
     @JvmStatic

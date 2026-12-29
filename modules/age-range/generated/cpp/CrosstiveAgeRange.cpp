@@ -45,8 +45,8 @@ void UserAgeCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::W
   crosstive::Opt<crosstive::U32>::write(rt, object.getProperty(rt, "under"), w, "under");
   crosstive::Opt<AgeSourceCodec>::write(rt, object.getProperty(rt, "source"), w, "source");
   crosstive::Bool::write(rt, object.getProperty(rt, "limitsCommunication"), w, "limitsCommunication");
-  crosstive::Opt<ChangeApprovalCodec>::write(rt, object.getProperty(rt, "changeApproval"), w, "changeApproval");
-  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "installId"), w, "installId");
+  crosstive::Opt<ChangeApprovalCodec>::write(rt, object.getProperty(rt, "changeApprovalAndroid"), w, "changeApprovalAndroid");
+  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "installIdAndroid"), w, "installIdAndroid");
 }
 
 jsi::Value UserAgeCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
@@ -55,8 +55,8 @@ jsi::Value UserAgeCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   object.setProperty(rt, "under", crosstive::Opt<crosstive::U32>::read(rt, r));
   object.setProperty(rt, "source", crosstive::Opt<AgeSourceCodec>::read(rt, r));
   object.setProperty(rt, "limitsCommunication", crosstive::Bool::read(rt, r));
-  object.setProperty(rt, "changeApproval", crosstive::Opt<ChangeApprovalCodec>::read(rt, r));
-  object.setProperty(rt, "installId", crosstive::Opt<crosstive::Str>::read(rt, r));
+  object.setProperty(rt, "changeApprovalAndroid", crosstive::Opt<ChangeApprovalCodec>::read(rt, r));
+  object.setProperty(rt, "installIdAndroid", crosstive::Opt<crosstive::Str>::read(rt, r));
   return object;
 }
 
@@ -65,17 +65,18 @@ struct AgeRangeErrorCodec {
     jsi::Object fields(rt);
     switch (r.take<uint32_t>()) {
       case 0:
-        crosstive::throwError(rt, module, "AgeRangeError", "not-visible", std::move(fields));
+        crosstive::throwError(rt, module, "AgeRangeError", "busy", std::move(fields));
       case 1:
-        crosstive::throwError(rt, module, "AgeRangeError", "invalid-ages", std::move(fields));
+        fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
+        crosstive::throwError(rt, module, "AgeRangeError", "invalid-input", std::move(fields));
       case 2:
-        crosstive::throwError(rt, module, "AgeRangeError", "unsupported", std::move(fields));
+        crosstive::throwError(rt, module, "AgeRangeError", "unavailable", std::move(fields));
       case 3:
         crosstive::throwError(rt, module, "AgeRangeError", "verification-required", std::move(fields));
       case 4:
         crosstive::throwError(rt, module, "AgeRangeError", "play-unavailable", std::move(fields));
       case 5:
-        crosstive::throwError(rt, module, "AgeRangeError", "try-later", std::move(fields));
+        crosstive::throwError(rt, module, "AgeRangeError", "network", std::move(fields));
       case 6:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "AgeRangeError", "failed", std::move(fields));

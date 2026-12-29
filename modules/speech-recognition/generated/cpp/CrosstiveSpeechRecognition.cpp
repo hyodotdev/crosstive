@@ -16,11 +16,11 @@ struct Abi {
   static constexpr crosstive::FreeFn free = &cts_speech_recognition_free;
 };
 
-struct SpeechAccessNames {
+struct SpeechRecognitionPermissionNames {
   static constexpr const char *names[] = {"granted", "denied", "not-asked"};
   static constexpr const char *expected = "'granted', 'denied', or 'not-asked'";
 };
-using SpeechAccessCodec = crosstive::PlainEnum<SpeechAccessNames>;
+using SpeechRecognitionPermissionCodec = crosstive::PlainEnum<SpeechRecognitionPermissionNames>;
 
 struct ListenOptionsCodec {
   static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
@@ -44,7 +44,7 @@ struct TimedTextCodec {
 
 void ListenOptionsCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
   auto object = crosstive::asObject(rt, value, what);
-  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "locale"), w, "locale");
+  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "language"), w, "language");
   crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "continuous"), w, "continuous");
   crosstive::Opt<crosstive::List<crosstive::Str>>::write(rt, object.getProperty(rt, "phrases"), w, "phrases");
   crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "onDevice"), w, "onDevice");
@@ -52,7 +52,7 @@ void ListenOptionsCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosst
 
 jsi::Value ListenOptionsCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   jsi::Object object(rt);
-  object.setProperty(rt, "locale", crosstive::Opt<crosstive::Str>::read(rt, r));
+  object.setProperty(rt, "language", crosstive::Opt<crosstive::Str>::read(rt, r));
   object.setProperty(rt, "continuous", crosstive::Opt<crosstive::Bool>::read(rt, r));
   object.setProperty(rt, "phrases", crosstive::Opt<crosstive::List<crosstive::Str>>::read(rt, r));
   object.setProperty(rt, "onDevice", crosstive::Opt<crosstive::Bool>::read(rt, r));
@@ -61,13 +61,13 @@ jsi::Value ListenOptionsCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
 
 void TranscribeOptionsCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
   auto object = crosstive::asObject(rt, value, what);
-  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "locale"), w, "locale");
+  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "language"), w, "language");
   crosstive::Opt<crosstive::List<crosstive::Str>>::write(rt, object.getProperty(rt, "phrases"), w, "phrases");
 }
 
 jsi::Value TranscribeOptionsCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   jsi::Object object(rt);
-  object.setProperty(rt, "locale", crosstive::Opt<crosstive::Str>::read(rt, r));
+  object.setProperty(rt, "language", crosstive::Opt<crosstive::Str>::read(rt, r));
   object.setProperty(rt, "phrases", crosstive::Opt<crosstive::List<crosstive::Str>>::read(rt, r));
   return object;
 }
@@ -90,15 +90,15 @@ jsi::Value TranscriptCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
 void TimedTextCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
   auto object = crosstive::asObject(rt, value, what);
   crosstive::Str::write(rt, object.getProperty(rt, "text"), w, "text");
-  crosstive::F64::write(rt, object.getProperty(rt, "start"), w, "start");
-  crosstive::F64::write(rt, object.getProperty(rt, "end"), w, "end");
+  crosstive::F64::write(rt, object.getProperty(rt, "startMs"), w, "startMs");
+  crosstive::F64::write(rt, object.getProperty(rt, "endMs"), w, "endMs");
 }
 
 jsi::Value TimedTextCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   jsi::Object object(rt);
   object.setProperty(rt, "text", crosstive::Str::read(rt, r));
-  object.setProperty(rt, "start", crosstive::F64::read(rt, r));
-  object.setProperty(rt, "end", crosstive::F64::read(rt, r));
+  object.setProperty(rt, "startMs", crosstive::F64::read(rt, r));
+  object.setProperty(rt, "endMs", crosstive::F64::read(rt, r));
   return object;
 }
 
@@ -111,12 +111,14 @@ struct SpeechRecognitionErrorCodec {
       case 1:
         crosstive::throwError(rt, module, "SpeechRecognitionError", "busy", std::move(fields));
       case 2:
-        crosstive::throwError(rt, module, "SpeechRecognitionError", "locale-unsupported", std::move(fields));
+        crosstive::throwError(rt, module, "SpeechRecognitionError", "unavailable", std::move(fields));
       case 3:
-        crosstive::throwError(rt, module, "SpeechRecognitionError", "offline", std::move(fields));
+        crosstive::throwError(rt, module, "SpeechRecognitionError", "unsupported-language", std::move(fields));
       case 4:
-        crosstive::throwError(rt, module, "SpeechRecognitionError", "file-unreadable", std::move(fields));
+        crosstive::throwError(rt, module, "SpeechRecognitionError", "network", std::move(fields));
       case 5:
+        crosstive::throwError(rt, module, "SpeechRecognitionError", "unreadable", std::move(fields));
+      case 6:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "SpeechRecognitionError", "failed", std::move(fields));
       default:
@@ -137,27 +139,27 @@ struct CrosstiveSpeechRecognition::Events {
 
 namespace crosstive::generated::speech_recognition {
 
-jsi::Value available_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+jsi::Value isAvailable_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_WEB
-  crosstive::requireArgs(rt, count, 0, "SpeechRecognition.available");
+  crosstive::requireArgs(rt, count, 0, "SpeechRecognition.isAvailable");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_speech_recognition_available(context, &crosstive::complete<Abi, crosstive::Bool, crosstive::NoError>);
+    cts_speech_recognition_is_available(context, &crosstive::complete<Abi, crosstive::Bool, crosstive::NoError>);
   });
 #else
-  return crosstive::rejectUnavailable(rt, Abi::name, "available");
+  return crosstive::rejectUnavailable(rt, Abi::name, "isAvailable");
 #endif
 }
 
-jsi::Value locales_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+jsi::Value languages_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_WEB
-  crosstive::requireArgs(rt, count, 0, "SpeechRecognition.locales");
+  crosstive::requireArgs(rt, count, 0, "SpeechRecognition.languages");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_speech_recognition_locales(context, &crosstive::complete<Abi, crosstive::List<crosstive::Str>, crosstive::NoError>);
+    cts_speech_recognition_languages(context, &crosstive::complete<Abi, crosstive::List<crosstive::Str>, crosstive::NoError>);
   });
 #else
-  return crosstive::rejectUnavailable(rt, Abi::name, "locales");
+  return crosstive::rejectUnavailable(rt, Abi::name, "languages");
 #endif
 }
 
@@ -166,7 +168,7 @@ jsi::Value requestPermission_(jsi::Runtime &rt, react::TurboModule &turboModule,
   crosstive::requireArgs(rt, count, 0, "SpeechRecognition.requestPermission");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_speech_recognition_request_permission(context, &crosstive::complete<Abi, SpeechAccessCodec, SpeechRecognitionErrorCodec>);
+    cts_speech_recognition_request_permission(context, &crosstive::complete<Abi, SpeechRecognitionPermissionCodec, SpeechRecognitionErrorCodec>);
   });
 #else
   return crosstive::rejectUnavailable(rt, Abi::name, "requestPermission");
@@ -178,7 +180,7 @@ jsi::Value permission_(jsi::Runtime &rt, react::TurboModule &turboModule, const 
   crosstive::requireArgs(rt, count, 0, "SpeechRecognition.permission");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_speech_recognition_permission(context, &crosstive::complete<Abi, SpeechAccessCodec, crosstive::NoError>);
+    cts_speech_recognition_permission(context, &crosstive::complete<Abi, SpeechRecognitionPermissionCodec, crosstive::NoError>);
   });
 #else
   return crosstive::rejectUnavailable(rt, Abi::name, "permission");
@@ -245,8 +247,8 @@ CrosstiveSpeechRecognition::CrosstiveSpeechRecognition(std::shared_ptr<facebook:
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_WEB
   session = std::make_shared<crosstive::Session<&cts_speech_recognition_javascript_stopped>>();
 #endif
-  methodMap_["available"] = MethodMetadata{0, crosstive::generated::speech_recognition::available_};
-  methodMap_["locales"] = MethodMetadata{0, crosstive::generated::speech_recognition::locales_};
+  methodMap_["isAvailable"] = MethodMetadata{0, crosstive::generated::speech_recognition::isAvailable_};
+  methodMap_["languages"] = MethodMetadata{0, crosstive::generated::speech_recognition::languages_};
   methodMap_["requestPermission"] = MethodMetadata{0, crosstive::generated::speech_recognition::requestPermission_};
   methodMap_["permission"] = MethodMetadata{0, crosstive::generated::speech_recognition::permission_};
   methodMap_["listen"] = MethodMetadata{1, crosstive::generated::speech_recognition::listen_};

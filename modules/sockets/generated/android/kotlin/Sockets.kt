@@ -70,7 +70,7 @@ sealed class SocketsError : Exception() {
     /** This platform has no sockets. */
     class Unavailable : SocketsError()
     /** There is no device with this name or address, or no network. */
-    class Unreachable(
+    class Network(
         /** What the system reported. */
         override val message: String,
     ) : SocketsError()
@@ -79,7 +79,7 @@ sealed class SocketsError : Exception() {
     /** The other side did not answer in time. */
     class TimedOut : SocketsError()
     /** The server's certificate is not trusted, or it speaks no TLS. */
-    class NotTrusted(
+    class Untrusted(
         /** What the system reported. */
         override val message: String,
     ) : SocketsError()
@@ -89,7 +89,7 @@ sealed class SocketsError : Exception() {
      * The system or the user does not let the app do this, such as when the
      * user said no to the local network on iOS.
      */
-    class NotAllowed(
+    class PermissionDenied(
         /** What the system reported. */
         override val message: String,
     ) : SocketsError()
@@ -244,7 +244,7 @@ internal fun WireWriter.socketsError(value: SocketsError) {
         is SocketsError.Unavailable -> {
             i32(0)
         }
-        is SocketsError.Unreachable -> {
+        is SocketsError.Network -> {
             i32(1)
             string(value.message)
         }
@@ -254,14 +254,14 @@ internal fun WireWriter.socketsError(value: SocketsError) {
         is SocketsError.TimedOut -> {
             i32(3)
         }
-        is SocketsError.NotTrusted -> {
+        is SocketsError.Untrusted -> {
             i32(4)
             string(value.message)
         }
         is SocketsError.PortInUse -> {
             i32(5)
         }
-        is SocketsError.NotAllowed -> {
+        is SocketsError.PermissionDenied -> {
             i32(6)
             string(value.message)
         }
@@ -277,16 +277,16 @@ internal fun WireWriter.socketsError(value: SocketsError) {
 
 internal fun WireReader.socketsError(): SocketsError = when (i32()) {
     0 -> SocketsError.Unavailable()
-    1 -> SocketsError.Unreachable(
+    1 -> SocketsError.Network(
         message = string(),
     )
     2 -> SocketsError.Refused()
     3 -> SocketsError.TimedOut()
-    4 -> SocketsError.NotTrusted(
+    4 -> SocketsError.Untrusted(
         message = string(),
     )
     5 -> SocketsError.PortInUse()
-    6 -> SocketsError.NotAllowed(
+    6 -> SocketsError.PermissionDenied(
         message = string(),
     )
     7 -> SocketsError.Closed()

@@ -51,7 +51,7 @@ export type PrintErrorCode =
    * The page size does not work. Use smaller margins, and sides of 14,400
    * points at most.
    */
-  | 'invalid-size'
+  | 'invalid-input'
   /** Printing failed. Try again. */
   | 'failed';
 
@@ -110,6 +110,5 @@ export const Print: PrintModule = requireModule<PrintModule>('Print', {PrintErro
     "unavailable": "This device or browser cannot print. Use another one.",
     "busy": "Close the open print screen, or return to the app, and try again.",
     "unreadable": "The file could not be read. Choose a PDF without a password, or a picture.",
-    "invalid-size": "The page size does not work. Use smaller margins, and sides of 14,400 points at most.",
   },
 });

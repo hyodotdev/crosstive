@@ -33,7 +33,7 @@ This file holds what is specific to Speech.
 - **The web** runs members through one promise chain, since `speak` may wait
   for `voiceschanged`. A page the user has not interacted with gets `failed`
   at once, because Safari stays silent without an error there.
-- **Verify:** the suite checks validation, `voice-not-found`, and the queue
+- **Verify:** the suite checks validation, `not-found`, and the queue
   rules without a person. The cases that read aloud need `speech-engine`; the
   `stopped` case needs `speech-stop` (the host calls `stop` about a second
   after the case starts), because a call step cannot subscribe before the call

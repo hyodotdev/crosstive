@@ -62,7 +62,7 @@
       }
     },
     {
-      "name": "speaking",
+      "name": "is_speaking",
       "kind": "async",
       "docs": "Whether something is being read or waits to be.",
       "params": [],
@@ -347,7 +347,7 @@
           ]
         },
         {
-          "name": "VoiceNotFound",
+          "name": "NotFound",
           "docs": "The voice or the language is not on the device."
         }
       ]

@@ -30,14 +30,14 @@ void NaverTokenCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive
   auto object = crosstive::asObject(rt, value, what);
   crosstive::Str::write(rt, object.getProperty(rt, "accessToken"), w, "accessToken");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "idToken"), w, "idToken");
-  crosstive::F64::write(rt, object.getProperty(rt, "expiresAt"), w, "expiresAt");
+  crosstive::F64::write(rt, object.getProperty(rt, "accessTokenExpiresAt"), w, "accessTokenExpiresAt");
 }
 
 jsi::Value NaverTokenCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   jsi::Object object(rt);
   object.setProperty(rt, "accessToken", crosstive::Str::read(rt, r));
   object.setProperty(rt, "idToken", crosstive::Opt<crosstive::Str>::read(rt, r));
-  object.setProperty(rt, "expiresAt", crosstive::F64::read(rt, r));
+  object.setProperty(rt, "accessTokenExpiresAt", crosstive::F64::read(rt, r));
   return object;
 }
 
@@ -48,7 +48,7 @@ void NaverProfileCodec::write(jsi::Runtime &rt, const jsi::Value &value, crossti
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "nickname"), w, "nickname");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "email"), w, "email");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "profileImageUrl"), w, "profileImageUrl");
-  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "mobile"), w, "mobile");
+  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "phoneNumber"), w, "phoneNumber");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "gender"), w, "gender");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "age"), w, "age");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "birthyear"), w, "birthyear");
@@ -62,7 +62,7 @@ jsi::Value NaverProfileCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   object.setProperty(rt, "nickname", crosstive::Opt<crosstive::Str>::read(rt, r));
   object.setProperty(rt, "email", crosstive::Opt<crosstive::Str>::read(rt, r));
   object.setProperty(rt, "profileImageUrl", crosstive::Opt<crosstive::Str>::read(rt, r));
-  object.setProperty(rt, "mobile", crosstive::Opt<crosstive::Str>::read(rt, r));
+  object.setProperty(rt, "phoneNumber", crosstive::Opt<crosstive::Str>::read(rt, r));
   object.setProperty(rt, "gender", crosstive::Opt<crosstive::Str>::read(rt, r));
   object.setProperty(rt, "age", crosstive::Opt<crosstive::Str>::read(rt, r));
   object.setProperty(rt, "birthyear", crosstive::Opt<crosstive::Str>::read(rt, r));

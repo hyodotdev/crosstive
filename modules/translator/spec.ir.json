@@ -237,7 +237,7 @@
           "docs": "It is being downloaded."
         },
         {
-          "name": "Unsupported",
+          "name": "Unavailable",
           "docs": "This device cannot translate the two, or cannot translate at all."
         }
       ]
@@ -253,12 +253,16 @@
           "docs": "The language of the text could not be found. Set `from`."
         },
         {
-          "name": "UnsupportedLanguages",
+          "name": "UnsupportedLanguage",
           "docs": "The device cannot translate the two languages."
         },
         {
           "name": "NotDownloaded",
-          "docs": "What is missing could not be downloaded: the user refused, the device is\noffline, the app is not on screen, or the browser waits for the user to\npress something."
+          "docs": "What is missing could not be downloaded: the user refused, the device is\noffline, or the browser waits for the user to press something."
+        },
+        {
+          "name": "Busy",
+          "docs": "The app is not on screen, where iOS translates."
         },
         {
           "name": "Unavailable",

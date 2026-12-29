@@ -112,7 +112,7 @@ export function CameraScreen({ onTaken }: { onTaken: (uri: string) => void }) {
       const sound = await Camera.requestMicrophonePermission();
       setRecording(true);
       const muted = sound !== "granted";
-      const { uri } = await Camera.record({ muted, maxSeconds: 60 });
+      const { uri } = await Camera.record({ muted, maxDurationMs: 60_000 });
       onTaken(uri);
     } catch (error) {
       report(error);
@@ -191,7 +191,7 @@ too. `permission()` and `microphonePermission()` never ask.
 | `torch`        | Keeps the light on, where the camera has one                                                                              |
 | `zoom`         | `1` is the normal lens. From `minZoom`, under `1` with an ultra wide lens, to `maxZoom` of `onStarted`                    |
 | `exposure`     | Brighter or darker than measured, in steps of exposure: `1` lets in twice the light                                       |
-| `fit`          | `"cover"` unless set, which fills the view and cuts off the edges, or `"contain"`, which shows all that a photo will have |
+| `contentFit`   | `"cover"` unless set, which fills the view and cuts off the edges, or `"contain"`, which shows all that a photo will have |
 | `mirrored`     | Mirrors the photos and videos of the front camera, as the view shows them. On the web only the photos                     |
 | `photoQuality` | JPEG quality from `0` to `1`; `0.9` unless set                                                                            |
 | `videoQuality` | `"sd"`, `"hd"`, `"fhd"` unless set, or `"uhd"`. A camera without that size uses the next smaller one                      |
@@ -219,8 +219,8 @@ ends. The other props change at once.
 | ------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------- |
 | `permission-denied` | The user refused the camera, or the app has not asked    | The view starts by itself when the app comes to the front with the permission      |
 | `unavailable`       | The device has no such camera                            | Offer another way, such as choosing a picture                                      |
-| `in-use`            | Another app has the camera, or shares the screen on iPad | iOS and Android start again when it is free; on the web, pause and resume the view |
-| `other`             | Another failure; `message` says which                    | Pause and resume the view to try again                                             |
+| `busy`              | Another app has the camera, or shares the screen on iPad | iOS and Android start again when it is free; on the web, pause and resume the view |
+| `failed`            | Another failure; `message` says which                    | Pause and resume the view to try again                                             |
 
 ## Photos
 
@@ -243,8 +243,8 @@ countries that require it.
 ```ts
 import { Camera } from "@crosstive/camera";
 
-const { uri, seconds } = await Camera.record({
-  maxSeconds: 30,
+const { uri, durationMs } = await Camera.record({
+  maxDurationMs: 30_000,
   maxBytes: 50_000_000,
 });
 ```
@@ -312,6 +312,6 @@ zooms, so an app rarely needs `cameraId`.
 - `side` replaces `facing`, and `mode` takes `"photo"` in place of `"picture"`.
 - `torch` replaces `enableTorch`, and `zoom` counts from `1`, the normal lens, in
   place of `0` to `1`.
-- `photoQuality` is a prop, and `maxSeconds` and `maxBytes` replace
+- `photoQuality` is a prop, and `maxDurationMs` and `maxBytes` replace
   `maxDuration` and `maxFileSize`.
 - Barcodes are read by [BarcodeScanner](/modules/barcode-scanner).

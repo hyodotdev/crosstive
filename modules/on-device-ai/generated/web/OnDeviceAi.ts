@@ -7,7 +7,7 @@ import {c, type PlatformModule} from 'crosstive/src/web';
 import type {OnDeviceAiModule} from '../../src';
 import * as web from '../../web';
 
-const AiDownloadProgress: c.Codec = c.record([['bytes', () => c.option(c.f64)], ['fraction', () => c.option(c.f64)]]);
+const AiDownloadProgress: c.Codec = c.record([['bytes', () => c.option(c.f64)], ['progress', () => c.option(c.f64)]]);
 
 const AiText: c.Codec = c.record([['text', () => c.string]]);
 
@@ -17,7 +17,7 @@ const AiMessage: c.Codec = c.record([['role', () => AiRole], ['text', () => c.st
 
 const SummarizeOptions: c.Codec = c.record([['maxPoints', () => c.option(c.u32)]]);
 
-const AiAvailability: c.Codec = c.plainEnum(['available', 'downloadable', 'downloading', 'turned-off', 'unsupported']);
+const AiAvailability: c.Codec = c.plainEnum(['available', 'downloadable', 'downloading', 'turned-off', 'unavailable']);
 
 const AiRole: c.Codec = c.plainEnum(['user', 'assistant']);
 
@@ -28,8 +28,7 @@ const OnDeviceAiError = c.error('OnDeviceAiError', [
   ['not-ready', []],
   ['busy', []],
   ['cancelled', []],
-  ['in-background', []],
-  ['too-long', []],
+  ['too-large', []],
   ['refused', [['message', () => c.string]]],
   ['unsupported-language', []],
   ['rate-limited', []],
@@ -41,7 +40,7 @@ const OnDeviceAiError = c.error('OnDeviceAiError', [
 const module: PlatformModule = {
   kind: 'platform',
   name: 'OnDeviceAi',
-  implementation: web satisfies Pick<OnDeviceAiModule, 'availability' | 'prepare' | 'onDownloadProgress' | 'generate' | 'onText' | 'generateJson' | 'summarize' | 'rewrite' | 'proofread' | 'cancel' | 'countTokens' | 'supportsImages' | 'tokenLimit'>,
+  implementation: web satisfies Pick<OnDeviceAiModule, 'availability' | 'prepare' | 'onDownloadProgressed' | 'generate' | 'onTextChanged' | 'generateJson' | 'summarize' | 'rewrite' | 'proofread' | 'cancel' | 'countTokens' | 'supportsImages' | 'tokenLimit'>,
   members: [
     {
       kind: 'async',
@@ -59,7 +58,7 @@ const module: PlatformModule = {
       returns: c.unit,
       error: OnDeviceAiError,
     },
-    {kind: 'event', name: 'onDownloadProgress', symbol: 'download_progress', payload: AiDownloadProgress},
+    {kind: 'event', name: 'onDownloadProgressed', symbol: 'download_progressed', payload: AiDownloadProgress},
     {
       kind: 'async',
       name: 'generate',
@@ -68,7 +67,7 @@ const module: PlatformModule = {
       returns: c.string,
       error: OnDeviceAiError,
     },
-    {kind: 'event', name: 'onText', symbol: 'text', payload: AiText},
+    {kind: 'event', name: 'onTextChanged', symbol: 'text_changed', payload: AiText},
     {
       kind: 'async',
       name: 'generateJson',

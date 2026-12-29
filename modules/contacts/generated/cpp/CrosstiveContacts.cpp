@@ -16,11 +16,11 @@ struct Abi {
   static constexpr crosstive::FreeFn free = &cts_contacts_free;
 };
 
-struct ContactAccessNames {
+struct ContactsPermissionNames {
   static constexpr const char *names[] = {"granted", "limited", "denied", "not-asked"};
   static constexpr const char *expected = "'granted', 'limited', 'denied', or 'not-asked'";
 };
-using ContactAccessCodec = crosstive::PlainEnum<ContactAccessNames>;
+using ContactsPermissionCodec = crosstive::PlainEnum<ContactsPermissionNames>;
 
 struct ContactQueryCodec {
   static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
@@ -89,7 +89,7 @@ void ContactCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::W
   crosstive::List<LabeledValueCodec>::write(rt, object.getProperty(rt, "emails"), w, "emails");
   crosstive::List<PostalAddressCodec>::write(rt, object.getProperty(rt, "addresses"), w, "addresses");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "birthday"), w, "birthday");
-  crosstive::Bool::write(rt, object.getProperty(rt, "hasPicture"), w, "hasPicture");
+  crosstive::Bool::write(rt, object.getProperty(rt, "hasImage"), w, "hasImage");
 }
 
 jsi::Value ContactCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
@@ -104,7 +104,7 @@ jsi::Value ContactCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   object.setProperty(rt, "emails", crosstive::List<LabeledValueCodec>::read(rt, r));
   object.setProperty(rt, "addresses", crosstive::List<PostalAddressCodec>::read(rt, r));
   object.setProperty(rt, "birthday", crosstive::Opt<crosstive::Str>::read(rt, r));
-  object.setProperty(rt, "hasPicture", crosstive::Bool::read(rt, r));
+  object.setProperty(rt, "hasImage", crosstive::Bool::read(rt, r));
   return object;
 }
 
@@ -224,8 +224,10 @@ struct ContactsErrorCodec {
         crosstive::throwError(rt, module, "ContactsError", "busy", std::move(fields));
       case 3:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
-        crosstive::throwError(rt, module, "ContactsError", "invalid-contact", std::move(fields));
+        crosstive::throwError(rt, module, "ContactsError", "invalid-input", std::move(fields));
       case 4:
+        crosstive::throwError(rt, module, "ContactsError", "unavailable", std::move(fields));
+      case 5:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "ContactsError", "failed", std::move(fields));
       default:
@@ -263,7 +265,7 @@ jsi::Value requestPermission_(jsi::Runtime &rt, react::TurboModule &turboModule,
   crosstive::requireArgs(rt, count, 0, "Contacts.requestPermission");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_contacts_request_permission(context, &crosstive::complete<Abi, ContactAccessCodec, ContactsErrorCodec>);
+    cts_contacts_request_permission(context, &crosstive::complete<Abi, ContactsPermissionCodec, ContactsErrorCodec>);
   });
 #else
   return crosstive::rejectUnavailable(rt, Abi::name, "requestPermission");
@@ -275,7 +277,7 @@ jsi::Value permission_(jsi::Runtime &rt, react::TurboModule &turboModule, const 
   crosstive::requireArgs(rt, count, 0, "Contacts.permission");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_contacts_permission(context, &crosstive::complete<Abi, ContactAccessCodec, crosstive::NoError>);
+    cts_contacts_permission(context, &crosstive::complete<Abi, ContactsPermissionCodec, crosstive::NoError>);
   });
 #else
   return crosstive::rejectUnavailable(rt, Abi::name, "permission");
@@ -321,16 +323,16 @@ jsi::Value find_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::V
 #endif
 }
 
-jsi::Value picture_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+jsi::Value image_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS
-  crosstive::requireArgs(rt, count, 1, "Contacts.picture");
+  crosstive::requireArgs(rt, count, 1, "Contacts.image");
   std::string a0 = crosstive::Str::fromJs(rt, args[0], "id");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_contacts_picture(crosstive::utf8(a0), a0.size(), context, &crosstive::complete<Abi, crosstive::Opt<crosstive::Str>, ContactsErrorCodec>);
+    cts_contacts_image(crosstive::utf8(a0), a0.size(), context, &crosstive::complete<Abi, crosstive::Opt<crosstive::Str>, ContactsErrorCodec>);
   });
 #else
-  return crosstive::rejectUnavailable(rt, Abi::name, "picture");
+  return crosstive::rejectUnavailable(rt, Abi::name, "image");
 #endif
 }
 
@@ -413,7 +415,7 @@ CrosstiveContacts::CrosstiveContacts(std::shared_ptr<facebook::react::CallInvoke
   methodMap_["showAccessPickerIOS"] = MethodMetadata{0, crosstive::generated::contacts::showAccessPickerIOS_};
   methodMap_["list"] = MethodMetadata{1, crosstive::generated::contacts::list_};
   methodMap_["find"] = MethodMetadata{1, crosstive::generated::contacts::find_};
-  methodMap_["picture"] = MethodMetadata{1, crosstive::generated::contacts::picture_};
+  methodMap_["image"] = MethodMetadata{1, crosstive::generated::contacts::image_};
   methodMap_["add"] = MethodMetadata{1, crosstive::generated::contacts::add_};
   methodMap_["update"] = MethodMetadata{2, crosstive::generated::contacts::update_};
   methodMap_["remove"] = MethodMetadata{1, crosstive::generated::contacts::remove_};

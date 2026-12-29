@@ -20,7 +20,7 @@ struct Bridge {
   jmethodID requestPermission_;
   jmethodID setAlarm_;
   jmethodID setAlarmAt_;
-  jmethodID startTimer_;
+  jmethodID setTimer_;
   jmethodID pauseTimer_;
   jmethodID resumeTimer_;
   jmethodID stop_;
@@ -44,7 +44,7 @@ const Bridge &bridge(JNIEnv *env) {
         env->GetStaticMethodID(cls, "requestPermission", "(JJ)V"),
         env->GetStaticMethodID(cls, "setAlarm", "([B[BJJ)V"),
         env->GetStaticMethodID(cls, "setAlarmAt", "([BDJJ)V"),
-        env->GetStaticMethodID(cls, "startTimer", "([BDJJ)V"),
+        env->GetStaticMethodID(cls, "setTimer", "([BDJJ)V"),
         env->GetStaticMethodID(cls, "pauseTimer", "([BJJ)V"),
         env->GetStaticMethodID(cls, "resumeTimer", "([BJJ)V"),
         env->GetStaticMethodID(cls, "stop", "([BJJ)V"),
@@ -140,12 +140,12 @@ void cts_alarms_set_alarm_at(const uint8_t *a0, size_t a0_len, double a1, void *
   }
 }
 
-void cts_alarms_start_timer(const uint8_t *a0, size_t a0_len, double a1, void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
+void cts_alarms_set_timer(const uint8_t *a0, size_t a0_len, double a1, void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
   jbyteArray v0 = jni::toBytes(env, a0, a0_len);
-  env->CallStaticVoidMethod(b.cls, b.startTimer_, v0, static_cast<jdouble>(a1), reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  env->CallStaticVoidMethod(b.cls, b.setTimer_, v0, static_cast<jdouble>(a1), reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
   // The call only starts the member; a failure here means it never started.
   uint8_t *error = nullptr;
   size_t error_len = 0;

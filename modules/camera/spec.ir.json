@@ -29,7 +29,7 @@
       "params": [],
       "returns": {
         "kind": "enum",
-        "name": "CameraAccess"
+        "name": "CameraPermission"
       },
       "error": "CameraError",
       "requires": [
@@ -50,7 +50,7 @@
       "params": [],
       "returns": {
         "kind": "enum",
-        "name": "CameraAccess"
+        "name": "CameraPermission"
       }
     },
     {
@@ -60,7 +60,7 @@
       "params": [],
       "returns": {
         "kind": "enum",
-        "name": "CameraAccess"
+        "name": "CameraPermission"
       },
       "error": "CameraError",
       "requires": [
@@ -81,7 +81,7 @@
       "params": [],
       "returns": {
         "kind": "enum",
-        "name": "CameraAccess"
+        "name": "CameraPermission"
       }
     },
     {
@@ -286,7 +286,7 @@
           "docs": "How much brighter or darker than measured, in steps of exposure, such\nas `-1`. Limited to what the camera can."
         },
         {
-          "name": "fit",
+          "name": "content_fit",
           "type": {
             "kind": "option",
             "of": {
@@ -452,14 +452,14 @@
           "docs": "Whether to record no sound, which needs no microphone. Off unless set."
         },
         {
-          "name": "max_seconds",
+          "name": "max_duration_ms",
           "type": {
             "kind": "option",
             "of": {
               "kind": "f64"
             }
           },
-          "docs": "The longest it may be, in seconds. No limit unless set."
+          "docs": "The longest it may be, in milliseconds. No limit unless set."
         },
         {
           "name": "max_bytes",
@@ -485,11 +485,11 @@
           "docs": "The file: an MP4 on Android, a QuickTime movie on iOS, and on the web a\n`blob:` URL in the browser's format."
         },
         {
-          "name": "seconds",
+          "name": "duration_ms",
           "type": {
             "kind": "f64"
           },
-          "docs": "Its length in seconds."
+          "docs": "Its length in milliseconds."
         }
       ]
     },
@@ -517,7 +517,7 @@
   ],
   "enums": [
     {
-      "name": "CameraAccess",
+      "name": "CameraPermission",
       "docs": "Whether the app may use the camera or the microphone.",
       "variants": [
         {
@@ -633,11 +633,11 @@
           "docs": "The device has no such camera."
         },
         {
-          "name": "InUse",
+          "name": "Busy",
           "docs": "Another app has the camera. It starts again by itself where the\nsystem tells when it is free."
         },
         {
-          "name": "Other",
+          "name": "Failed",
           "docs": "Another failure."
         }
       ]
@@ -663,6 +663,10 @@
         {
           "name": "WrongMode",
           "docs": "`record` needs the mode `Video`."
+        },
+        {
+          "name": "Unavailable",
+          "docs": "A browser lets only a page served over HTTPS use the camera."
         },
         {
           "name": "Failed",

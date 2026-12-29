@@ -155,7 +155,7 @@ public protocol FirebaseMessagingSpec: AnyObject {
     ///
     /// Called when the first listener subscribes. The stream ends when the
     /// last one leaves; stop the source in the stream's `onTermination`.
-    func message() -> AsyncStream<RemoteMessage>
+    func received() -> AsyncStream<RemoteMessage>
 
     /// Runs when the JavaScript that used the module is gone, such as on a
     /// reload. Stop what it started; the next JavaScript gets the same instance.

@@ -37,7 +37,7 @@ internal object BackgroundTasksBridge {
 
     @JvmStatic
     fun permission(context: Long, done: Long) = calls.launch(context, done) {
-        val value = module.permission(); encode { backgroundPermission(value) }
+        val value = module.permission(); encode { backgroundTasksPermission(value) }
     }
 
     @JvmStatic

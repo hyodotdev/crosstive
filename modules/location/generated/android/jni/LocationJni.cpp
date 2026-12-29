@@ -17,8 +17,8 @@ struct Bridge {
   jmethodID javaScriptStopped;
   jmethodID requestPermission_;
   jmethodID permission_;
-  jmethodID precise_;
-  jmethodID servicesEnabled_;
+  jmethodID isPrecise_;
+  jmethodID isTurnedOn_;
   jmethodID current_;
   jmethodID lastKnown_;
   jmethodID watch_;
@@ -44,8 +44,8 @@ const Bridge &bridge(JNIEnv *env) {
         env->GetStaticMethodID(cls, "javaScriptStopped", "()V"),
         env->GetStaticMethodID(cls, "requestPermission", "([BJJ)V"),
         env->GetStaticMethodID(cls, "permission", "(JJ)V"),
-        env->GetStaticMethodID(cls, "precise", "(JJ)V"),
-        env->GetStaticMethodID(cls, "servicesEnabled", "(JJ)V"),
+        env->GetStaticMethodID(cls, "isPrecise", "(JJ)V"),
+        env->GetStaticMethodID(cls, "isTurnedOn", "(JJ)V"),
         env->GetStaticMethodID(cls, "current", "([BJJ)V"),
         env->GetStaticMethodID(cls, "lastKnown", "(JJ)V"),
         env->GetStaticMethodID(cls, "watch", "([BJJ)V"),
@@ -106,11 +106,11 @@ void cts_location_permission(void *cts_context, void (*cts_done)(void *, int32_t
   }
 }
 
-void cts_location_precise(void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
+void cts_location_is_precise(void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  env->CallStaticVoidMethod(b.cls, b.precise_, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  env->CallStaticVoidMethod(b.cls, b.isPrecise_, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
   // The call only starts the member; a failure here means it never started.
   uint8_t *error = nullptr;
   size_t error_len = 0;
@@ -119,11 +119,11 @@ void cts_location_precise(void *cts_context, void (*cts_done)(void *, int32_t, u
   }
 }
 
-void cts_location_services_enabled(void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
+void cts_location_is_turned_on(void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  env->CallStaticVoidMethod(b.cls, b.servicesEnabled_, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  env->CallStaticVoidMethod(b.cls, b.isTurnedOn_, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
   // The call only starts the member; a failure here means it never started.
   uint8_t *error = nullptr;
   size_t error_len = 0;

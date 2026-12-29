@@ -7,7 +7,7 @@ export interface AiDownloadProgress {
   /** Bytes downloaded, or nothing where the system does not tell. */
   bytes: number | null;
   /** From `0` to `1`, or nothing where the system does not tell. */
-  fraction: number | null;
+  progress: number | null;
 }
 
 /** The answer so far. */
@@ -67,7 +67,7 @@ export type AiAvailability =
   /** The user has Apple Intelligence turned off in Settings. */
   | 'turned-off'
   /** This device, system version, or browser has none. */
-  | 'unsupported';
+  | 'unavailable';
 
 /** Who wrote a message. */
 export type AiRole =
@@ -97,17 +97,18 @@ export type OnDeviceAiErrorCode =
   | 'unavailable'
   /** The model is not downloaded. Call `prepare`. */
   | 'not-ready'
-  /** Another answer is being written. */
+  /**
+   * Another answer is being written, or the app is not in front, where
+   * Android lets it use the model.
+   */
   | 'busy'
   /** `cancel` stopped the answer. */
   | 'cancelled'
-  /** The app is not in front, where Android lets it use the model. */
-  | 'in-background'
   /**
    * The input, or the input with its answer, is longer than the model can
    * hold. Send less of it.
    */
-  | 'too-long'
+  | 'too-large'
   /** The model does not answer this, for safety. */
   | 'refused'
   /** The model does not know the language. */
@@ -146,7 +147,7 @@ export interface OnDeviceAiModule {
   /**
    * Gets the model ready, so the next call answers sooner. Downloads it
    * when `availability` is `"downloadable"`, which can take minutes, and
-   * emits `onDownloadProgress`. Call it when the user opens the screen
+   * emits `onDownloadProgressed`. Call it when the user opens the screen
    * that needs it. A browser downloads only after the user pressed
    * something. iOS downloads its model by itself, so there it fails with
    * `"not-ready"` until that is done.
@@ -164,7 +165,7 @@ export interface OnDeviceAiModule {
    * Available on Android, iOS, and Web only. On other platforms the listener is
    * never called.
    */
-  onDownloadProgress(listener: (event: AiDownloadProgress) => void): Subscription;
+  onDownloadProgressed(listener: (event: AiDownloadProgress) => void): Subscription;
 
   /**
    * Answers `prompt` with text. One answer is written at a time.
@@ -183,7 +184,7 @@ export interface OnDeviceAiModule {
    * Available on Android, iOS, and Web only. On other platforms the listener is
    * never called.
    */
-  onText(listener: (event: AiText) => void): Subscription;
+  onTextChanged(listener: (event: AiText) => void): Subscription;
 
   /**
    * Answers `prompt` with a value that fits `schema`, for sorting text into

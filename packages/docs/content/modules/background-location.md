@@ -34,7 +34,7 @@ export async function startRun(): Promise<boolean> {
   const access = await BackgroundLocation.requestPermission();
   if (access === "denied") return false;
   await BackgroundLocation.start({
-    notificationTitle: "Your run is being recorded",
+    notificationAndroid: { title: "Your run is being recorded" },
     accuracy: "high",
   });
   return true;
@@ -134,7 +134,7 @@ To show a notification for it, call
 
 ## In the background
 
-- **Android** shows your `notificationTitle` while `start` goes on. From Android
+- **Android** shows your `notificationAndroid` while `start` goes on. From Android
   13 on, the notification appears in the list only when the user allowed
   notifications; the tracking works either way.
 - **iOS** shows its own mark in the status bar.
@@ -146,7 +146,7 @@ To show a notification for it, call
 - **A closed app on Android:** `start` goes on, also after the user closed the
   app. It ends when the device restarts, when the user stops the app or takes the
   permission back in the settings, or when Android cannot start it again.
-- `tracking()` tells whether `start` goes on. It is `false` once the user took the
+- `isTracking()` tells whether `start` goes on. It is `false` once the user took the
   permission back. Ask it when the app opens, to show
   the right button or to call `start` again.
 
@@ -163,7 +163,7 @@ together.
 | Code                | When                                                | Then                                  |
 | ------------------- | --------------------------------------------------- | ------------------------------------- |
 | `permission-denied` | The user did not allow what the call needs          | Explain why, and link to the settings |
-| `not-visible`       | `start` was called while the app is not on screen   | Start it from a button                |
+| `busy`              | `start` was called while the app is not on screen   | Start it from a button                |
 | `unavailable`       | Location is off                                     | Ask the user to turn it on            |
-| `invalid-area`      | An area is wrong, or there are too many             | Read `message`, which names it        |
+| `invalid-input`     | An area is wrong, or there are too many             | Read `message`, which names it        |
 | `failed`            | Anything else; `message` holds what the system said | Show it                               |

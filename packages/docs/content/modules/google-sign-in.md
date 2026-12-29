@@ -122,7 +122,7 @@ account to use.
 
 ## When the user deletes their account
 
-`revoke` takes back what the user allowed your app, and signs out. Google then
+`unlink` takes back what the user allowed your app, and signs out. Google then
 asks for permission again at the next sign-in. Both stores ask an app with
 accounts to let people delete theirs, and this is Google's part of it.
 
@@ -131,10 +131,10 @@ import { GoogleSignIn, GoogleSignInError } from "@crosstive/google-sign-in";
 
 async function forgetGoogle() {
   try {
-    await GoogleSignIn.revoke();
+    await GoogleSignIn.unlink();
   } catch (error) {
     // Nobody signed in with Google on this device, so there is nothing to undo.
-    if (error instanceof GoogleSignInError && error.code === "signed-out")
+    if (error instanceof GoogleSignInError && error.code === "not-signed-in")
       return;
     throw error;
   }
@@ -142,8 +142,8 @@ async function forgetGoogle() {
 ```
 
 It is about the account that signed in last **on this device**, since the
-version of the app that has `revoke`. For a user who signed in elsewhere it
-fails with `signed-out`, and they can remove the app under
+version of the app that has `unlink`. For a user who signed in elsewhere it
+fails with `not-signed-in`, and they can remove the app under
 [their Google Account's connections](https://myaccount.google.com/connections).
 
 ## Platform notes
@@ -155,9 +155,9 @@ fails with `signed-out`, and they can remove the app under
   account on the device or adds one.
 - **`signOut` on Android** clears what Credential Manager remembers for the
   app. **On iOS** every `signIn` already asks Google for the account chooser, so
-  there is only the token for `revoke` to forget. Neither signs the user out of
-  Google or takes back the app's access; `revoke` does the latter.
-- **What `revoke` needs is kept on the device**: Google's refresh token in the
+  there is only the token for `unlink` to forget. Neither signs the user out of
+  Google or takes back the app's access; `unlink` does the latter.
+- **What `unlink` needs is kept on the device**: Google's refresh token in the
   Keychain on iOS, and the account's email address in the app's own storage on
   Android.
 - **A wrong package name or SHA-1 on Android** often looks like a closed
@@ -166,7 +166,7 @@ fails with `signed-out`, and they can remove the app under
   correctly.
 - **`signIn` reports `network` on iOS only**, when the token request fails. With
   no connection before that, Google's page shows its own error and the user
-  closes it. Android reports a connection failure as `failed`. `revoke` reports
+  closes it. Android reports a connection failure as `failed`. `unlink` reports
   `network` on both.
 - **`unavailable` on Android** means the device has no Google Play services,
   or no Google account can be used.

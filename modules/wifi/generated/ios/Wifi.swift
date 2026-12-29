@@ -14,17 +14,17 @@ public struct WifiCredentials: Equatable, Sendable {
     public var securityAndroid: WifiSecurity?
     /// Whether the network does not send its name. Android ignores it with
     /// `is_prefix`.
-    public var isHidden: Bool?
+    public var hidden: Bool?
     /// Whether `name` is only the beginning, such as `Camera-` for a device
     /// that ends its name with a number. For `join`: with `save`, Android
     /// fails with `InvalidInput`.
     public var isPrefix: Bool?
 
-    public init(name: String, password: String?, securityAndroid: WifiSecurity?, isHidden: Bool?, isPrefix: Bool?) {
+    public init(name: String, password: String?, securityAndroid: WifiSecurity?, hidden: Bool?, isPrefix: Bool?) {
         self.name = name
         self.password = password
         self.securityAndroid = securityAndroid
-        self.isHidden = isHidden
+        self.hidden = hidden
         self.isPrefix = isPrefix
     }
 }
@@ -34,7 +34,7 @@ extension WifiCredentials: Wire {
         name = try String(from: &reader)
         password = try Optional<String>(from: &reader)
         securityAndroid = try Optional<WifiSecurity>(from: &reader)
-        isHidden = try Optional<Bool>(from: &reader)
+        hidden = try Optional<Bool>(from: &reader)
         isPrefix = try Optional<Bool>(from: &reader)
     }
 
@@ -42,7 +42,7 @@ extension WifiCredentials: Wire {
         name.write(to: &writer)
         password.write(to: &writer)
         securityAndroid.write(to: &writer)
-        isHidden.write(to: &writer)
+        hidden.write(to: &writer)
         isPrefix.write(to: &writer)
     }
 }
@@ -127,7 +127,7 @@ extension WifiSecurity: Wire {
 /// Why a network could not be used.
 public enum WifiError: Error, Equatable, Sendable {
     /// This system does not let apps do this.
-    case unsupported
+    case unavailable
     /// The name or the password cannot be right.
     ///
     /// - `message`: What is wrong.
@@ -145,7 +145,7 @@ public enum WifiError: Error, Equatable, Sendable {
 extension WifiError: Wire {
     public init(from reader: inout WireReader) throws {
         switch try UInt32(from: &reader) {
-        case 0: self = .unsupported
+        case 0: self = .unavailable
         case 1:
             self = .invalidInput(
                 message: try String(from: &reader)
@@ -162,7 +162,7 @@ extension WifiError: Wire {
 
     public func write(to writer: inout WireWriter) {
         switch self {
-        case .unsupported:
+        case .unavailable:
             UInt32(0).write(to: &writer)
         case let .invalidInput(message):
             UInt32(1).write(to: &writer)

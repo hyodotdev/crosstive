@@ -379,11 +379,11 @@
           ]
         },
         {
-          "name": "FileUnreadable",
+          "name": "Unreadable",
           "docs": "The file to upload cannot be read."
         },
         {
-          "name": "FileUnwritable",
+          "name": "Unwritable",
           "docs": "The file to download to cannot be written.",
           "fields": [
             {

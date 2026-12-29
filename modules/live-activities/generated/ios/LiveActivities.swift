@@ -10,12 +10,12 @@ public struct LiveActivityContent: Equatable, Sendable {
     /// A line below the title.
     public var text: String?
     /// The state in a few characters, such as "8 min", for the Dynamic Island
-    /// and Android's status bar. Up to 7 always fit. The time of `ends_at_ms`
-    /// or `started_at_ms` when missing.
+    /// and Android's status bar. Up to 7 always fit. The time of `ends_at`
+    /// or `started_at` when missing.
     public var shortText: String?
     /// The SF Symbol on iOS, such as `bicycle`. Android shows the app's
     /// notification icon.
-    public var symbol: String?
+    public var symbolIOS: String?
     /// `file://` or `https://` URI of a picture beside the text.
     public var imageUri: String?
     /// How much is done, from 0 to 1. Draws a bar.
@@ -23,11 +23,11 @@ public struct LiveActivityContent: Equatable, Sendable {
     /// Divides the bar into this many parts, from 2 to 12.
     public var steps: UInt32?
     /// Counts up from this time, in milliseconds since 1970.
-    public var startedAtMs: Double?
+    public var startedAt: Double?
     /// Counts down to this time, in milliseconds since 1970. Wins over
-    /// `started_at_ms`; with both and without `progress`, iOS fills the bar
+    /// `started_at`; with both and without `progress`, iOS fills the bar
     /// as time passes.
-    public var endsAtMs: Double?
+    public var endsAt: Double?
     /// Color of the bar, the symbol, and the time, as `#RRGGBB`.
     public var color: String?
     /// The link a tap opens the app with. Only opens the app when missing.
@@ -35,16 +35,16 @@ public struct LiveActivityContent: Equatable, Sendable {
     /// Up to two buttons.
     public var buttons: [LiveActivityButton]?
 
-    public init(title: String, text: String?, shortText: String?, symbol: String?, imageUri: String?, progress: Double?, steps: UInt32?, startedAtMs: Double?, endsAtMs: Double?, color: String?, url: String?, buttons: [LiveActivityButton]?) {
+    public init(title: String, text: String?, shortText: String?, symbolIOS: String?, imageUri: String?, progress: Double?, steps: UInt32?, startedAt: Double?, endsAt: Double?, color: String?, url: String?, buttons: [LiveActivityButton]?) {
         self.title = title
         self.text = text
         self.shortText = shortText
-        self.symbol = symbol
+        self.symbolIOS = symbolIOS
         self.imageUri = imageUri
         self.progress = progress
         self.steps = steps
-        self.startedAtMs = startedAtMs
-        self.endsAtMs = endsAtMs
+        self.startedAt = startedAt
+        self.endsAt = endsAt
         self.color = color
         self.url = url
         self.buttons = buttons
@@ -56,12 +56,12 @@ extension LiveActivityContent: Wire {
         title = try String(from: &reader)
         text = try Optional<String>(from: &reader)
         shortText = try Optional<String>(from: &reader)
-        symbol = try Optional<String>(from: &reader)
+        symbolIOS = try Optional<String>(from: &reader)
         imageUri = try Optional<String>(from: &reader)
         progress = try Optional<Double>(from: &reader)
         steps = try Optional<UInt32>(from: &reader)
-        startedAtMs = try Optional<Double>(from: &reader)
-        endsAtMs = try Optional<Double>(from: &reader)
+        startedAt = try Optional<Double>(from: &reader)
+        endsAt = try Optional<Double>(from: &reader)
         color = try Optional<String>(from: &reader)
         url = try Optional<String>(from: &reader)
         buttons = try Optional<Array<LiveActivityButton>>(from: &reader)
@@ -71,12 +71,12 @@ extension LiveActivityContent: Wire {
         title.write(to: &writer)
         text.write(to: &writer)
         shortText.write(to: &writer)
-        symbol.write(to: &writer)
+        symbolIOS.write(to: &writer)
         imageUri.write(to: &writer)
         progress.write(to: &writer)
         steps.write(to: &writer)
-        startedAtMs.write(to: &writer)
-        endsAtMs.write(to: &writer)
+        startedAt.write(to: &writer)
+        endsAt.write(to: &writer)
         color.write(to: &writer)
         url.write(to: &writer)
         buttons.write(to: &writer)
@@ -113,25 +113,25 @@ public struct StartOptions: Equatable, Sendable {
     /// Names the live activity, such as the number of an order. A new id when
     /// missing.
     public var id: String?
-    /// iOS: gets a token for a server to update it, in `push_token_ios`.
+    /// Gets a token for a server to update it, in `push_token_changed_ios`.
     /// `false` when missing.
-    public var push: Bool?
+    public var pushIOS: Bool?
 
-    public init(id: String?, push: Bool?) {
+    public init(id: String?, pushIOS: Bool?) {
         self.id = id
-        self.push = push
+        self.pushIOS = pushIOS
     }
 }
 
 extension StartOptions: Wire {
     public init(from reader: inout WireReader) throws {
         id = try Optional<String>(from: &reader)
-        push = try Optional<Bool>(from: &reader)
+        pushIOS = try Optional<Bool>(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
         id.write(to: &writer)
-        push.write(to: &writer)
+        pushIOS.write(to: &writer)
     }
 }
 
@@ -160,25 +160,25 @@ public struct EndOptions: Equatable, Sendable {
     /// What stays on the Lock Screen or in the notifications, such as
     /// "Delivered". Nothing stays when missing.
     public var content: LiveActivityContent?
-    /// How long `content` stays, in seconds. The system decides when missing.
+    /// How long `content` stays, in milliseconds. The system decides when missing.
     /// iOS removes it after four hours at the latest.
-    public var keepSeconds: Double?
+    public var keepMs: Double?
 
-    public init(content: LiveActivityContent?, keepSeconds: Double?) {
+    public init(content: LiveActivityContent?, keepMs: Double?) {
         self.content = content
-        self.keepSeconds = keepSeconds
+        self.keepMs = keepMs
     }
 }
 
 extension EndOptions: Wire {
     public init(from reader: inout WireReader) throws {
         content = try Optional<LiveActivityContent>(from: &reader)
-        keepSeconds = try Optional<Double>(from: &reader)
+        keepMs = try Optional<Double>(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
         content.write(to: &writer)
-        keepSeconds.write(to: &writer)
+        keepMs.write(to: &writer)
     }
 }
 
@@ -262,21 +262,23 @@ extension LiveActivityPermission: Wire {
 /// Why a call failed.
 public enum LiveActivitiesError: Error, Equatable, Sendable {
     /// The system is too old: before iOS 16.2.
-    case unsupported
+    case unavailable
     /// The user does not allow them.
-    case notPermitted
+    case permissionDenied
     /// iOS starts one only while the app is in front.
-    case notInFront
-    /// Too many run already, or the content is larger than 4 KB.
-    case tooMuch
+    case busy
+    /// As many run already as the system allows.
+    case tooMany
+    /// The content is larger than 4 KB.
+    case tooLarge
     /// No live activity with this id runs.
-    case notRunning
+    case notFound
     /// The picture could not be read.
-    case imageUnreadable
+    case unreadable
     /// The content cannot be shown.
     ///
     /// - `message`: What is wrong with it.
-    case invalidContent(message: String)
+    case invalidInput(message: String)
     /// The system reported a failure.
     ///
     /// - `message`: What it reported.
@@ -286,17 +288,18 @@ public enum LiveActivitiesError: Error, Equatable, Sendable {
 extension LiveActivitiesError: Wire {
     public init(from reader: inout WireReader) throws {
         switch try UInt32(from: &reader) {
-        case 0: self = .unsupported
-        case 1: self = .notPermitted
-        case 2: self = .notInFront
-        case 3: self = .tooMuch
-        case 4: self = .notRunning
-        case 5: self = .imageUnreadable
-        case 6:
-            self = .invalidContent(
+        case 0: self = .unavailable
+        case 1: self = .permissionDenied
+        case 2: self = .busy
+        case 3: self = .tooMany
+        case 4: self = .tooLarge
+        case 5: self = .notFound
+        case 6: self = .unreadable
+        case 7:
+            self = .invalidInput(
                 message: try String(from: &reader)
             )
-        case 7:
+        case 8:
             self = .failed(
                 message: try String(from: &reader)
             )
@@ -306,23 +309,25 @@ extension LiveActivitiesError: Wire {
 
     public func write(to writer: inout WireWriter) {
         switch self {
-        case .unsupported:
+        case .unavailable:
             UInt32(0).write(to: &writer)
-        case .notPermitted:
+        case .permissionDenied:
             UInt32(1).write(to: &writer)
-        case .notInFront:
+        case .busy:
             UInt32(2).write(to: &writer)
-        case .tooMuch:
+        case .tooMany:
             UInt32(3).write(to: &writer)
-        case .notRunning:
+        case .tooLarge:
             UInt32(4).write(to: &writer)
-        case .imageUnreadable:
+        case .notFound:
             UInt32(5).write(to: &writer)
-        case let .invalidContent(message):
+        case .unreadable:
             UInt32(6).write(to: &writer)
+        case let .invalidInput(message):
+            UInt32(7).write(to: &writer)
             message.write(to: &writer)
         case let .failed(message):
-            UInt32(7).write(to: &writer)
+            UInt32(8).write(to: &writer)
             message.write(to: &writer)
         }
     }
@@ -373,12 +378,12 @@ public protocol LiveActivitiesSpec: AnyObject {
     func removed() -> AsyncStream<RemovedLiveActivity>
 
     /// A token for Apple's push service, for a server that updates a live
-    /// activity started with `options.push`, or starts one from iOS 17.2. A
+    /// activity started with `options.push_ios`, or starts one from iOS 17.2. A
     /// new token replaces the last one.
     ///
     /// Called when the first listener subscribes. The stream ends when the
     /// last one leaves; stop the source in the stream's `onTermination`.
-    func pushTokenIOS() -> AsyncStream<LiveActivityToken>
+    func pushTokenChangedIOS() -> AsyncStream<LiveActivityToken>
 
     /// Runs when the JavaScript that used the module is gone, such as on a
     /// reload. Stop what it started; the next JavaScript gets the same instance.

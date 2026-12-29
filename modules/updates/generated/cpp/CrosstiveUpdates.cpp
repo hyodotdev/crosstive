@@ -59,34 +59,34 @@ jsi::Value RunningUpdateCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
 void UpdateCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
   auto object = crosstive::asObject(rt, value, what);
   crosstive::Str::write(rt, object.getProperty(rt, "id"), w, "id");
-  crosstive::F64::write(rt, object.getProperty(rt, "createdMs"), w, "createdMs");
+  crosstive::F64::write(rt, object.getProperty(rt, "createdAt"), w, "createdAt");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "message"), w, "message");
-  crosstive::F64::write(rt, object.getProperty(rt, "sizeBytes"), w, "sizeBytes");
-  crosstive::Bool::write(rt, object.getProperty(rt, "isBuiltIn"), w, "isBuiltIn");
-  crosstive::Bool::write(rt, object.getProperty(rt, "isDownloaded"), w, "isDownloaded");
+  crosstive::F64::write(rt, object.getProperty(rt, "size"), w, "size");
+  crosstive::Bool::write(rt, object.getProperty(rt, "builtIn"), w, "builtIn");
+  crosstive::Bool::write(rt, object.getProperty(rt, "downloaded"), w, "downloaded");
 }
 
 jsi::Value UpdateCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   jsi::Object object(rt);
   object.setProperty(rt, "id", crosstive::Str::read(rt, r));
-  object.setProperty(rt, "createdMs", crosstive::F64::read(rt, r));
+  object.setProperty(rt, "createdAt", crosstive::F64::read(rt, r));
   object.setProperty(rt, "message", crosstive::Opt<crosstive::Str>::read(rt, r));
-  object.setProperty(rt, "sizeBytes", crosstive::F64::read(rt, r));
-  object.setProperty(rt, "isBuiltIn", crosstive::Bool::read(rt, r));
-  object.setProperty(rt, "isDownloaded", crosstive::Bool::read(rt, r));
+  object.setProperty(rt, "size", crosstive::F64::read(rt, r));
+  object.setProperty(rt, "builtIn", crosstive::Bool::read(rt, r));
+  object.setProperty(rt, "downloaded", crosstive::Bool::read(rt, r));
   return object;
 }
 
 void UpdateProgressCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
   auto object = crosstive::asObject(rt, value, what);
-  crosstive::F64::write(rt, object.getProperty(rt, "receivedBytes"), w, "receivedBytes");
-  crosstive::F64::write(rt, object.getProperty(rt, "totalBytes"), w, "totalBytes");
+  crosstive::F64::write(rt, object.getProperty(rt, "bytes"), w, "bytes");
+  crosstive::F64::write(rt, object.getProperty(rt, "total"), w, "total");
 }
 
 jsi::Value UpdateProgressCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   jsi::Object object(rt);
-  object.setProperty(rt, "receivedBytes", crosstive::F64::read(rt, r));
-  object.setProperty(rt, "totalBytes", crosstive::F64::read(rt, r));
+  object.setProperty(rt, "bytes", crosstive::F64::read(rt, r));
+  object.setProperty(rt, "total", crosstive::F64::read(rt, r));
   return object;
 }
 
@@ -112,14 +112,14 @@ struct UpdatesErrorCodec {
   }
 };
 
-using ProgressEvent = crosstive::Event<Abi, UpdateProgressCodec>;
+using ProgressedEvent = crosstive::Event<Abi, UpdateProgressCodec>;
 using DownloadedEvent = crosstive::Event<Abi, UpdateCodec>;
 
 } // namespace crosstive::generated::updates
 
 struct CrosstiveUpdates::Events {
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_TVOS
-  crosstive::generated::updates::ProgressEvent progress{&cts_updates_progress_subscribe, &cts_updates_progress_unsubscribe};
+  crosstive::generated::updates::ProgressedEvent progressed{&cts_updates_progressed_subscribe, &cts_updates_progressed_unsubscribe};
 #endif
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_TVOS
   crosstive::generated::updates::DownloadedEvent downloaded{&cts_updates_downloaded_subscribe, &cts_updates_downloaded_unsubscribe};
@@ -194,11 +194,11 @@ jsi::Value setChannel_(jsi::Runtime &rt, react::TurboModule &turboModule, const 
 #endif
 }
 
-jsi::Value onProgress_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+jsi::Value onProgressed_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_TVOS
-  crosstive::requireArgs(rt, count, 1, "Updates.onProgress");
+  crosstive::requireArgs(rt, count, 1, "Updates.onProgressed");
   auto &module = static_cast<CrosstiveUpdates &>(turboModule);
-  return module.events->progress.add(rt, module.invoker(), args[0]);
+  return module.events->progressed.add(rt, module.invoker(), args[0]);
 #else
   return crosstive::silentSubscription(rt);
 #endif
@@ -226,6 +226,6 @@ CrosstiveUpdates::CrosstiveUpdates(std::shared_ptr<facebook::react::CallInvoker>
   methodMap_["download"] = MethodMetadata{0, crosstive::generated::updates::download_};
   methodMap_["reload"] = MethodMetadata{0, crosstive::generated::updates::reload_};
   methodMap_["setChannel"] = MethodMetadata{1, crosstive::generated::updates::setChannel_};
-  methodMap_["onProgress"] = MethodMetadata{1, crosstive::generated::updates::onProgress_};
+  methodMap_["onProgressed"] = MethodMetadata{1, crosstive::generated::updates::onProgressed_};
   methodMap_["onDownloaded"] = MethodMetadata{1, crosstive::generated::updates::onDownloaded_};
 }

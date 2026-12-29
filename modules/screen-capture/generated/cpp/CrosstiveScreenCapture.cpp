@@ -163,15 +163,15 @@ jsi::Value preventedTags_(jsi::Runtime &rt, react::TurboModule &turboModule, con
 #endif
 }
 
-jsi::Value recording_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+jsi::Value isRecording_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS
-  crosstive::requireArgs(rt, count, 0, "ScreenCapture.recording");
+  crosstive::requireArgs(rt, count, 0, "ScreenCapture.isRecording");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_screen_capture_recording(context, &crosstive::complete<Abi, crosstive::Bool, crosstive::NoError>);
+    cts_screen_capture_is_recording(context, &crosstive::complete<Abi, crosstive::Bool, crosstive::NoError>);
   });
 #else
-  return crosstive::rejectUnavailable(rt, Abi::name, "recording");
+  return crosstive::rejectUnavailable(rt, Abi::name, "isRecording");
 #endif
 }
 
@@ -219,7 +219,7 @@ CrosstiveScreenCapture::CrosstiveScreenCapture(std::shared_ptr<facebook::react::
   methodMap_["prevent"] = MethodMetadata{1, crosstive::generated::screen_capture::prevent_};
   methodMap_["allow"] = MethodMetadata{1, crosstive::generated::screen_capture::allow_};
   methodMap_["preventedTags"] = MethodMetadata{0, crosstive::generated::screen_capture::preventedTags_};
-  methodMap_["recording"] = MethodMetadata{0, crosstive::generated::screen_capture::recording_};
+  methodMap_["isRecording"] = MethodMetadata{0, crosstive::generated::screen_capture::isRecording_};
   methodMap_["capture"] = MethodMetadata{1, crosstive::generated::screen_capture::capture_};
   methodMap_["onScreenshotTaken"] = MethodMetadata{1, crosstive::generated::screen_capture::onScreenshotTaken_};
   methodMap_["onRecordingChanged"] = MethodMetadata{1, crosstive::generated::screen_capture::onRecordingChanged_};

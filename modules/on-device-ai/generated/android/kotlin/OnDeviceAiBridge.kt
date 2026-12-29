@@ -45,28 +45,28 @@ internal object OnDeviceAiBridge {
         onDeviceAiErrorOr { module.prepare(); ByteArray(0) }
     }
 
-    private val downloadProgressSources = EventSources()
+    private val downloadProgressedSources = EventSources()
 
     @JvmStatic
-    fun downloadProgressSubscribe(context: Long, emit: Long) =
-        downloadProgressSources.subscribe(context, emit, module.downloadProgress()) { aiDownloadProgress(it) }
+    fun downloadProgressedSubscribe(context: Long, emit: Long) =
+        downloadProgressedSources.subscribe(context, emit, module.downloadProgressed()) { aiDownloadProgress(it) }
 
     @JvmStatic
-    fun downloadProgressUnsubscribe(context: Long) = downloadProgressSources.unsubscribe(context)
+    fun downloadProgressedUnsubscribe(context: Long) = downloadProgressedSources.unsubscribe(context)
 
     @JvmStatic
     fun generate(a0: ByteArray, a1: ByteArray, context: Long, done: Long) = calls.launch(context, done) {
         onDeviceAiErrorOr { val value = module.generate(a0.decodeToString(), decode(a1) { generateOptions() }); encode { string(value) } }
     }
 
-    private val textSources = EventSources()
+    private val textChangedSources = EventSources()
 
     @JvmStatic
-    fun textSubscribe(context: Long, emit: Long) =
-        textSources.subscribe(context, emit, module.text()) { aiText(it) }
+    fun textChangedSubscribe(context: Long, emit: Long) =
+        textChangedSources.subscribe(context, emit, module.textChanged()) { aiText(it) }
 
     @JvmStatic
-    fun textUnsubscribe(context: Long) = textSources.unsubscribe(context)
+    fun textChangedUnsubscribe(context: Long) = textChangedSources.unsubscribe(context)
 
     @JvmStatic
     fun generateJson(a0: ByteArray, a1: ByteArray, a2: ByteArray, context: Long, done: Long) = calls.launch(context, done) {

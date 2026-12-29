@@ -14,7 +14,7 @@ const module: PlatformModule = {
     {kind: 'unavailable', name: 'requestPermission', call: 'async'},
     {kind: 'unavailable', name: 'setAlarm', call: 'async'},
     {kind: 'unavailable', name: 'setAlarmAt', call: 'async'},
-    {kind: 'unavailable', name: 'startTimer', call: 'async'},
+    {kind: 'unavailable', name: 'setTimer', call: 'async'},
     {kind: 'unavailable', name: 'pauseTimer', call: 'async'},
     {kind: 'unavailable', name: 'resumeTimer', call: 'async'},
     {kind: 'unavailable', name: 'stop', call: 'async'},

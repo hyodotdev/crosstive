@@ -19,10 +19,10 @@ pub trait BackgroundLocation {
     #[crosstive::requires(android = "android.permission.ACCESS_COARSE_LOCATION")]
     #[crosstive::requires(android = "android.permission.ACCESS_FINE_LOCATION")]
     #[crosstive::requires(android = "android.permission.ACCESS_BACKGROUND_LOCATION")]
-    async fn request_permission(&self) -> BackgroundLocationAccess;
+    async fn request_permission(&self) -> BackgroundLocationPermission;
 
     /// Returns the access without asking.
-    async fn permission(&self) -> BackgroundLocationAccess;
+    async fn permission(&self) -> BackgroundLocationPermission;
 
     /// Follows the device until `stop`, also in the background, and reports it
     /// with `moved`. Call it while the app is on screen: `WhileInUse` is enough
@@ -33,7 +33,7 @@ pub trait BackgroundLocation {
     async fn stop(&self);
 
     /// Whether `start` still follows the device.
-    async fn tracking(&self) -> bool;
+    async fn is_tracking(&self) -> bool;
 
     /// The device moved. Listen in a file that `index.js` imports, not in a
     /// component: no screen exists in the background. A listener first gets the
@@ -57,7 +57,7 @@ pub trait BackgroundLocation {
 
 /// When the app may read the location.
 #[crosstive::enumeration]
-pub enum BackgroundLocationAccess {
+pub enum BackgroundLocationPermission {
     /// Always, also when the app is closed.
     Always,
     /// While the app is on screen, and while `start` goes on.
@@ -71,15 +71,22 @@ pub enum BackgroundLocationAccess {
 /// How to follow the device.
 #[crosstive::record]
 pub struct TrackingOptions {
-    /// The title of the notification that Android shows while it goes on.
-    pub notification_title: String,
-    /// Its text.
-    pub notification_text: Option<String>,
+    /// The notification that Android shows while it goes on.
+    pub notification_android: TrackingNotification,
     /// How exact the positions are. `Balanced` unless set.
     pub accuracy: Option<TrackingAccuracy>,
     /// Meters the device moves before `moved` reports it again. `10` unless
     /// set.
     pub distance: Option<f64>,
+}
+
+/// What the user reads while Android tells the app where the device is.
+#[crosstive::record]
+pub struct TrackingNotification {
+    /// The title.
+    pub title: String,
+    /// The text below it.
+    pub text: Option<String>,
 }
 
 /// How exact a position must be. More exact takes more battery.
@@ -110,7 +117,7 @@ pub struct TrackedPosition {
     /// known.
     pub course: Option<f64>,
     /// When the device was there, in milliseconds since 1970.
-    pub time: f64,
+    pub at: f64,
 }
 
 /// A circle on the map.
@@ -135,7 +142,7 @@ pub struct AreaCrossing {
     /// `true` when it entered, `false` when it left.
     pub entered: bool,
     /// When, in milliseconds since 1970.
-    pub time: f64,
+    pub at: f64,
 }
 
 /// Why a BackgroundLocation operation failed.
@@ -144,12 +151,12 @@ pub enum BackgroundLocationError {
     /// The user did not allow what the call needs.
     PermissionDenied,
     /// `start` was called while the app is not on screen.
-    NotVisible,
+    Busy,
     /// Location is turned off, or the device has no source for it.
     Unavailable,
     /// An area is not valid, or there are more than the system takes: 20 on
     /// iOS, 100 on Android.
-    InvalidArea {
+    InvalidInput {
         /// Which one, and why.
         message: String,
     },

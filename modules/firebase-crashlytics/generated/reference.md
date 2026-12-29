@@ -32,11 +32,11 @@ Available on Android and iOS only. On other platforms it does nothing.
 #### `setUserId`
 
 ```ts
-FirebaseCrashlytics.setUserId(id: string): Promise<void>
+FirebaseCrashlytics.setUserId(id?: string | null): Promise<void>
 ```
 
 Sets the ID that reports carry, so a user's crashes can be found.
-An empty text removes it. Do not use a name or an email address.
+`null` removes it. Do not use a name or an email address.
 
 Throws [`FirebaseCrashlyticsError`](#firebasecrashlyticserror).
 
@@ -71,10 +71,10 @@ Throws [`FirebaseCrashlyticsError`](#firebasecrashlyticserror).
 Available on Android and iOS only. On other platforms it rejects with a
 `CrosstiveError` with code `unavailable`.
 
-#### `collectionEnabled`
+#### `isCollectionEnabled`
 
 ```ts
-FirebaseCrashlytics.collectionEnabled(): Promise<boolean>
+FirebaseCrashlytics.isCollectionEnabled(): Promise<boolean>
 ```
 
 Whether collection is on.
@@ -84,10 +84,10 @@ Throws [`FirebaseCrashlyticsError`](#firebasecrashlyticserror).
 Available on Android and iOS only. On other platforms it rejects with a
 `CrosstiveError` with code `unavailable`.
 
-#### `crashedLastRun`
+#### `didCrashLastRun`
 
 ```ts
-FirebaseCrashlytics.crashedLastRun(): Promise<boolean>
+FirebaseCrashlytics.didCrashLastRun(): Promise<boolean>
 ```
 
 Whether the app crashed the last time it ran.
@@ -123,10 +123,10 @@ Throws [`FirebaseCrashlyticsError`](#firebasecrashlyticserror).
 Available on Android and iOS only. On other platforms it rejects with a
 `CrosstiveError` with code `unavailable`.
 
-#### `deleteUnsentReports`
+#### `removeUnsentReports`
 
 ```ts
-FirebaseCrashlytics.deleteUnsentReports(): Promise<void>
+FirebaseCrashlytics.removeUnsentReports(): Promise<void>
 ```
 
 Deletes the waiting reports.

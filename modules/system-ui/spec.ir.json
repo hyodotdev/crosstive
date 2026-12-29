@@ -108,8 +108,17 @@
       "docs": "Why a SystemUi operation failed.",
       "variants": [
         {
-          "name": "InvalidColor",
-          "docs": "The color is not `#RRGGBB`."
+          "name": "InvalidInput",
+          "docs": "The color is not `#RRGGBB`.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "Which value, and why."
+            }
+          ]
         }
       ]
     }

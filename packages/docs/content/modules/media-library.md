@@ -20,7 +20,7 @@ export function NewestPhoto() {
     try {
       const access = await MediaLibrary.requestPermission();
       if (access === "denied") return;
-      const [newest] = await MediaLibrary.photos(0, 1);
+      const [newest] = await MediaLibrary.photos({ limit: 1 });
       if (newest) setUri(await MediaLibrary.thumbnail(newest.id, 512));
     } catch (error) {
       Alert.alert("Could not show the photo", String(error));
@@ -64,12 +64,12 @@ a text, so compare it: `if ("denied")` is true too.
 
 ## Reading photos
 
-`photos(offset, limit)` returns up to `limit` photos, newest first, after
-skipping `offset`, so pages follow one another:
+`photos({ offset, limit })` returns up to `limit` photos, newest first, after
+skipping `offset`, so pages follow one another. Unset, they are the newest 50:
 
 ```ts
-const first = await MediaLibrary.photos(0, 30);
-const second = await MediaLibrary.photos(30, 30);
+const first = await MediaLibrary.photos({ limit: 30 });
+const second = await MediaLibrary.photos({ offset: 30, limit: 30 });
 ```
 
 A page shorter than `limit` is the last one. A call before the user allowed
@@ -80,16 +80,16 @@ side and returns its `file://` URI. The same photo and size return the same file
 until the user edits the photo or the system deletes the file. For a full-screen
 view, pass the screen's longer side in pixels.
 
-`created` is in seconds since 1970, and a JavaScript `Date` counts milliseconds:
+`createdAt` is in milliseconds since 1970, as a JavaScript `Date` counts:
 
 ```ts
-const [newest] = await MediaLibrary.photos(0, 1);
-const taken = new Date(newest.created * 1000);
+const [newest] = await MediaLibrary.photos({ limit: 1 });
+const taken = new Date(newest.createdAt);
 ```
 
 ## List videos
 
-`videos(offset, limit)` pages through the videos the way `photos` does. Each has
+`videos({ offset, limit })` pages through the videos the way `photos` does. Each has
 its length in `durationMs`, and `thumbnail` takes its ID too.
 
 **Android 13 and later** have a permission of their own for videos. The module does
@@ -120,7 +120,7 @@ export function NewestVideos() {
   const load = async () => {
     try {
       if ((await MediaLibrary.requestPermission()) === "denied") return;
-      const videos = await MediaLibrary.videos(0, 10);
+      const videos = await MediaLibrary.videos({ limit: 10 });
       setShown(
         await Promise.all(
           videos.map(async (video) => ({
@@ -282,6 +282,7 @@ rejects with a `CrosstiveError` whose code is `unavailable`.
 | Code                | When                                                                    |
 | ------------------- | ----------------------------------------------------------------------- |
 | `permission-denied` | The user did not allow reading the photos, or adding to them for `save` |
+| `busy`              | `requestPermission`, `remove`: the app is not on screen                 |
 | `not-found`         | `thumbnail`, `remove`: nothing the app may read has this ID             |
 | `unreadable`        | `save`: the file is missing, or is neither a photo nor a video          |
 | `failed`            | The system reported a failure; `message` says what it reported          |

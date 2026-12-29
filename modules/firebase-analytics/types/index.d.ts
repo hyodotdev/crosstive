@@ -98,14 +98,14 @@ export interface FirebaseAnalyticsModule {
 
   /**
    * Sets how long the app may stay away before a new session starts,
-   * in seconds. 30 minutes unless set.
+   * in milliseconds. 30 minutes unless set.
    *
    * Available on Android and iOS only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
    *
    * @throws {FirebaseAnalyticsError}
    */
-  setSessionTimeout(seconds: number): Promise<void>;
+  setSessionTimeout(timeoutMs: number): Promise<void>;
 
   /**
    * Turns collection on or off. The choice is kept across starts.

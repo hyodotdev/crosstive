@@ -63,13 +63,13 @@ For an `https://` redirect such as `https://example.com/auth`:
   ```
 
   Below iOS 17.4, `authenticate` rejects an `https://` redirect with
-  `invalid-url`.
+  `invalid-input`.
 
 - **Android** checks `https://example.com/.well-known/assetlinks.json`, which
   must name the app's package and the SHA-256 of each certificate it is signed
   with. Without Auth Tab in the browser, `authenticate` rejects with `failed`.
 - **The web** needs the redirect on the same origin as the app; another origin
-  rejects with `invalid-url`.
+  rejects with `invalid-input`.
 
 ## Show a page
 
@@ -85,8 +85,8 @@ export function TermsLink() {
     try {
       await WebBrowser.open("https://example.com/terms", {
         toolbarColor: "#1E6FD9",
-        controlsColor: "#FFFFFF",
-        presentation: "full-screen",
+        controlsColorIOS: "#FFFFFF",
+        presentationIOS: "full-screen",
       });
       // The user closed the page; on the web, the tab opened.
     } catch (error) {
@@ -107,12 +107,12 @@ export function TermsLink() {
 `BrowserOptions` changes how the page looks; every field is optional:
 
 - `toolbarColor` colors the bars on iOS below 26 and on Android, and
-  `controlsColor` the buttons on iOS below 26, as `#RRGGBB`. iOS 26 draws the
-  bars as glass and ignores both. Another form rejects with `invalid-option`.
-- `readerMode` shows Safari's Reader at once on iOS when the page has it.
+  `controlsColorIOS` the buttons on iOS below 26, as `#RRGGBB`. iOS 26 draws the
+  bars as glass and ignores both. Another form rejects with `invalid-input`.
+- `readerModeIOS` shows Safari's Reader at once on iOS when the page has it.
 - `barCollapsing` shrinks the bars while the page scrolls, on iOS and Android.
-- `showTitle` shows the page's title above its address on Android.
-- `presentation` is `"sheet"`, which the user can pull down, or
+- `showTitleAndroid` shows the page's title above its address on Android.
+- `presentationIOS` is `"sheet"`, which the user can pull down, or
   `"full-screen"`, on iOS.
 
 ### Load faster on Android
@@ -332,13 +332,13 @@ reuse a session the user already has in Safari.
 
 ## Errors
 
-| Code             | When                                                                                                 |
-| ---------------- | ---------------------------------------------------------------------------------------------------- |
-| `busy`           | A page or a sign-in is already open, or the app is in the background                                 |
-| `invalid-url`    | The page is not `http`/`https`, the redirect is `http`, or the redirect cannot work on this platform |
-| `unavailable`    | No browser can show the page, or the web blocked the tab or popup; also a member the platform lacks  |
-| `invalid-option` | A color is not `#RRGGBB`; `message` names it                                                         |
-| `failed`         | The system reported an error, or Android could not hand back the redirect or bring the app back      |
+| Code            | When                                                                                                 |
+| --------------- | ---------------------------------------------------------------------------------------------------- |
+| `busy`          | A page or a sign-in is already open, or the app is in the background                                 |
+| `invalid-input` | The page is not `http`/`https`, the redirect is `http`, or the redirect cannot work on this platform |
+| `unavailable`   | No browser can show the page, or the web blocked the tab or popup; also a member the platform lacks  |
+| `invalid-input` | A color is not `#RRGGBB`; `message` names it                                                         |
+| `failed`        | The system reported an error, or Android could not hand back the redirect or bring the app back      |
 
 `failed` carries the system's message in `message`.
 

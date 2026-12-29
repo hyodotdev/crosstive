@@ -239,7 +239,7 @@
       "docs": "Why an AppIntents operation failed.",
       "variants": [
         {
-          "name": "Unsupported",
+          "name": "Unavailable",
           "docs": "The device is older than iOS 16."
         },
         {

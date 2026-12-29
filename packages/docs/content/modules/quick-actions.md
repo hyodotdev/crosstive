@@ -89,9 +89,9 @@ export const showRecentChats = (chats: Chat[]) =>
 
 ## Errors
 
-| Code              | When                                                  | Then                                |
-| ----------------- | ----------------------------------------------------- | ----------------------------------- |
-| `too-many`        | Android takes no more than `limit` actions, mostly 15 | Set fewer                           |
-| `icon-unreadable` | `iconAndroid` is not a picture the app can read       | Check the URI                       |
-| `refused`         | An `id` or a `title` is empty                         | Give each action both               |
-| `refused`         | Android refuses frequent changes in the background    | Set them while the app is on screen |
+| Code            | When                                                  | Then                                |
+| --------------- | ----------------------------------------------------- | ----------------------------------- |
+| `too-many`      | Android takes no more than `limit` actions, mostly 15 | Set fewer                           |
+| `unreadable`    | `iconAndroid` is not a picture the app can read       | Check the URI                       |
+| `invalid-input` | An `id` or a `title` is empty                         | Give each action both               |
+| `failed`        | Android refuses frequent changes in the background    | Set them while the app is on screen |

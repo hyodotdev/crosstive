@@ -106,9 +106,9 @@ export async function startAds(): Promise<boolean> {
   } catch {
     // Offline or a form error: the answer from an earlier start still counts.
   }
-  // iOS only; `status()` is null on Android.
-  if (TrackingTransparency.status() === "not-asked") {
-    await TrackingTransparency.request();
+  // iOS only; `permission()` is null on Android.
+  if (TrackingTransparency.permission() === "not-asked") {
+    await TrackingTransparency.requestPermission();
   }
   const { canRequestAds } = await GoogleMobileAds.consent();
   if (!canRequestAds) return false;
@@ -122,7 +122,7 @@ screen first needs ads. Banners and native ads wait for `start` before they
 load, so a screen can render them early. `load` starts the SDK itself.
 
 When the AdMob **Privacy & messaging** page has an IDFA explainer message,
-Google's form asks for Apple's permission itself, and `status()` is no longer
+Google's form asks for Apple's permission itself, and `permission()` is no longer
 `not-asked` after it.
 
 ### A privacy settings button
@@ -220,7 +220,7 @@ const hasAds = Platform.OS !== "web" && !Platform.isTV;
 
 /** Whether `load` holds an ad for `unitId`; never on the web and Apple TV. */
 export const adReady = async (unitId: string) =>
-  hasAds && (await GoogleMobileAds.loaded(unitId));
+  hasAds && (await GoogleMobileAds.isLoaded(unitId));
 
 /** Loads the next ad if consent allows ads. After a failure, call it again later. */
 export async function preload(
@@ -341,7 +341,7 @@ export function NextLevelButton({ onNext }: { onNext: () => void }) {
 
 `show` resolves when the user closes the ad. Each `load` keeps one ad per
 unit and replaces the one it kept. An ad expires an hour after it loads; then
-`loaded` returns `false` and `show` rejects with `not-loaded`.
+`isLoaded` returns `false` and `show` rejects with `not-loaded`.
 
 ## A rewarded ad
 
@@ -499,7 +499,7 @@ playing.
 | ----------------------------------------------------- | --------------------------------------- | ----------------------------------------- |
 | `onLoaded`                                            | `BannerAd` (size), `NativeAd` (content) | An ad arrived; a banner also on a refresh |
 | `onFailed`                                            | `BannerAd`, `NativeAd`                  | No ad arrived; `errorCode` is Google's    |
-| `onImpression`                                        | `BannerAd`, `NativeAd`                  | Google counted the ad as seen             |
+| `onImpressionRecorded`                                | `BannerAd`, `NativeAd`                  | Google counted the ad as seen             |
 | `onClicked`, `onPaid`                                 | `BannerAd`, `NativeAd`                  | The user touched the ad; it earned money  |
 | `GoogleMobileAds.onClicked`, `GoogleMobileAds.onPaid` | full-screen ads                         | The same, with the ad's `unitId`          |
 
@@ -508,13 +508,14 @@ for apps with impression-level ad revenue turned on in AdMob.
 
 ## Errors
 
-| Code             | When                                                                                       |
-| ---------------- | ------------------------------------------------------------------------------------------ |
-| `not-configured` | The app sets no AdMob app ID, or one that is not `ca-app-pub-…~…`                          |
-| `busy`           | A full-screen ad, a consent form, or the inspector shows, or the app is not in front       |
-| `not-loaded`     | `show` found no ad: `load` was not called or not finished, or the ad was shown or expired  |
-| `load-failed`    | No ad arrived; `errorCode` and `message` are Google's (no fill, network, invalid request)  |
-| `failed`         | The ad or the form could not show, consent could not update, or `volume` is outside 0 to 1 |
+| Code             | When                                                                                      |
+| ---------------- | ----------------------------------------------------------------------------------------- |
+| `not-configured` | The app sets no AdMob app ID, or one that is not `ca-app-pub-…~…`                         |
+| `busy`           | A full-screen ad, a consent form, or the inspector shows, or the app is not in front      |
+| `not-loaded`     | `show` found no ad: `load` was not called or not finished, or the ad was shown or expired |
+| `load-failed`    | No ad arrived; `errorCode` and `message` are Google's (no fill, network, invalid request) |
+| `invalid-input`  | `volume` is outside 0 to 1                                                                |
+| `failed`         | The ad or the form could not show, or consent could not update                            |
 
 A `load-failed` with no fill is normal: not every request gets an ad.
 

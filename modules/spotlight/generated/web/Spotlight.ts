@@ -13,7 +13,7 @@ const module: PlatformModule = {
     {kind: 'unavailable', name: 'set', call: 'async'},
     {kind: 'unavailable', name: 'remove', call: 'async'},
     {kind: 'unavailable', name: 'removeGroup', call: 'async'},
-    {kind: 'unavailable', name: 'removeAll', call: 'async'},
+    {kind: 'unavailable', name: 'clear', call: 'async'},
     {kind: 'unavailable', name: 'onOpened', call: 'event'},
     {kind: 'unavailable', name: 'onSearched', call: 'event'},
   ],

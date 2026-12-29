@@ -49,10 +49,10 @@ Throws [`ZipError`](#ziperror).
 
 ### Events
 
-#### `onProgress`
+#### `onProgressed`
 
 ```ts
-Zip.onProgress(listener: (event: ZipProgress) => void): Subscription
+Zip.onProgressed(listener: (event: ZipProgress) => void): Subscription
 ```
 
 How far `pack` and `unpack` are.
@@ -75,7 +75,7 @@ How to unpack.
 | Field | Type | Description |
 | --- | --- | --- |
 | `password` | `string \| null` | The password of the files. |
-| `maxSize` | `number \| null` | The most bytes to write. A small ZIP file from someone else can hold more than the device has room for. No limit unless set. |
+| `maxBytes` | `number \| null` | The most bytes to write. A small ZIP file from someone else can hold more than the device has room for. No limit unless set. |
 
 #### `ZipEntry`
 
@@ -87,7 +87,7 @@ One file or directory in a ZIP file.
 | `isDirectory` | `boolean` | Whether it is a directory. |
 | `size` | `number` | Size in bytes once unpacked. |
 | `compressedSize` | `number` | Size in bytes in the ZIP file. |
-| `isEncrypted` | `boolean` | Whether it needs a password. |
+| `encrypted` | `boolean` | Whether it needs a password. |
 
 #### `ZipProgress`
 
@@ -107,10 +107,10 @@ Why a call failed.
 
 | `code` | Fields | Description |
 | --- | --- | --- |
-| `invalid-uri` |  | The argument is not a `file://` URI or an absolute path. |
+| `invalid-input` | `message: string` | The argument is not a `file://` URI or an absolute path. |
 | `not-found` |  | There is no file or directory at the URI, or no such name in the ZIP file. |
 | `permission-denied` |  | The app may not read or write there. |
-| `invalid-zip` |  | The file is not a ZIP file, is damaged, or uses a format the module does not read. |
+| `unreadable` |  | The file is not a ZIP file, is damaged, or uses a format the module does not read. |
 | `wrong-password` |  | The files need a password, and it is missing or wrong. |
-| `too-large` |  | The files are larger than `maxSize`. What was written before stays. |
+| `too-large` |  | The files are larger than `maxBytes`. What was written before stays. |
 | `failed` | `message: string` | The operating system reported another failure, such as a full disk. |

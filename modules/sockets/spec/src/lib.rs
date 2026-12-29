@@ -119,7 +119,7 @@ pub enum SocketsError {
     /// This platform has no sockets.
     Unavailable,
     /// There is no device with this name or address, or no network.
-    Unreachable {
+    Network {
         /// What the system reported.
         message: String,
     },
@@ -128,7 +128,7 @@ pub enum SocketsError {
     /// The other side did not answer in time.
     TimedOut,
     /// The server's certificate is not trusted, or it speaks no TLS.
-    NotTrusted {
+    Untrusted {
         /// What the system reported.
         message: String,
     },
@@ -136,7 +136,7 @@ pub enum SocketsError {
     PortInUse,
     /// The system or the user does not let the app do this, such as when the
     /// user said no to the local network on iOS.
-    NotAllowed {
+    PermissionDenied {
         /// What the system reported.
         message: String,
     },

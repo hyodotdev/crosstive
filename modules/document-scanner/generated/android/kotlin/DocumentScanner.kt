@@ -49,7 +49,7 @@ sealed class DocumentScannerError : Exception() {
      * Android the scanner is not part of the app.
      */
     class PermissionDenied : DocumentScannerError()
-    /** This device cannot scan: see `available`. */
+    /** This device cannot scan: see `is_available`. */
     class Unavailable : DocumentScannerError()
     /** The scanner failed, or a page could not be saved. */
     class Failed(
@@ -73,7 +73,7 @@ interface DocumentScannerSpec {
      * Whether this device can scan. `false` on the iOS simulator, and on
      * Android without Google Play services or with too little memory.
      */
-    suspend fun available(): Boolean
+    suspend fun isAvailable(): Boolean
 
     /**
      * Opens the scanner and returns the pages, or `None` when the user left

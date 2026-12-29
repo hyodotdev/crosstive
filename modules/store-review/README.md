@@ -14,7 +14,7 @@ await StoreReview.request();
 
 // From a "Rate this app" button.
 await StoreReview.openStorePage({
-  appStoreId: "1234567890",
+  appStoreIdIOS: "1234567890",
   writeReview: true,
 });
 ```

@@ -80,8 +80,8 @@ pub trait Region {
 pub struct TimeZoneInfo {
     /// IANA identifier, such as `Asia/Seoul`.
     pub identifier: String,
-    /// Seconds ahead of UTC right now; negative when behind.
-    pub offset_seconds: i32,
+    /// Minutes ahead of UTC right now; negative when behind.
+    pub offset_minutes: i32,
 }
 ```
 
@@ -140,7 +140,7 @@ final class RegionModule: RegionSpec {
 
     func timeZone() -> TimeZoneInfo {
         let zone = TimeZone.current
-        return TimeZoneInfo(identifier: zone.identifier, offsetSeconds: Int32(zone.secondsFromGMT()))
+        return TimeZoneInfo(identifier: zone.identifier, offsetMinutes: Int32(zone.secondsFromGMT() / 60))
     }
 
     func timeZoneChanged() -> AsyncStream<TimeZoneInfo> {
@@ -193,7 +193,7 @@ class RegionModule : RegionSpec {
         val zone = TimeZone.getDefault()
         return TimeZoneInfo(
             identifier = zone.id,
-            offsetSeconds = zone.getOffset(System.currentTimeMillis()) / 1000,
+            offsetMinutes = zone.getOffset(System.currentTimeMillis()) / 60_000,
         )
     }
 
@@ -264,7 +264,7 @@ export function languages(): string[] {
 export function timeZone(): TimeZoneInfo {
   return {
     identifier: Intl.DateTimeFormat().resolvedOptions().timeZone,
-    offsetSeconds: -new Date().getTimezoneOffset() * 60,
+    offsetMinutes: -new Date().getTimezoneOffset(),
   };
 }
 
@@ -356,7 +356,7 @@ Then call it from `App.tsx`:
 import { Region } from "@crosstive/region";
 
 Region.languages(); // ["en-US", "ko-KR"]
-Region.timeZone(); // { identifier: "Asia/Seoul", offsetSeconds: 32400 }
+Region.timeZone(); // { identifier: "Asia/Seoul", offsetMinutes: 540 }
 
 const subscription = Region.onTimeZoneChanged((zone) => {
   console.log(zone.identifier);

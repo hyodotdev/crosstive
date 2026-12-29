@@ -47,11 +47,11 @@ pub trait LiveActivities {
     fn removed(&self) -> RemovedLiveActivity;
 
     /// A token for Apple's push service, for a server that updates a live
-    /// activity started with `options.push`, or starts one from iOS 17.2. A
+    /// activity started with `options.push_ios`, or starts one from iOS 17.2. A
     /// new token replaces the last one.
     #[crosstive::event]
     #[crosstive::platforms(ios)]
-    fn push_token_ios(&self) -> LiveActivityToken;
+    fn push_token_changed_ios(&self) -> LiveActivityToken;
 }
 
 /// Whether the app may show live activities.
@@ -73,12 +73,12 @@ pub struct LiveActivityContent {
     /// A line below the title.
     pub text: Option<String>,
     /// The state in a few characters, such as "8 min", for the Dynamic Island
-    /// and Android's status bar. Up to 7 always fit. The time of `ends_at_ms`
-    /// or `started_at_ms` when missing.
+    /// and Android's status bar. Up to 7 always fit. The time of `ends_at`
+    /// or `started_at` when missing.
     pub short_text: Option<String>,
     /// The SF Symbol on iOS, such as `bicycle`. Android shows the app's
     /// notification icon.
-    pub symbol: Option<String>,
+    pub symbol_ios: Option<String>,
     /// `file://` or `https://` URI of a picture beside the text.
     pub image_uri: Option<String>,
     /// How much is done, from 0 to 1. Draws a bar.
@@ -86,11 +86,11 @@ pub struct LiveActivityContent {
     /// Divides the bar into this many parts, from 2 to 12.
     pub steps: Option<u32>,
     /// Counts up from this time, in milliseconds since 1970.
-    pub started_at_ms: Option<f64>,
+    pub started_at: Option<f64>,
     /// Counts down to this time, in milliseconds since 1970. Wins over
-    /// `started_at_ms`; with both and without `progress`, iOS fills the bar
+    /// `started_at`; with both and without `progress`, iOS fills the bar
     /// as time passes.
-    pub ends_at_ms: Option<f64>,
+    pub ends_at: Option<f64>,
     /// Color of the bar, the symbol, and the time, as `#RRGGBB`.
     pub color: Option<String>,
     /// The link a tap opens the app with. Only opens the app when missing.
@@ -114,9 +114,9 @@ pub struct StartOptions {
     /// Names the live activity, such as the number of an order. A new id when
     /// missing.
     pub id: Option<String>,
-    /// iOS: gets a token for a server to update it, in `push_token_ios`.
+    /// Gets a token for a server to update it, in `push_token_changed_ios`.
     /// `false` when missing.
-    pub push: Option<bool>,
+    pub push_ios: Option<bool>,
 }
 
 /// How a live activity changes.
@@ -132,9 +132,9 @@ pub struct EndOptions {
     /// What stays on the Lock Screen or in the notifications, such as
     /// "Delivered". Nothing stays when missing.
     pub content: Option<LiveActivityContent>,
-    /// How long `content` stays, in seconds. The system decides when missing.
+    /// How long `content` stays, in milliseconds. The system decides when missing.
     /// iOS removes it after four hours at the latest.
-    pub keep_seconds: Option<f64>,
+    pub keep_ms: Option<f64>,
 }
 
 /// A live activity that went away without a call of `end`.
@@ -157,19 +157,21 @@ pub struct LiveActivityToken {
 #[crosstive::error]
 pub enum LiveActivitiesError {
     /// The system is too old: before iOS 16.2.
-    Unsupported,
+    Unavailable,
     /// The user does not allow them.
-    NotPermitted,
+    PermissionDenied,
     /// iOS starts one only while the app is in front.
-    NotInFront,
-    /// Too many run already, or the content is larger than 4 KB.
-    TooMuch,
+    Busy,
+    /// As many run already as the system allows.
+    TooMany,
+    /// The content is larger than 4 KB.
+    TooLarge,
     /// No live activity with this id runs.
-    NotRunning,
+    NotFound,
     /// The picture could not be read.
-    ImageUnreadable,
+    Unreadable,
     /// The content cannot be shown.
-    InvalidContent {
+    InvalidInput {
         /// What is wrong with it.
         message: String,
     },

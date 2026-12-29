@@ -13,7 +13,7 @@ export interface SearchItem {
   /** Other words that find it. */
   keywords?: string[] | null;
   /** A small picture beside it: a file of the app or a web address. */
-  pictureUri?: string | null;
+  imageUri?: string | null;
   /**
    * The group it belongs to, for `removeGroup`. A dot starts a group
    * below another: `notes.work`.
@@ -23,7 +23,7 @@ export interface SearchItem {
    * When it goes away on its own, in milliseconds since 1970. Unset, it
    * stays until you remove it.
    */
-  expiresAtMs?: number | null;
+  expiresAt?: number | null;
 }
 
 /** An item the user chose. */
@@ -45,7 +45,7 @@ export type SpotlightErrorCode =
   /** An item cannot be used. */
   | 'invalid-input'
   /** The app has added as much as the system takes. */
-  | 'full'
+  | 'too-many'
   /** The system refused. */
   | 'failed';
 
@@ -109,7 +109,7 @@ export interface SpotlightModule {
    *
    * @throws {SpotlightError}
    */
-  removeAll(): Promise<void>;
+  clear(): Promise<void>;
 
   /**
    * The user chose an item. The first listener also receives the one that
@@ -137,6 +137,6 @@ export interface SpotlightModule {
 export const Spotlight: SpotlightModule = requireModule<SpotlightModule>('Spotlight', {SpotlightError}, {
   SpotlightError: {
     "unavailable": "This device has no search for apps.",
-    "full": "The app has added as much as the system takes.",
+    "too-many": "The app has added as much as the system takes.",
   },
 });

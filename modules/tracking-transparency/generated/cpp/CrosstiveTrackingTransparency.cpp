@@ -16,41 +16,41 @@ struct Abi {
   static constexpr crosstive::FreeFn free = &cts_tracking_transparency_free;
 };
 
-struct TrackingStatusNames {
+struct TrackingPermissionNames {
   static constexpr const char *names[] = {"not-asked", "granted", "denied"};
   static constexpr const char *expected = "'not-asked', 'granted', or 'denied'";
 };
-using TrackingStatusCodec = crosstive::PlainEnum<TrackingStatusNames>;
+using TrackingPermissionCodec = crosstive::PlainEnum<TrackingPermissionNames>;
 
 } // namespace crosstive::generated::tracking_transparency
 
 namespace crosstive::generated::tracking_transparency {
 
-jsi::Value status_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+jsi::Value permission_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_TVOS
-  crosstive::requireArgs(rt, count, 0, "TrackingTransparency.status");
+  crosstive::requireArgs(rt, count, 0, "TrackingTransparency.permission");
   crosstive::Owned out(Abi::free);
   crosstive::Owned error(Abi::free);
-  int32_t status = cts_tracking_transparency_status(out.ptr(), out.len(), error.ptr(), error.len());
+  int32_t status = cts_tracking_transparency_permission(out.ptr(), out.len(), error.ptr(), error.len());
   if (status != crosstive::kOk) {
     crosstive::fail<Abi, crosstive::NoError>(rt, status, error);
   }
   crosstive::Reader reader(out);
-  return TrackingStatusCodec::read(rt, reader);
+  return TrackingPermissionCodec::read(rt, reader);
 #else
   return jsi::Value::null();
 #endif
 }
 
-jsi::Value request_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+jsi::Value requestPermission_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_TVOS
-  crosstive::requireArgs(rt, count, 0, "TrackingTransparency.request");
+  crosstive::requireArgs(rt, count, 0, "TrackingTransparency.requestPermission");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_tracking_transparency_request(context, &crosstive::complete<Abi, TrackingStatusCodec, crosstive::NoError>);
+    cts_tracking_transparency_request_permission(context, &crosstive::complete<Abi, TrackingPermissionCodec, crosstive::NoError>);
   });
 #else
-  return crosstive::rejectUnavailable(rt, Abi::name, "request");
+  return crosstive::rejectUnavailable(rt, Abi::name, "requestPermission");
 #endif
 }
 
@@ -61,6 +61,6 @@ CrosstiveTrackingTransparency::CrosstiveTrackingTransparency(std::shared_ptr<fac
 #if CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_TVOS
   session = std::make_shared<crosstive::Session<&cts_tracking_transparency_javascript_stopped>>();
 #endif
-  methodMap_["status"] = MethodMetadata{0, crosstive::generated::tracking_transparency::status_};
-  methodMap_["request"] = MethodMetadata{0, crosstive::generated::tracking_transparency::request_};
+  methodMap_["permission"] = MethodMetadata{0, crosstive::generated::tracking_transparency::permission_};
+  methodMap_["requestPermission"] = MethodMetadata{0, crosstive::generated::tracking_transparency::requestPermission_};
 }

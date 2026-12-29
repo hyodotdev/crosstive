@@ -16,11 +16,11 @@ struct Abi {
   static constexpr crosstive::FreeFn free = &cts_calendar_free;
 };
 
-struct CalendarAccessNames {
+struct CalendarPermissionNames {
   static constexpr const char *names[] = {"granted", "add-only", "denied", "not-asked"};
   static constexpr const char *expected = "'granted', 'add-only', 'denied', or 'not-asked'";
 };
-using CalendarAccessCodec = crosstive::PlainEnum<CalendarAccessNames>;
+using CalendarPermissionCodec = crosstive::PlainEnum<CalendarPermissionNames>;
 
 struct RecurrenceUnitNames {
   static constexpr const char *names[] = {"day", "week", "month", "year"};
@@ -138,9 +138,9 @@ void EventDetailsCodec::write(jsi::Runtime &rt, const jsi::Value &value, crossti
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "timeZone"), w, "timeZone");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "location"), w, "location");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "notes"), w, "notes");
-  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "url"), w, "url");
+  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "urlIOS"), w, "urlIOS");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "calendarId"), w, "calendarId");
-  crosstive::Opt<crosstive::List<crosstive::U32>>::write(rt, object.getProperty(rt, "reminders"), w, "reminders");
+  crosstive::Opt<crosstive::List<crosstive::U32>>::write(rt, object.getProperty(rt, "reminderMinutes"), w, "reminderMinutes");
   crosstive::Opt<RecurrenceDetailsCodec>::write(rt, object.getProperty(rt, "repeats"), w, "repeats");
 }
 
@@ -154,9 +154,9 @@ jsi::Value EventDetailsCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   object.setProperty(rt, "timeZone", crosstive::Opt<crosstive::Str>::read(rt, r));
   object.setProperty(rt, "location", crosstive::Opt<crosstive::Str>::read(rt, r));
   object.setProperty(rt, "notes", crosstive::Opt<crosstive::Str>::read(rt, r));
-  object.setProperty(rt, "url", crosstive::Opt<crosstive::Str>::read(rt, r));
+  object.setProperty(rt, "urlIOS", crosstive::Opt<crosstive::Str>::read(rt, r));
   object.setProperty(rt, "calendarId", crosstive::Opt<crosstive::Str>::read(rt, r));
-  object.setProperty(rt, "reminders", crosstive::Opt<crosstive::List<crosstive::U32>>::read(rt, r));
+  object.setProperty(rt, "reminderMinutes", crosstive::Opt<crosstive::List<crosstive::U32>>::read(rt, r));
   object.setProperty(rt, "repeats", crosstive::Opt<RecurrenceDetailsCodec>::read(rt, r));
   return object;
 }
@@ -206,8 +206,8 @@ void CalendarEventCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosst
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "lastDay"), w, "lastDay");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "location"), w, "location");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "notes"), w, "notes");
-  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "url"), w, "url");
-  crosstive::List<crosstive::U32>::write(rt, object.getProperty(rt, "reminders"), w, "reminders");
+  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "urlIOS"), w, "urlIOS");
+  crosstive::List<crosstive::U32>::write(rt, object.getProperty(rt, "reminderMinutes"), w, "reminderMinutes");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "timeZone"), w, "timeZone");
   crosstive::Bool::write(rt, object.getProperty(rt, "recurring"), w, "recurring");
   crosstive::Opt<RecurrenceCodec>::write(rt, object.getProperty(rt, "repeats"), w, "repeats");
@@ -226,8 +226,8 @@ jsi::Value CalendarEventCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   object.setProperty(rt, "lastDay", crosstive::Opt<crosstive::Str>::read(rt, r));
   object.setProperty(rt, "location", crosstive::Opt<crosstive::Str>::read(rt, r));
   object.setProperty(rt, "notes", crosstive::Opt<crosstive::Str>::read(rt, r));
-  object.setProperty(rt, "url", crosstive::Opt<crosstive::Str>::read(rt, r));
-  object.setProperty(rt, "reminders", crosstive::List<crosstive::U32>::read(rt, r));
+  object.setProperty(rt, "urlIOS", crosstive::Opt<crosstive::Str>::read(rt, r));
+  object.setProperty(rt, "reminderMinutes", crosstive::List<crosstive::U32>::read(rt, r));
   object.setProperty(rt, "timeZone", crosstive::Opt<crosstive::Str>::read(rt, r));
   object.setProperty(rt, "recurring", crosstive::Bool::read(rt, r));
   object.setProperty(rt, "repeats", crosstive::Opt<RecurrenceCodec>::read(rt, r));
@@ -250,10 +250,9 @@ struct CalendarErrorCodec {
         crosstive::throwError(rt, module, "CalendarError", "busy", std::move(fields));
       case 4:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
-        crosstive::throwError(rt, module, "CalendarError", "invalid-event", std::move(fields));
+        crosstive::throwError(rt, module, "CalendarError", "invalid-input", std::move(fields));
       case 5:
-        fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
-        crosstive::throwError(rt, module, "CalendarError", "invalid-calendar", std::move(fields));
+        crosstive::throwError(rt, module, "CalendarError", "unavailable", std::move(fields));
       case 6:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "CalendarError", "failed", std::move(fields));
@@ -286,7 +285,7 @@ jsi::Value requestPermission_(jsi::Runtime &rt, react::TurboModule &turboModule,
   crosstive::requireArgs(rt, count, 0, "Calendar.requestPermission");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_calendar_request_permission(context, &crosstive::complete<Abi, CalendarAccessCodec, CalendarErrorCodec>);
+    cts_calendar_request_permission(context, &crosstive::complete<Abi, CalendarPermissionCodec, CalendarErrorCodec>);
   });
 #else
   return crosstive::rejectUnavailable(rt, Abi::name, "requestPermission");
@@ -298,7 +297,7 @@ jsi::Value permission_(jsi::Runtime &rt, react::TurboModule &turboModule, const 
   crosstive::requireArgs(rt, count, 0, "Calendar.permission");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_calendar_permission(context, &crosstive::complete<Abi, CalendarAccessCodec, crosstive::NoError>);
+    cts_calendar_permission(context, &crosstive::complete<Abi, CalendarPermissionCodec, crosstive::NoError>);
   });
 #else
   return crosstive::rejectUnavailable(rt, Abi::name, "permission");

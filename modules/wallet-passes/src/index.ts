@@ -15,7 +15,7 @@ export type WalletPassesErrorCode =
   /** The app is not on screen, or a pass shows already. */
   | 'busy'
   /** A pass could not be read, or is not signed as the wallet needs it. */
-  | 'invalid-pass'
+  | 'invalid-input'
   /** The operating system reported a failure. */
   | 'failed';
 

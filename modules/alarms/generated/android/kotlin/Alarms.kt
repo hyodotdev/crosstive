@@ -62,7 +62,7 @@ data class SetAlarm(
      * When it rings next, in milliseconds since 1970. `None` while it is
      * paused or rings, and on iOS after a pause or a snooze.
      */
-    val ringsAtMs: Double?,
+    val ringsAt: Double?,
 )
 
 /** What became of an alarm. */
@@ -118,18 +118,20 @@ sealed class AlarmsError : Exception() {
     /** This device has no alarms for apps, such as an iPhone before iOS 26. */
     class Unavailable : AlarmsError()
     /** The app may not ring. Call `request_permission` first. */
-    class NotAllowed : AlarmsError()
+    class PermissionDenied : AlarmsError()
     /** A value cannot be used. */
     class InvalidInput(
         /** Which one, and why. */
         override val message: String,
     ) : AlarmsError()
     /** There is no alarm with this `id` in a state for this. */
-    class NoSuchAlarm : AlarmsError()
+    class NotFound : AlarmsError()
     /** The app has as many alarms as the system allows. */
     class TooMany : AlarmsError()
     /** The sound could not be read. */
-    class SoundUnreadable : AlarmsError()
+    class Unreadable : AlarmsError()
+    /** The app is not on screen, where the system asks the user. */
+    class Busy : AlarmsError()
     /** The operating system reported a failure. */
     class Failed(
         /** What it reported. */
@@ -172,14 +174,14 @@ interface AlarmsSpec {
 
     /** Rings once, at a moment given in milliseconds since 1970. */
     @Throws(AlarmsError::class)
-    suspend fun setAlarmAt(alarm: Alarm, dateMs: Double)
+    suspend fun setAlarmAt(alarm: Alarm, at: Double)
 
     /**
      * Rings after a while, and shows the time that is left until then on the
      * lock screen.
      */
     @Throws(AlarmsError::class)
-    suspend fun startTimer(alarm: Alarm, seconds: Double)
+    suspend fun setTimer(alarm: Alarm, durationMs: Double)
 
     /** Stops the time of a timer, or of an alarm that snoozes. */
     @Throws(AlarmsError::class)
@@ -273,14 +275,14 @@ internal fun WireWriter.setAlarm(value: SetAlarm) {
     string(value.id)
     string(value.title)
     alarmState(value.state)
-    option(value.ringsAtMs) { f64(it) }
+    option(value.ringsAt) { f64(it) }
 }
 
 internal fun WireReader.setAlarm(): SetAlarm = SetAlarm(
     id = string(),
     title = string(),
     state = alarmState(),
-    ringsAtMs = option { f64() },
+    ringsAt = option { f64() },
 )
 
 internal fun WireWriter.alarmChange(value: AlarmChange) {
@@ -313,24 +315,27 @@ internal fun WireWriter.alarmsError(value: AlarmsError) {
         is AlarmsError.Unavailable -> {
             i32(0)
         }
-        is AlarmsError.NotAllowed -> {
+        is AlarmsError.PermissionDenied -> {
             i32(1)
         }
         is AlarmsError.InvalidInput -> {
             i32(2)
             string(value.message)
         }
-        is AlarmsError.NoSuchAlarm -> {
+        is AlarmsError.NotFound -> {
             i32(3)
         }
         is AlarmsError.TooMany -> {
             i32(4)
         }
-        is AlarmsError.SoundUnreadable -> {
+        is AlarmsError.Unreadable -> {
             i32(5)
         }
-        is AlarmsError.Failed -> {
+        is AlarmsError.Busy -> {
             i32(6)
+        }
+        is AlarmsError.Failed -> {
+            i32(7)
             string(value.message)
         }
     }
@@ -338,14 +343,15 @@ internal fun WireWriter.alarmsError(value: AlarmsError) {
 
 internal fun WireReader.alarmsError(): AlarmsError = when (i32()) {
     0 -> AlarmsError.Unavailable()
-    1 -> AlarmsError.NotAllowed()
+    1 -> AlarmsError.PermissionDenied()
     2 -> AlarmsError.InvalidInput(
         message = string(),
     )
-    3 -> AlarmsError.NoSuchAlarm()
+    3 -> AlarmsError.NotFound()
     4 -> AlarmsError.TooMany()
-    5 -> AlarmsError.SoundUnreadable()
-    6 -> AlarmsError.Failed(
+    5 -> AlarmsError.Unreadable()
+    6 -> AlarmsError.Busy()
+    7 -> AlarmsError.Failed(
         message = string(),
     )
     else -> throw WireException("unknown `AlarmsError` variant")

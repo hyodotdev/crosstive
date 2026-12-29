@@ -106,13 +106,12 @@ pub struct RunResult {
 /// Why a Sqlite operation failed.
 #[crosstive::error]
 pub enum SqliteError {
-    /// The database name is empty, starts with `.`, or holds something
-    /// other than letters, digits, `-`, `_`, and `.`.
-    InvalidName,
-    /// The number of parameters is not the number of `?`, or a parameter
-    /// is a list or an object without `base64`.
-    InvalidParameter {
-        /// Which parameter, and why.
+    /// The database name is empty, starts with `.`, or holds something other
+    /// than letters, digits, `-`, `_`, and `.`; the SQL is not one statement;
+    /// its parameters do not fit its `?`; or the file to export to has no
+    /// directory.
+    InvalidInput {
+        /// Which value, and why.
         message: String,
     },
     /// A row broke a constraint of its table, such as `UNIQUE`.
@@ -125,9 +124,8 @@ pub enum SqliteError {
     NewerDatabase,
     /// A database with this name is there already.
     Exists,
-    /// The file to import is missing, cut short, or no SQLite database,
-    /// or the file to export to has no directory.
-    InvalidFile {
+    /// The file to import is missing, cut short, or no SQLite database.
+    Unreadable {
         /// What is wrong with it.
         message: String,
     },

@@ -142,7 +142,7 @@
           "docs": "How the network is protected. `Wpa2` unless set. iOS finds out by\nitself."
         },
         {
-          "name": "is_hidden",
+          "name": "hidden",
           "type": {
             "kind": "option",
             "of": {
@@ -229,7 +229,7 @@
       "docs": "Why a network could not be used.",
       "variants": [
         {
-          "name": "Unsupported",
+          "name": "Unavailable",
           "docs": "This system does not let apps do this."
         },
         {

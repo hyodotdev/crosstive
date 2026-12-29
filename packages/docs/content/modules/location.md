@@ -57,12 +57,12 @@ import { Location } from "@crosstive/location";
 
 export async function mayNavigate(): Promise<boolean> {
   const access = await Location.requestPermission({ precise: true });
-  return access === "granted" && (await Location.precise());
+  return access === "granted" && (await Location.isPrecise());
 }
 ```
 
 The user can still choose the approximate position, which is right within a few
-kilometers. `precise` tells which one the app gets. Browsers do not say, so
+kilometers. `isPrecise` tells which one the app gets. Browsers do not say, so
 there it is `true` with every permission.
 
 ## Follow the device
@@ -127,7 +127,7 @@ more battery:
 
 `lastKnown` returns at once with the last position the system found, or `null`. A
 browser has only the one that this page got.
-Its `time` tells how old it is. Show it while `current` looks for a new one.
+Its `at` tells how old it is. Show it while `current` looks for a new one.
 
 ## Compass
 
@@ -179,7 +179,7 @@ ask too often.
 | Code                | When                                                               | Then                                      |
 | ------------------- | ------------------------------------------------------------------ | ----------------------------------------- |
 | `permission-denied` | The user did not allow the location                                | Explain why, and link to the settings     |
-| `unavailable`       | Location is off, or the device found no position                   | Check `servicesEnabled` to tell which     |
+| `unavailable`       | Location is off, or the device found no position                   | Check `isTurnedOn` to tell which          |
 | `network`           | `address`, `find`, or on iOS `current` could not reach the network | Try again later                           |
 | `failed`            | Anything else; `message` holds what the system said                | Show it, and let the user type an address |
 

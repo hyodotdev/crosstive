@@ -206,8 +206,17 @@
           "docs": "The file could not be read. Choose a PDF without a password, or a picture."
         },
         {
-          "name": "InvalidSize",
-          "docs": "The page size does not work. Use smaller margins, and sides of 14,400\npoints at most."
+          "name": "InvalidInput",
+          "docs": "The page size does not work. Use smaller margins, and sides of 14,400\npoints at most.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "Which value, and why."
+            }
+          ]
         },
         {
           "name": "Failed",

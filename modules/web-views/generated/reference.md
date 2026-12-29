@@ -39,9 +39,9 @@ It also takes the props of React Native's `View`, and its size comes from
 | `onChanged?` | `(event: WebPage) => void` | Something about the page changed, such as its address or how much of it is loaded. Not sent on the web. |
 | `onLoaded?` | `(event: WebLoad) => void` | A page is loaded, with its pictures. |
 | `onFailed?` | `(event: WebFailure) => void` | A page did not load, or its process ended. The view is empty then, except for `"http"`, where it shows what the server sent. On the web only sent for a `url` that is not a web address. |
-| `onMessage?` | `(event: WebMessage) => void` | The page called `crosstive.postMessage(value)`. |
+| `onMessageReceived?` | `(event: WebMessage) => void` | The page called `crosstive.postMessage(value)`. |
 | `onLinkLeft?` | `(event: WebLink) => void` | The page wants to go somewhere the view does not: another app, a site that is not in `opens`, or a window of its own. The app decides what happens. |
-| `onDownload?` | `(event: WebDownload) => void` | The page offers a file. Save it with `@crosstive/transfer`. Not sent on the web, where the browser saves it. |
+| `onDownloadStarted?` | `(event: WebDownload) => void` | The page offers a file. Save it with `@crosstive/transfer`. Not sent on the web, where the browser saves it. |
 | `onSized?` | `(event: WebSize) => void` | How high the page is, in points, once it is known and whenever it changes. Give the view this height to show the whole page without its own scrolling. On the web only for a page from `html`. |
 
 A `ref` to it holds:
@@ -83,8 +83,8 @@ from `html`.
 ref.current.postMessage(data: Json): void
 ```
 
-Sends `data` to the page, once it is loaded, where it arrives as a `message` event of
-`window` with the value in `event.data`. Dropped when the page is not
+Sends `data` to the page, once it is loaded, where it arrives as a
+message event of `window` with the value in `event.data`. Dropped when the page is not
 of `messageOrigins`.
 
 ### Methods
@@ -182,7 +182,7 @@ The page a view shows.
 | --- | --- | --- |
 | `url` | `string` | Its address, or empty before the first page and for `html`. |
 | `title` | `string` | Its title, or empty. |
-| `isLoading` | `boolean` | Whether it is loading. |
+| `loading` | `boolean` | Whether it is loading. |
 | `progress` | `number` | How much of it is loaded, from `0` to `1`. |
 | `canGoBack` | `boolean` | Whether `goBack` has a page to go to. |
 | `canGoForward` | `boolean` | Whether `goForward` has a page to go to. |
@@ -233,7 +233,7 @@ A file a page offers.
 | `url` | `string` | Where it is. |
 | `fileName` | `string` | The name the server or the address gives it. |
 | `mimeType` | `string \| null` | Its MIME type, when the server says so. |
-| `bytes` | `number \| null` | Its size, when the server says so. |
+| `size` | `number \| null` | Its size, when the server says so. |
 | `userAgent` | `string \| null` | The browser's name to send when the app gets the file. |
 
 #### `WebSize`
@@ -279,13 +279,13 @@ Why a page is not there.
 
 | Value | Description |
 | --- | --- |
-| `offline` | The device has no connection. |
+| `network` | The device has no connection. |
 | `not-found` | No server has this name, or it does not answer. |
-| `timeout` | The server took too long. |
+| `timed-out` | The server took too long. |
 | `insecure` | The connection is not safe: its certificate is wrong, or the system does not allow `http://`. |
 | `http` | The server answered with an error, such as 404. |
 | `stopped` | The page used too much memory, and the system ended it. Load it again with `reload`. |
-| `other` | Something else. |
+| `failed` | Something else. |
 
 #### `WebLinkReason`
 
@@ -323,8 +323,7 @@ Something pages keep on the device.
 
 Why a WebViews operation failed.
 
-| `code` | Description |
-| --- | --- |
-| `invalid-url` | It is not an address, or for a cookie not an `https://` or `http://` one. |
-| `invalid-cookie` | The name, the value, or the domain is not one a cookie of this address can have. |
-| `unavailable` | The device has no web view, such as while Android updates it. |
+| `code` | Fields | Description |
+| --- | --- | --- |
+| `invalid-input` | `message: string` | It is not an address, or for a cookie not an `https://` or `http://` one, or its name, value, or domain is not one a cookie of this address can have. |
+| `unavailable` |  | The device has no web view, such as while Android updates it. |

@@ -20,7 +20,7 @@ export interface Position {
    */
   course: number | null;
   /** When the device was there, in milliseconds since 1970. */
-  time: number;
+  at: number;
 }
 
 /** The parts of an address the system knows. */
@@ -100,7 +100,7 @@ export interface LocationLoss {
 }
 
 /** Whether the app may read the location. */
-export type LocationAccess =
+export type LocationPermission =
   /** It may. */
   | 'granted'
   /** It may not. The user said no, or closed the question. */
@@ -128,7 +128,10 @@ export type LocationLossReason =
 export type LocationErrorCode =
   /** The user did not allow the location. */
   | 'permission-denied'
-  /** The device could not find its position, or location is off. */
+  /**
+   * The device could not find its position, location is off, or the device
+   * has no address lookup.
+   */
   | 'unavailable'
   /**
    * The address lookup could not reach the network, or iOS needed it to
@@ -155,22 +158,22 @@ export interface LocationModule {
    * returns the answer. With `precise`, Android offers the exact position
    * beside the approximate one; iOS and browsers always do.
    */
-  requestPermission(options?: LocationPermissionOptions | null): Promise<LocationAccess>;
+  requestPermission(options?: LocationPermissionOptions | null): Promise<LocationPermission>;
 
   /** Returns the access without asking. */
-  permission(): Promise<LocationAccess>;
+  permission(): Promise<LocationPermission>;
 
   /**
    * Whether the app gets the exact position rather than an area of a few
    * kilometers. The user chooses, also later in the settings.
    */
-  precise(): Promise<boolean>;
+  isPrecise(): Promise<boolean>;
 
   /**
    * Whether location is turned on for the device. Browsers answer whether
    * the page may use it at all.
    */
-  servicesEnabled(): Promise<boolean>;
+  isTurnedOn(): Promise<boolean>;
 
   /**
    * Finds the device once, which can take half a minute indoors.
@@ -263,7 +266,7 @@ export interface LocationModule {
 export const Location: LocationModule = requireModule<LocationModule>('Location', {LocationError}, {
   LocationError: {
     "permission-denied": "The user did not allow the location.",
-    "unavailable": "The device could not find its position, or location is off.",
+    "unavailable": "The device could not find its position, location is off, or the device has no address lookup.",
     "network": "The address lookup could not reach the network, or iOS needed it to find the position.",
   },
 });

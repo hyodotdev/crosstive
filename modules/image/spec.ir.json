@@ -303,7 +303,7 @@
           "docs": "Blurs the picture by this radius, in points. A still picture only\non iOS, and on Android before 12."
         },
         {
-          "name": "autoplay",
+          "name": "autoplays",
           "type": {
             "kind": "option",
             "of": {
@@ -389,7 +389,7 @@
           "docs": "The `source` asked for."
         },
         {
-          "name": "loaded",
+          "name": "bytes",
           "type": {
             "kind": "f64"
           },
@@ -398,9 +398,12 @@
         {
           "name": "total",
           "type": {
-            "kind": "f64"
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
           },
-          "docs": "Bytes in all, or `0` when the server does not say."
+          "docs": "Bytes in all, or `None` when the server does not say."
         }
       ]
     },

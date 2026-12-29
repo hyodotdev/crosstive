@@ -36,7 +36,7 @@ pub trait Zip {
 
     /// How far `pack` and `unpack` are.
     #[crosstive::event]
-    fn progress(&self) -> ZipProgress;
+    fn progressed(&self) -> ZipProgress;
 }
 
 /// How to pack.
@@ -57,7 +57,7 @@ pub struct UnpackOptions {
     pub password: Option<String>,
     /// The most bytes to write. A small ZIP file from someone else can hold
     /// more than the device has room for. No limit unless set.
-    pub max_size: Option<f64>,
+    pub max_bytes: Option<f64>,
 }
 
 /// One file or directory in a ZIP file.
@@ -72,7 +72,7 @@ pub struct ZipEntry {
     /// Size in bytes in the ZIP file.
     pub compressed_size: f64,
     /// Whether it needs a password.
-    pub is_encrypted: bool,
+    pub encrypted: bool,
 }
 
 /// How far a call is.
@@ -90,7 +90,10 @@ pub struct ZipProgress {
 #[crosstive::error]
 pub enum ZipError {
     /// The argument is not a `file://` URI or an absolute path.
-    InvalidUri,
+    InvalidInput {
+        /// Which value, and why.
+        message: String,
+    },
     /// There is no file or directory at the URI, or no such name in the ZIP
     /// file.
     NotFound,
@@ -98,10 +101,10 @@ pub enum ZipError {
     PermissionDenied,
     /// The file is not a ZIP file, is damaged, or uses a format the module does
     /// not read.
-    InvalidZip,
+    Unreadable,
     /// The files need a password, and it is missing or wrong.
     WrongPassword,
-    /// The files are larger than `max_size`. What was written before stays.
+    /// The files are larger than `max_bytes`. What was written before stays.
     TooLarge,
     /// The operating system reported another failure, such as a full disk.
     Failed {

@@ -127,17 +127,17 @@ public func cts_live_activities_removed_unsubscribe(_ context: UnsafeMutableRawP
 }
 
 
-private let pushTokenIOSSources = EventSources()
+private let pushTokenChangedIOSSources = EventSources()
 
-@_cdecl("cts_live_activities_push_token_ios_subscribe")
-public func cts_live_activities_push_token_ios_subscribe(_ context: UnsafeMutableRawPointer?, _ emit: Abi.Emit, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
+@_cdecl("cts_live_activities_push_token_changed_ios_subscribe")
+public func cts_live_activities_push_token_changed_ios_subscribe(_ context: UnsafeMutableRawPointer?, _ emit: Abi.Emit, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
     guard let module = Abi.module(instance, errorOut, errorLen) else { return Abi.internalError }
-    pushTokenIOSSources.subscribe(context, emit, module.pushTokenIOS())
+    pushTokenChangedIOSSources.subscribe(context, emit, module.pushTokenChangedIOS())
     return Abi.ok
 }
 
-@_cdecl("cts_live_activities_push_token_ios_unsubscribe")
-public func cts_live_activities_push_token_ios_unsubscribe(_ context: UnsafeMutableRawPointer?) {
-    pushTokenIOSSources.unsubscribe(context)
+@_cdecl("cts_live_activities_push_token_changed_ios_unsubscribe")
+public func cts_live_activities_push_token_changed_ios_unsubscribe(_ context: UnsafeMutableRawPointer?) {
+    pushTokenChangedIOSSources.unsubscribe(context)
 }
 

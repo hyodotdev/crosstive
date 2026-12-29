@@ -119,9 +119,9 @@ extension TextFrame: Wire {
 /// Why a picture could not be read.
 public enum TextRecognitionError: Error, Equatable, Sendable {
     /// There is no picture at the URI, or it cannot be opened.
-    case imageUnreadable
+    case unreadable
     /// None of the languages is one of `languages`.
-    case unknownLanguage
+    case unsupportedLanguage
     /// Android could not download the reader: the device is offline, or has
     /// no Google Play services.
     case unavailable
@@ -134,8 +134,8 @@ public enum TextRecognitionError: Error, Equatable, Sendable {
 extension TextRecognitionError: Wire {
     public init(from reader: inout WireReader) throws {
         switch try UInt32(from: &reader) {
-        case 0: self = .imageUnreadable
-        case 1: self = .unknownLanguage
+        case 0: self = .unreadable
+        case 1: self = .unsupportedLanguage
         case 2: self = .unavailable
         case 3:
             self = .failed(
@@ -147,9 +147,9 @@ extension TextRecognitionError: Wire {
 
     public func write(to writer: inout WireWriter) {
         switch self {
-        case .imageUnreadable:
+        case .unreadable:
             UInt32(0).write(to: &writer)
-        case .unknownLanguage:
+        case .unsupportedLanguage:
             UInt32(1).write(to: &writer)
         case .unavailable:
             UInt32(2).write(to: &writer)

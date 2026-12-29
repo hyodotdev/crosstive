@@ -8,9 +8,9 @@ Apple's permission to track the user across other companies' apps, implemented i
 import { TrackingTransparency } from "@crosstive/tracking-transparency";
 
 // null where no such permission exists: Android and the web.
-const asked = TrackingTransparency.status() !== null;
+const asked = TrackingTransparency.permission() !== null;
 const personalized =
-  !asked || (await TrackingTransparency.request()) === "granted";
+  !asked || (await TrackingTransparency.requestPermission()) === "granted";
 ```
 
 ## Install

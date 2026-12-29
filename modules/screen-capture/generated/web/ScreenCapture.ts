@@ -12,7 +12,7 @@ const module: PlatformModule = {
     {kind: 'unavailable', name: 'prevent', call: 'async'},
     {kind: 'unavailable', name: 'allow', call: 'async'},
     {kind: 'unavailable', name: 'preventedTags', call: 'async'},
-    {kind: 'unavailable', name: 'recording', call: 'async'},
+    {kind: 'unavailable', name: 'isRecording', call: 'async'},
     {kind: 'unavailable', name: 'capture', call: 'async'},
     {kind: 'unavailable', name: 'onScreenshotTaken', call: 'event'},
     {kind: 'unavailable', name: 'onRecordingChanged', call: 'event'},

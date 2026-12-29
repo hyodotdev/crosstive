@@ -97,9 +97,9 @@ struct TextRecognitionErrorCodec {
     jsi::Object fields(rt);
     switch (r.take<uint32_t>()) {
       case 0:
-        crosstive::throwError(rt, module, "TextRecognitionError", "image-unreadable", std::move(fields));
+        crosstive::throwError(rt, module, "TextRecognitionError", "unreadable", std::move(fields));
       case 1:
-        crosstive::throwError(rt, module, "TextRecognitionError", "unknown-language", std::move(fields));
+        crosstive::throwError(rt, module, "TextRecognitionError", "unsupported-language", std::move(fields));
       case 2:
         crosstive::throwError(rt, module, "TextRecognitionError", "unavailable", std::move(fields));
       case 3:

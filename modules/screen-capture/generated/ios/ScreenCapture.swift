@@ -192,7 +192,7 @@ public protocol ScreenCaptureSpec: AnyObject {
 
     /// Whether the screen is being recorded or mirrored now. Android
     /// answers from Android 15 on and `false` before.
-    func recording() async -> Bool
+    func isRecording() async -> Bool
 
     /// Draws one view of the app, or all of it, into a picture file in the
     /// cache directory. `prevent` does not stop it. What the system draws

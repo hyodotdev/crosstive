@@ -144,11 +144,10 @@ Why a Sqlite operation failed.
 
 | `code` | Fields | Description |
 | --- | --- | --- |
-| `invalid-name` |  | The database name is empty, starts with `.`, or holds something other than letters, digits, `-`, `_`, and `.`. |
-| `invalid-parameter` | `message: string` | The number of parameters is not the number of `?`, or a parameter is a list or an object without `base64`. |
+| `invalid-input` | `message: string` | The database name is empty, starts with `.`, or holds something other than letters, digits, `-`, `_`, and `.`; the SQL is not one statement; its parameters do not fit its `?`; or the file to export to has no directory. |
 | `constraint` | `message: string` | A row broke a constraint of its table, such as `UNIQUE`. |
 | `newer-database` |  | A newer version of the app made the database: it has run more steps than `migrate` was given. |
 | `exists` |  | A database with this name is there already. |
-| `invalid-file` | `message: string` | The file to import is missing, cut short, or no SQLite database, or the file to export to has no directory. |
+| `unreadable` | `message: string` | The file to import is missing, cut short, or no SQLite database. |
 | `failed` | `message: string` | SQLite reported another failure, such as a mistake in the SQL. |
 | `unavailable` |  | This browser keeps no files for the site. |

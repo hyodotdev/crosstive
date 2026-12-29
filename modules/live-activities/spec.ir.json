@@ -140,9 +140,9 @@
       }
     },
     {
-      "name": "push_token_ios",
+      "name": "push_token_changed_ios",
       "kind": "event",
-      "docs": "A token for Apple's push service, for a server that updates a live\nactivity started with `options.push`, or starts one from iOS 17.2. A\nnew token replaces the last one.",
+      "docs": "A token for Apple's push service, for a server that updates a live\nactivity started with `options.push_ios`, or starts one from iOS 17.2. A\nnew token replaces the last one.",
       "params": [],
       "returns": {
         "kind": "record",
@@ -183,10 +183,10 @@
               "kind": "string"
             }
           },
-          "docs": "The state in a few characters, such as \"8 min\", for the Dynamic Island\nand Android's status bar. Up to 7 always fit. The time of `ends_at_ms`\nor `started_at_ms` when missing."
+          "docs": "The state in a few characters, such as \"8 min\", for the Dynamic Island\nand Android's status bar. Up to 7 always fit. The time of `ends_at`\nor `started_at` when missing."
         },
         {
-          "name": "symbol",
+          "name": "symbol_ios",
           "type": {
             "kind": "option",
             "of": {
@@ -226,7 +226,7 @@
           "docs": "Divides the bar into this many parts, from 2 to 12."
         },
         {
-          "name": "started_at_ms",
+          "name": "started_at",
           "type": {
             "kind": "option",
             "of": {
@@ -236,14 +236,14 @@
           "docs": "Counts up from this time, in milliseconds since 1970."
         },
         {
-          "name": "ends_at_ms",
+          "name": "ends_at",
           "type": {
             "kind": "option",
             "of": {
               "kind": "f64"
             }
           },
-          "docs": "Counts down to this time, in milliseconds since 1970. Wins over\n`started_at_ms`; with both and without `progress`, iOS fills the bar\nas time passes."
+          "docs": "Counts down to this time, in milliseconds since 1970. Wins over\n`started_at`; with both and without `progress`, iOS fills the bar\nas time passes."
         },
         {
           "name": "color",
@@ -316,14 +316,14 @@
           "docs": "Names the live activity, such as the number of an order. A new id when\nmissing."
         },
         {
-          "name": "push",
+          "name": "push_ios",
           "type": {
             "kind": "option",
             "of": {
               "kind": "bool"
             }
           },
-          "docs": "iOS: gets a token for a server to update it, in `push_token_ios`.\n`false` when missing."
+          "docs": "Gets a token for a server to update it, in `push_token_changed_ios`.\n`false` when missing."
         }
       ]
     },
@@ -359,14 +359,14 @@
           "docs": "What stays on the Lock Screen or in the notifications, such as\n\"Delivered\". Nothing stays when missing."
         },
         {
-          "name": "keep_seconds",
+          "name": "keep_ms",
           "type": {
             "kind": "option",
             "of": {
               "kind": "f64"
             }
           },
-          "docs": "How long `content` stays, in seconds. The system decides when missing.\niOS removes it after four hours at the latest."
+          "docs": "How long `content` stays, in milliseconds. The system decides when missing.\niOS removes it after four hours at the latest."
         }
       ]
     },
@@ -433,31 +433,35 @@
       "docs": "Why a call failed.",
       "variants": [
         {
-          "name": "Unsupported",
+          "name": "Unavailable",
           "docs": "The system is too old: before iOS 16.2."
         },
         {
-          "name": "NotPermitted",
+          "name": "PermissionDenied",
           "docs": "The user does not allow them."
         },
         {
-          "name": "NotInFront",
+          "name": "Busy",
           "docs": "iOS starts one only while the app is in front."
         },
         {
-          "name": "TooMuch",
-          "docs": "Too many run already, or the content is larger than 4 KB."
+          "name": "TooMany",
+          "docs": "As many run already as the system allows."
         },
         {
-          "name": "NotRunning",
+          "name": "TooLarge",
+          "docs": "The content is larger than 4 KB."
+        },
+        {
+          "name": "NotFound",
           "docs": "No live activity with this id runs."
         },
         {
-          "name": "ImageUnreadable",
+          "name": "Unreadable",
           "docs": "The picture could not be read."
         },
         {
-          "name": "InvalidContent",
+          "name": "InvalidInput",
           "docs": "The content cannot be shown.",
           "fields": [
             {

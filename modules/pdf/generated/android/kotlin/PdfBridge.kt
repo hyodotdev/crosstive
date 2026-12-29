@@ -51,7 +51,7 @@ internal object PdfBridge {
 
     @JvmStatic
     fun render(a0: ByteArray, a1: Int, a2: ByteArray, context: Long, done: Long) = calls.launch(context, done) {
-        pdfErrorOr { val value = module.render(a0.decodeToString(), a1.toUInt(), decode(a2) { option { pdfRenderOptions() } }); encode { pdfPicture(value) } }
+        pdfErrorOr { val value = module.render(a0.decodeToString(), a1.toUInt(), decode(a2) { option { pdfRenderOptions() } }); encode { pdfImage(value) } }
     }
 
     private val pdfViewViews = ViewHost<PdfView, PdfViewProps>(

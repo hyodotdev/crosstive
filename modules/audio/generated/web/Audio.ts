@@ -9,7 +9,7 @@ import * as web from '../../web';
 
 const Microphone: c.Codec = c.record([['id', () => c.string], ['name', () => c.string]]);
 
-const RecordingOptions: c.Codec = c.record([['quality', () => c.option(RecordingQuality)], ['maxDuration', () => c.option(c.f64)], ['microphone', () => c.option(c.string)], ['backgroundNotification', () => c.option(RecordingNotification)]]);
+const RecordingOptions: c.Codec = c.record([['quality', () => c.option(RecordingQuality)], ['maxDurationMs', () => c.option(c.f64)], ['microphone', () => c.option(c.string)], ['backgroundNotification', () => c.option(RecordingNotification)]]);
 
 const RecordingNotification: c.Codec = c.record([['title', () => c.string], ['text', () => c.option(c.string)]]);
 
@@ -19,27 +19,27 @@ const HeardSound: c.Codec = c.record([['samples', () => c.bytes], ['sampleRate',
 
 const ListeningInterruption: c.Codec = c.record([['message', () => c.string]]);
 
-const Recording: c.Codec = c.record([['uri', () => c.string], ['duration', () => c.f64]]);
+const Recording: c.Codec = c.record([['uri', () => c.string], ['durationMs', () => c.f64]]);
 
-const RecordingProgress: c.Codec = c.record([['duration', () => c.f64], ['level', () => c.f32]]);
+const RecordingProgress: c.Codec = c.record([['durationMs', () => c.f64], ['level', () => c.f32]]);
 
-const RecordingInterruption: c.Codec = c.record([['duration', () => c.f64], ['message', () => c.string]]);
+const RecordingInterruption: c.Codec = c.record([['durationMs', () => c.f64], ['message', () => c.string]]);
 
 const Track: c.Codec = c.record([['uri', () => c.string], ['title', () => c.option(c.string)], ['artist', () => c.option(c.string)], ['album', () => c.option(c.string)], ['artwork', () => c.option(c.string)]]);
 
-const Sound: c.Codec = c.record([['id', () => c.u32], ['duration', () => c.f64]]);
+const Sound: c.Codec = c.record([['id', () => c.u32], ['durationMs', () => c.option(c.f64)]]);
 
 const PlaybackOptions: c.Codec = c.record([['volume', () => c.option(c.f64)], ['rate', () => c.option(c.f64)], ['repeats', () => c.option(Repeat)]]);
 
 const AudioMode: c.Codec = c.record([['mix', () => c.option(AudioMix)], ['obeysSilentSwitch', () => c.option(c.bool)], ['usesEarpiece', () => c.option(c.bool)]]);
 
-const ControlOptions: c.Codec = c.record([['skipSeconds', () => c.option(c.f64)]]);
+const ControlOptions: c.Codec = c.record([['skipMs', () => c.option(c.f64)]]);
 
-const PlaybackStatus: c.Codec = c.record([['sound', () => c.u32], ['track', () => c.u32], ['position', () => c.f64], ['duration', () => c.f64], ['playing', () => c.bool], ['waiting', () => c.bool], ['finished', () => c.bool]]);
+const PlaybackStatus: c.Codec = c.record([['sound', () => c.u32], ['track', () => c.u32], ['positionMs', () => c.f64], ['durationMs', () => c.option(c.f64)], ['playing', () => c.bool], ['waiting', () => c.bool], ['finished', () => c.bool]]);
 
 const PlaybackFailure: c.Codec = c.record([['sound', () => c.u32], ['message', () => c.string]]);
 
-const MicrophoneAccess: c.Codec = c.plainEnum(['granted', 'denied', 'not-asked']);
+const MicrophonePermission: c.Codec = c.plainEnum(['granted', 'denied', 'not-asked']);
 
 const RecordingQuality: c.Codec = c.plainEnum(['voice', 'standard', 'high']);
 
@@ -51,31 +51,31 @@ const AudioError = c.error('AudioError', [
   ['permission-denied', []],
   ['busy', []],
   ['not-recording', []],
-  ['not-loaded', []],
-  ['no-such-track', []],
-  ['cannot-load', [['message', () => c.string]]],
+  ['not-found', []],
+  ['unreadable', [['message', () => c.string]]],
+  ['invalid-input', [['message', () => c.string]]],
   ['failed', [['message', () => c.string]]],
 ]);
 
 const module: PlatformModule = {
   kind: 'platform',
   name: 'Audio',
-  implementation: web satisfies Pick<AudioModule, 'requestRecordingPermission' | 'recordingPermission' | 'microphones' | 'startRecording' | 'pauseRecording' | 'resumeRecording' | 'stopRecording' | 'onRecordingProgress' | 'onRecordingInterrupted' | 'startListening' | 'stopListening' | 'onHeard' | 'onListeningInterrupted' | 'load' | 'loadTracks' | 'addTracks' | 'removeTrack' | 'skipTo' | 'play' | 'pause' | 'seek' | 'adjust' | 'status' | 'unload' | 'setMode' | 'showControls' | 'hideControls' | 'onPlaybackChanged' | 'onPlaybackFailed'>,
+  implementation: web satisfies Pick<AudioModule, 'requestPermission' | 'permission' | 'microphones' | 'startRecording' | 'pauseRecording' | 'resumeRecording' | 'stopRecording' | 'onRecordingProgressed' | 'onRecordingInterrupted' | 'startListening' | 'stopListening' | 'onHeard' | 'onListeningInterrupted' | 'load' | 'loadTracks' | 'addTracks' | 'removeTrack' | 'skipTo' | 'play' | 'pause' | 'seekTo' | 'adjust' | 'status' | 'unload' | 'setMode' | 'showControls' | 'hideControls' | 'onPlaybackChanged' | 'onPlaybackFailed'>,
   members: [
     {
       kind: 'async',
-      name: 'requestRecordingPermission',
-      symbol: 'request_recording_permission',
+      name: 'requestPermission',
+      symbol: 'request_permission',
       params: [],
-      returns: MicrophoneAccess,
+      returns: MicrophonePermission,
       error: AudioError,
     },
     {
       kind: 'async',
-      name: 'recordingPermission',
-      symbol: 'recording_permission',
+      name: 'permission',
+      symbol: 'permission',
       params: [],
-      returns: MicrophoneAccess,
+      returns: MicrophonePermission,
       error: AudioError,
     },
     {
@@ -118,7 +118,7 @@ const module: PlatformModule = {
       returns: Recording,
       error: AudioError,
     },
-    {kind: 'event', name: 'onRecordingProgress', symbol: 'recording_progress', payload: RecordingProgress},
+    {kind: 'event', name: 'onRecordingProgressed', symbol: 'recording_progressed', payload: RecordingProgress},
     {kind: 'event', name: 'onRecordingInterrupted', symbol: 'recording_interrupted', payload: RecordingInterruption},
     {
       kind: 'async',
@@ -196,9 +196,9 @@ const module: PlatformModule = {
     },
     {
       kind: 'sync',
-      name: 'seek',
-      symbol: 'seek',
-      params: [['sound', c.u32], ['seconds', c.f64]],
+      name: 'seekTo',
+      symbol: 'seek_to',
+      params: [['sound', c.u32], ['positionMs', c.f64]],
       returns: c.unit,
       error: AudioError,
     },

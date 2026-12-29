@@ -35,11 +35,16 @@ data class BatteryState(
 /** Why a Device operation failed. */
 sealed class DeviceError : Exception() {
     /** The device has no biometric hardware, or it is disabled. */
-    class BiometricsUnavailable : DeviceError()
+    class Unavailable : DeviceError()
     /** No fingerprint or face is enrolled. */
-    class BiometricsNotEnrolled : DeviceError()
+    class NotEnrolled : DeviceError()
+    /** `reason` is empty. */
+    class InvalidInput(
+        /** Which one, and why. */
+        override val message: String,
+    ) : DeviceError()
     /** The system prompt could not be shown or failed. */
-    class AuthenticationFailed(
+    class Failed(
         /** What the operating system reported. */
         override val message: String,
     ) : DeviceError()
@@ -123,23 +128,30 @@ internal fun WireReader.batteryState(): BatteryState = BatteryState(
 
 internal fun WireWriter.deviceError(value: DeviceError) {
     when (value) {
-        is DeviceError.BiometricsUnavailable -> {
+        is DeviceError.Unavailable -> {
             i32(0)
         }
-        is DeviceError.BiometricsNotEnrolled -> {
+        is DeviceError.NotEnrolled -> {
             i32(1)
         }
-        is DeviceError.AuthenticationFailed -> {
+        is DeviceError.InvalidInput -> {
             i32(2)
+            string(value.message)
+        }
+        is DeviceError.Failed -> {
+            i32(3)
             string(value.message)
         }
     }
 }
 
 internal fun WireReader.deviceError(): DeviceError = when (i32()) {
-    0 -> DeviceError.BiometricsUnavailable()
-    1 -> DeviceError.BiometricsNotEnrolled()
-    2 -> DeviceError.AuthenticationFailed(
+    0 -> DeviceError.Unavailable()
+    1 -> DeviceError.NotEnrolled()
+    2 -> DeviceError.InvalidInput(
+        message = string(),
+    )
+    3 -> DeviceError.Failed(
         message = string(),
     )
     else -> throw WireException("unknown `DeviceError` variant")

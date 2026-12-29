@@ -66,20 +66,20 @@ export type SocketsErrorCode =
   /** This platform has no sockets. */
   | 'unavailable'
   /** There is no device with this name or address, or no network. */
-  | 'unreachable'
+  | 'network'
   /** The device is there, but nothing listens on the port. */
   | 'refused'
   /** The other side did not answer in time. */
   | 'timed-out'
   /** The server's certificate is not trusted, or it speaks no TLS. */
-  | 'not-trusted'
+  | 'untrusted'
   /** Another app, or this one, uses the port. */
   | 'port-in-use'
   /**
    * The system or the user does not let the app do this, such as when the
    * user said no to the local network on iOS.
    */
-  | 'not-allowed'
+  | 'permission-denied'
   /** The connection broke, or `close` was called before. */
   | 'closed'
   /** The operating system reported another failure. */

@@ -13,7 +13,7 @@ data class StorePageOptions(
      * it: an app cannot read its own ID. Android uses the app's package
      * name and ignores it.
      */
-    val appStoreId: String?,
+    val appStoreIdIOS: String?,
     /** Whether to open the form that writes a review. `false` unless set. */
     val writeReview: Boolean?,
 )
@@ -24,7 +24,7 @@ sealed class StoreReviewError : Exception() {
     class Busy : StoreReviewError()
     /**
      * The device has no store that can do it: no Google Play, or
-     * `app_store_id` is missing or not a number on iOS.
+     * `app_store_id_ios` is missing or not a number on iOS.
      */
     class Unavailable : StoreReviewError()
     /** The store reported a failure. */
@@ -70,12 +70,12 @@ interface StoreReviewSpec {
 }
 
 internal fun WireWriter.storePageOptions(value: StorePageOptions) {
-    option(value.appStoreId) { string(it) }
+    option(value.appStoreIdIOS) { string(it) }
     option(value.writeReview) { bool(it) }
 }
 
 internal fun WireReader.storePageOptions(): StorePageOptions = StorePageOptions(
-    appStoreId = option { string() },
+    appStoreIdIOS = option { string() },
     writeReview = option { bool() },
 )
 

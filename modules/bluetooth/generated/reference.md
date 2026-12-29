@@ -17,7 +17,7 @@ Throws [`BluetoothError`](#bluetootherror).
 #### `requestPermission`
 
 ```ts
-Bluetooth.requestPermission(): Promise<BluetoothAccess>
+Bluetooth.requestPermission(): Promise<BluetoothPermission>
 ```
 
 Asks for Bluetooth the first time and returns the user's answer. Later
@@ -58,11 +58,11 @@ Available on Android, iOS, and tvOS only. On other platforms it rejects with a
 #### `chooseWeb`
 
 ```ts
-Bluetooth.chooseWeb(options?: ChooseOptions): Promise<ChosenDevice>
+Bluetooth.chooseWeb(options?: ChooseOptions): Promise<ChosenDevice | null>
 ```
 
-Shows the browser's list of devices, of which the user chooses one. Call
-it from a tap.
+Shows the browser's list of devices, of which the user chooses one.
+Returns nothing when they closed it. Call it from a tap.
 
 Throws [`BluetoothError`](#bluetootherror).
 
@@ -103,7 +103,7 @@ Throws [`BluetoothError`](#bluetootherror).
 #### `write`
 
 ```ts
-Bluetooth.write(value: ValueId, bytes: ArrayBuffer | ArrayBufferView | string): Promise<void>
+Bluetooth.write(value: ValueId, data: ArrayBuffer | ArrayBufferView | string): Promise<void>
 ```
 
 Writes a value of a connected device, and resolves once the device
@@ -243,7 +243,7 @@ How to connect.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `timeout` | `number \| null` | Gives up after this many seconds. `15` unless set. |
+| `timeoutMs` | `number \| null` | Gives up after this many milliseconds. `15000` unless set. |
 
 #### `Service`
 
@@ -284,7 +284,7 @@ A new content of a value.
 | `device` | `string` | The `id` of the device. |
 | `service` | `string` | The UUID of the service in lower case. |
 | `value` | `string` | The UUID of the value in lower case. |
-| `bytes` | `ArrayBuffer` | The content. |
+| `data` | `ArrayBuffer` | The content. |
 
 #### `Disconnection`
 
@@ -307,7 +307,7 @@ Whether Bluetooth can be used.
 | `not-asked` | The user was not asked yet. |
 | `unavailable` | The device or browser has none. |
 
-#### `BluetoothAccess`
+#### `BluetoothPermission`
 
 Whether the app may use Bluetooth.
 
@@ -326,10 +326,9 @@ Why a Bluetooth operation failed.
 | --- | --- | --- |
 | `permission-denied` |  | The user did not allow Bluetooth. |
 | `off` |  | Bluetooth is off. |
-| `unsupported` |  | The device or browser has no Bluetooth Low Energy. |
-| `cancelled` |  | The user closed the list without a choice. |
-| `no-such-device` |  | No device with this `id` was found or chosen. |
+| `unavailable` |  | The device or browser has no Bluetooth Low Energy. |
+| `not-found` |  | No device with this `id` was found or chosen, or it has no such value, or does not allow this with it. |
 | `not-connected` |  | The device is not connected. |
-| `no-such-value` |  | The device has no such value, or it does not allow this. |
 | `timed-out` |  | The device did not answer in time. |
+| `invalid-input` | `message: string` | The id of a service or a value is not a UUID. |
 | `failed` | `message: string` | The system reported a failure. |

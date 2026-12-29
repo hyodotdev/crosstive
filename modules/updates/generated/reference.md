@@ -72,10 +72,10 @@ Available on Android, iOS, and tvOS only. On other platforms it rejects with a
 
 ### Events
 
-#### `onProgress`
+#### `onProgressed`
 
 ```ts
-Updates.onProgress(listener: (event: UpdateProgress) => void): Subscription
+Updates.onProgressed(listener: (event: UpdateProgress) => void): Subscription
 ```
 
 How far a download is, also one that the app started by itself.
@@ -116,11 +116,11 @@ JavaScript and images from `npx crosstive updates export`.
 | Field | Type | Description |
 | --- | --- | --- |
 | `id` | `string` | Names it. No other export has the same. |
-| `createdMs` | `number` | When it was made, in milliseconds since 1970. |
+| `createdAt` | `number` | When it was made, in milliseconds since 1970. |
 | `message` | `string \| null` | The text of `--message`. |
-| `sizeBytes` | `number` | The size of all its files, of which the app gets only those it lacks. |
-| `isBuiltIn` | `boolean` | It goes back to the JavaScript in the app: `updates export --built-in`. |
-| `isDownloaded` | `boolean` | It is on the device: it runs now, or from the next start. |
+| `size` | `number` | The size of all its files, of which the app gets only those it lacks. |
+| `builtIn` | `boolean` | It goes back to the JavaScript in the app: `updates export --built-in`. |
+| `downloaded` | `boolean` | It is on the device: it runs now, or from the next start. |
 
 #### `UpdateProgress`
 
@@ -128,8 +128,8 @@ How far a download is.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `receivedBytes` | `number` | What came so far. |
-| `totalBytes` | `number` | What has to be downloaded, without the files the app already has. |
+| `bytes` | `number` | What came so far. |
+| `total` | `number` | What has to be downloaded, without the files the app already has. |
 
 #### `UpdateSource`
 

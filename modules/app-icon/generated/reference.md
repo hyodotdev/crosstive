@@ -48,5 +48,5 @@ Why the icon could not be changed.
 | `code` | Fields | Description |
 | --- | --- | --- |
 | `not-found` |  | The app came with no icon of this name. |
-| `not-visible` |  | The app is not on screen. |
+| `busy` |  | The app is not on screen. |
 | `failed` | `message: string` | The system reported a failure. |

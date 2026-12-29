@@ -20,7 +20,7 @@ pub trait Speech {
     async fn resume(&self) -> bool;
 
     /// Whether something is being read or waits to be.
-    async fn speaking(&self) -> bool;
+    async fn is_speaking(&self) -> bool;
 
     /// The voices on the device.
     async fn voices(&self) -> Vec<Voice>;
@@ -133,5 +133,5 @@ pub enum SpeechError {
         message: String,
     },
     /// The voice or the language is not on the device.
-    VoiceNotFound,
+    NotFound,
 }

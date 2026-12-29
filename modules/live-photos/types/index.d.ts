@@ -15,7 +15,7 @@ export interface LivePhotoViewProps {
    */
   videoUri: string;
   /** How the photo fills the view. `"contain"` unless set. */
-  fit?: LivePhotoFit | null;
+  contentFit?: LivePhotoFit | null;
   /** Plays without its sound. It has sound unless set. */
   muted?: boolean | null;
   /** Whether a press plays it. It does unless set to `false`. */

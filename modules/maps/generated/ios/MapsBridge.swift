@@ -68,7 +68,7 @@ public func cts_maps_map_view_view_drop(_ a0: Int32, _ errorOut: Abi.Out, _ erro
 public func cts_maps_map_view_view_call_move_to(_ a0: Int32, _ a1: UnsafePointer<UInt8>?, _ a1Len: Int, _ a2: UnsafePointer<UInt8>?, _ a2Len: Int, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
     guard let v1: MapCamera = Abi.decode(a1, a1Len, errorOut, errorLen) else { return Abi.internalError }
     guard let v2: Double? = Abi.decode(a2, a2Len, errorOut, errorLen) else { return Abi.internalError }
-    mapViewViews.command(a0) { $0.moveTo(camera: v1, seconds: v2) }
+    mapViewViews.command(a0) { $0.moveTo(camera: v1, durationMs: v2) }
     return Abi.ok
 }
 
@@ -77,7 +77,7 @@ public func cts_maps_map_view_view_call_show_points(_ a0: Int32, _ a1: UnsafePoi
     guard let v1: [MapPoint] = Abi.decode(a1, a1Len, errorOut, errorLen) else { return Abi.internalError }
     guard let v2: Double? = Abi.decode(a2, a2Len, errorOut, errorLen) else { return Abi.internalError }
     guard let v3: Double? = Abi.decode(a3, a3Len, errorOut, errorLen) else { return Abi.internalError }
-    mapViewViews.command(a0) { $0.showPoints(points: v1, padding: v2, seconds: v3) }
+    mapViewViews.command(a0) { $0.showPoints(points: v1, padding: v2, durationMs: v3) }
     return Abi.ok
 }
 

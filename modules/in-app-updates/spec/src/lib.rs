@@ -18,7 +18,7 @@ pub trait InAppUpdates {
     /// Emits when an update that started with the flexible flow is
     /// downloaded, canceled, or failed, not while it downloads.
     #[crosstive::event]
-    fn progress(&self) -> UpdateProgress;
+    fn progressed(&self) -> UpdateProgress;
 }
 
 /// A version of the app on Google Play that is newer than the installed one.
@@ -60,7 +60,7 @@ pub enum UpdateProgress {
     /// It is ready to install.
     Downloaded,
     /// The user canceled it.
-    Canceled,
+    Cancelled,
     /// It could not be downloaded or installed.
     Failed,
 }
@@ -69,7 +69,7 @@ pub enum UpdateProgress {
 #[crosstive::error]
 pub enum InAppUpdatesError {
     /// The app is not on screen, so the question cannot be shown.
-    NotVisible,
+    Busy,
     /// Google Play refused, for example because the app was not installed
     /// from it.
     Failed {

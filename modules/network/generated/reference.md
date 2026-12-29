@@ -29,10 +29,10 @@ Available on Android, iOS, and tvOS only. On other platforms it rejects with a
 
 Requires `android.permission.ACCESS_NETWORK_STATE` on Android.
 
-#### `airplaneModeAndroid`
+#### `isAirplaneModeAndroid`
 
 ```ts
-Network.airplaneModeAndroid(): Promise<boolean>
+Network.isAirplaneModeAndroid(): Promise<boolean>
 ```
 
 Whether airplane mode is on. Wi-Fi can still be connected while it
@@ -90,9 +90,9 @@ A mobile network.
 | Field | Type | Description |
 | --- | --- | --- |
 | `generation` | `CellularGeneration \| null` | The generation of its radio. Android says 4G for a 5G connection that runs over a 4G network, and tells it from Android 13. `null` where unknown. |
-| `carrier` | `string \| null` | The carrier's name, such as `SKTelecom`. `null` on iOS, which no longer tells it. |
-| `country` | `string \| null` | The country of the network, not of the SIM, as a two-letter ISO 3166 code such as `KR`. `null` on iOS. |
-| `operatorCode` | `string \| null` | The mobile country code and network code together, such as `45005`. `null` on iOS. |
+| `carrierAndroid` | `string \| null` | The carrier's name, such as `SKTelecom`. `null` on iOS, which no longer tells it. |
+| `countryAndroid` | `string \| null` | The country of the network, not of the SIM, as a two-letter ISO 3166 code such as `KR`. `null` on iOS. |
+| `operatorCodeAndroid` | `string \| null` | The mobile country code and network code together, such as `45005`. `null` on iOS. |
 
 #### `CellularGeneration`
 

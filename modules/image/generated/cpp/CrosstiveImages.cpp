@@ -110,7 +110,7 @@ void ImagePropsCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive
   crosstive::Opt<CachePolicyCodec>::write(rt, object.getProperty(rt, "cachePolicy"), w, "cachePolicy");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "tintColor"), w, "tintColor");
   crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "blurRadius"), w, "blurRadius");
-  crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "autoplay"), w, "autoplay");
+  crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "autoplays"), w, "autoplays");
   crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "downscale"), w, "downscale");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "description"), w, "description");
 }
@@ -129,7 +129,7 @@ jsi::Value ImagePropsCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   object.setProperty(rt, "cachePolicy", crosstive::Opt<CachePolicyCodec>::read(rt, r));
   object.setProperty(rt, "tintColor", crosstive::Opt<crosstive::Str>::read(rt, r));
   object.setProperty(rt, "blurRadius", crosstive::Opt<crosstive::F64>::read(rt, r));
-  object.setProperty(rt, "autoplay", crosstive::Opt<crosstive::Bool>::read(rt, r));
+  object.setProperty(rt, "autoplays", crosstive::Opt<crosstive::Bool>::read(rt, r));
   object.setProperty(rt, "downscale", crosstive::Opt<crosstive::Bool>::read(rt, r));
   object.setProperty(rt, "description", crosstive::Opt<crosstive::Str>::read(rt, r));
   return object;
@@ -162,15 +162,15 @@ jsi::Value ImageRequestCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
 void ImageProgressCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
   auto object = crosstive::asObject(rt, value, what);
   crosstive::Str::write(rt, object.getProperty(rt, "source"), w, "source");
-  crosstive::F64::write(rt, object.getProperty(rt, "loaded"), w, "loaded");
-  crosstive::F64::write(rt, object.getProperty(rt, "total"), w, "total");
+  crosstive::F64::write(rt, object.getProperty(rt, "bytes"), w, "bytes");
+  crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "total"), w, "total");
 }
 
 jsi::Value ImageProgressCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   jsi::Object object(rt);
   object.setProperty(rt, "source", crosstive::Str::read(rt, r));
-  object.setProperty(rt, "loaded", crosstive::F64::read(rt, r));
-  object.setProperty(rt, "total", crosstive::F64::read(rt, r));
+  object.setProperty(rt, "bytes", crosstive::F64::read(rt, r));
+  object.setProperty(rt, "total", crosstive::Opt<crosstive::F64>::read(rt, r));
   return object;
 }
 

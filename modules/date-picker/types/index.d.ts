@@ -29,9 +29,9 @@ export interface PickOptions {
   /**
    * Steps between minutes the user can choose: a divisor of 60 up to
    * `30`, such as `5` or `15`. `1` unless set. Only iOS applies it;
-   * every platform rejects another value with `"invalid-value"`.
+   * every platform rejects another value with `"invalid-input"`.
    */
-  minuteInterval?: number | null;
+  minuteIntervalIOS?: number | null;
   /** Text above the picker. A browser shows none. */
   title?: string | null;
   /**
@@ -44,8 +44,8 @@ export interface PickOptions {
    * in a browser.
    */
   cancelText?: string | null;
-  /** Light or dark. The app's appearance unless set. */
-  appearance?: PickerAppearance | null;
+  /** Whether it is dark, light with `false`. The app's appearance unless set. */
+  dark?: boolean | null;
 }
 
 /** What a `DatePickerView` shows. */
@@ -61,7 +61,7 @@ export interface DatePickerViewProps {
    */
   mode?: DateMode | null;
   /** How iOS draws the picker. `"wheels"` unless set. */
-  display?: PickerDisplay | null;
+  displayIOS?: PickerDisplay | null;
   /** The earliest value the user can choose. */
   minimum?: string | null;
   /** The latest value the user can choose. */
@@ -80,14 +80,14 @@ export interface DatePickerViewProps {
    * Steps between minutes, a divisor of 60 up to `30`. `1` unless set.
    * Only iOS applies it.
    */
-  minuteInterval?: number | null;
+  minuteIntervalIOS?: number | null;
   /**
    * Color of the chosen day and the controls, as `#RRGGBB`. iOS and the
    * web.
    */
   accentColor?: string | null;
-  /** Light or dark. The app's appearance unless set. */
-  appearance?: PickerAppearance | null;
+  /** Whether it is dark, light with `false`. The app's appearance unless set. */
+  dark?: boolean | null;
   /** Whether the user can change the value. `true` unless set. */
   enabled?: boolean | null;
 }
@@ -116,13 +116,6 @@ export type PickerDisplay =
   /** A small label that opens the calendar when touched. */
   | 'compact';
 
-/** Light or dark. */
-export type PickerAppearance =
-  /** Dark text on a light background. */
-  | 'light'
-  /** Light text on a dark background. */
-  | 'dark';
-
 /** Code of a {@link DatePickerError}. */
 export type DatePickerErrorCode =
   /** The app is not on screen, or a picker is already open. */
@@ -131,12 +124,12 @@ export type DatePickerErrorCode =
    * The browser opens a picker only from the user's tap or key press,
    * and `pick` was called outside one.
    */
-  | 'not-allowed'
+  | 'unavailable'
   /**
    * A value is not in the form of its mode, `minimum` is after
-   * `maximum`, or `minuteInterval` is not a divisor of 60 up to `30`.
+   * `maximum`, or `minuteIntervalIOS` is not a divisor of 60 up to `30`.
    */
-  | 'invalid-value';
+  | 'invalid-input';
 
 /** Why a DatePicker operation failed. */
 export declare class DatePickerError extends CrosstiveError {}
@@ -156,7 +149,7 @@ export interface DatePickerViewHandle {
 
 /**
  * A picker that sits in the screen. Android shows the calendar or the
- * clock, and iOS the style `display` names.
+ * clock, and iOS the style `displayIOS` names.
  *
  * Takes the fields of {@link DatePickerViewProps}, the handlers of {@link DatePickerViewEvents}, and the
  * props of React Native's `View`. Its size comes from `style`.

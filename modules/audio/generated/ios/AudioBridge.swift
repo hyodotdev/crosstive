@@ -26,13 +26,13 @@ public func cts_audio_javascript_stopped() {
 }
 
 #if os(iOS)
-@_cdecl("cts_audio_request_recording_permission")
-public func cts_audio_request_recording_permission(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
+@_cdecl("cts_audio_request_permission")
+public func cts_audio_request_permission(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
     calls.start {
         guard let module = completion.module(instance) else { return }
         do throws(AudioError) {
-            completion.resolve(try await module.requestRecordingPermission())
+            completion.resolve(try await module.requestPermission())
         } catch {
             completion.reject(error)
         }
@@ -41,13 +41,13 @@ public func cts_audio_request_recording_permission(_ context: UnsafeMutableRawPo
 #endif
 
 #if os(iOS)
-@_cdecl("cts_audio_recording_permission")
-public func cts_audio_recording_permission(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
+@_cdecl("cts_audio_permission")
+public func cts_audio_permission(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
     calls.start {
         guard let module = completion.module(instance) else { return }
         do throws(AudioError) {
-            completion.resolve(try await module.recordingPermission())
+            completion.resolve(try await module.permission())
         } catch {
             completion.reject(error)
         }
@@ -135,18 +135,18 @@ public func cts_audio_stop_recording(_ context: UnsafeMutableRawPointer?, _ done
 #endif
 
 #if os(iOS)
-private let recordingProgressSources = EventSources()
+private let recordingProgressedSources = EventSources()
 
-@_cdecl("cts_audio_recording_progress_subscribe")
-public func cts_audio_recording_progress_subscribe(_ context: UnsafeMutableRawPointer?, _ emit: Abi.Emit, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
+@_cdecl("cts_audio_recording_progressed_subscribe")
+public func cts_audio_recording_progressed_subscribe(_ context: UnsafeMutableRawPointer?, _ emit: Abi.Emit, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
     guard let module = Abi.module(instance, errorOut, errorLen) else { return Abi.internalError }
-    recordingProgressSources.subscribe(context, emit, module.recordingProgress())
+    recordingProgressedSources.subscribe(context, emit, module.recordingProgressed())
     return Abi.ok
 }
 
-@_cdecl("cts_audio_recording_progress_unsubscribe")
-public func cts_audio_recording_progress_unsubscribe(_ context: UnsafeMutableRawPointer?) {
-    recordingProgressSources.unsubscribe(context)
+@_cdecl("cts_audio_recording_progressed_unsubscribe")
+public func cts_audio_recording_progressed_unsubscribe(_ context: UnsafeMutableRawPointer?) {
+    recordingProgressedSources.unsubscribe(context)
 }
 
 #endif
@@ -320,11 +320,11 @@ public func cts_audio_pause(_ a0: UInt32, _ errorOut: Abi.Out, _ errorLen: Abi.O
     }
 }
 
-@_cdecl("cts_audio_seek")
-public func cts_audio_seek(_ a0: UInt32, _ a1: Double, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
+@_cdecl("cts_audio_seek_to")
+public func cts_audio_seek_to(_ a0: UInt32, _ a1: Double, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
     guard let module = Abi.module(instance, errorOut, errorLen) else { return Abi.internalError }
     do throws(AudioError) {
-        try module.seek(sound: a0, seconds: a1)
+        try module.seekTo(sound: a0, positionMs: a1)
         return Abi.ok
     } catch {
         return Abi.fail(error, errorOut, errorLen)

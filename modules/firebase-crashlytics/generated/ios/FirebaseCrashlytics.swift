@@ -92,8 +92,8 @@ public protocol FirebaseCrashlyticsSpec: AnyObject {
     func log(message: String)
 
     /// Sets the ID that reports carry, so a user's crashes can be found.
-    /// An empty text removes it. Do not use a name or an email address.
-    func setUserId(id: String) async throws(FirebaseCrashlyticsError)
+    /// `None` removes it. Do not use a name or an email address.
+    func setUserId(id: String?) async throws(FirebaseCrashlyticsError)
 
     /// Sets values that reports carry, up to 64 keys.
     func setAttributes(attributes: [String: String]) async throws(FirebaseCrashlyticsError)
@@ -104,10 +104,10 @@ public protocol FirebaseCrashlyticsSpec: AnyObject {
     func setCollectionEnabled(enabled: Bool) async throws(FirebaseCrashlyticsError)
 
     /// Whether collection is on.
-    func collectionEnabled() async throws(FirebaseCrashlyticsError) -> Bool
+    func isCollectionEnabled() async throws(FirebaseCrashlyticsError) -> Bool
 
     /// Whether the app crashed the last time it ran.
-    func crashedLastRun() async throws(FirebaseCrashlyticsError) -> Bool
+    func didCrashLastRun() async throws(FirebaseCrashlyticsError) -> Bool
 
     /// Whether reports wait on the device because collection is off.
     func hasUnsentReports() async throws(FirebaseCrashlyticsError) -> Bool
@@ -116,7 +116,7 @@ public protocol FirebaseCrashlyticsSpec: AnyObject {
     func sendUnsentReports() async throws(FirebaseCrashlyticsError)
 
     /// Deletes the waiting reports.
-    func deleteUnsentReports() async throws(FirebaseCrashlyticsError)
+    func removeUnsentReports() async throws(FirebaseCrashlyticsError)
 
     /// Crashes the app in native code, to test the setup.
     func crash()

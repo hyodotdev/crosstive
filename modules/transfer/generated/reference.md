@@ -129,8 +129,8 @@ Why a Transfer operation failed.
 | `cancelled` |  | The transfer was cancelled. |
 | `busy` |  | A transfer with this ID is running, or, except in a browser, one with `resume` that downloads the same URL to the same file. |
 | `invalid-input` | `message: string` | A URL is not `http://` or `https://`, a header is malformed, `fields` is set without `field`, or `resume` with a `Range` header. |
-| `file-unreadable` |  | The file to upload cannot be read. |
-| `file-unwritable` | `message: string` | The file to download to cannot be written. |
+| `unreadable` |  | The file to upload cannot be read. |
+| `unwritable` | `message: string` | The file to download to cannot be written. |
 | `http-status` | `status: number` | The server answered the download with a status outside 200 to 299. |
 | `timed-out` |  | The transfer timed out: no data moved for `timeoutMs`. |
 | `network` | `message: string` | The server could not be reached, or the connection broke. In a browser, also when the server does not allow the site. |

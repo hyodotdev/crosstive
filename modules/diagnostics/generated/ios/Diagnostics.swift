@@ -63,7 +63,7 @@ public struct DiagnosticReport: Equatable, Sendable {
     /// What went wrong.
     public var kind: DiagnosticKind
     /// When, in milliseconds since 1970. iOS before 27 tells only the day.
-    public var atMs: Double
+    public var at: Double
     /// The version of the app that had the problem, where the system tells it.
     public var appVersion: String?
     /// What the system says about it, such as the message of an exception.
@@ -76,10 +76,10 @@ public struct DiagnosticReport: Equatable, Sendable {
     /// module's page.
     public var stack: String?
 
-    public init(id: String, kind: DiagnosticKind, atMs: Double, appVersion: String?, message: String?, durationMs: Double?, stack: String?) {
+    public init(id: String, kind: DiagnosticKind, at: Double, appVersion: String?, message: String?, durationMs: Double?, stack: String?) {
         self.id = id
         self.kind = kind
-        self.atMs = atMs
+        self.at = at
         self.appVersion = appVersion
         self.message = message
         self.durationMs = durationMs
@@ -91,7 +91,7 @@ extension DiagnosticReport: Wire {
     public init(from reader: inout WireReader) throws {
         id = try String(from: &reader)
         kind = try DiagnosticKind(from: &reader)
-        atMs = try Double(from: &reader)
+        at = try Double(from: &reader)
         appVersion = try Optional<String>(from: &reader)
         message = try Optional<String>(from: &reader)
         durationMs = try Optional<Double>(from: &reader)
@@ -101,7 +101,7 @@ extension DiagnosticReport: Wire {
     public func write(to writer: inout WireWriter) {
         id.write(to: &writer)
         kind.write(to: &writer)
-        atMs.write(to: &writer)
+        at.write(to: &writer)
         appVersion.write(to: &writer)
         message.write(to: &writer)
         durationMs.write(to: &writer)

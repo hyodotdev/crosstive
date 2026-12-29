@@ -7,9 +7,9 @@
 pub trait ImagePicker {
     /// Shows the picker and returns copies of what the user chose, in the
     /// order they chose it. The list is empty when they closed the picker.
-    /// `limit` is the most they may choose; `0` means no limit. A browser
-    /// lists files in its own order, and only those up to `limit` are returned.
-    async fn pick(&self, media: PickedMedia, limit: u32) -> Result<Vec<Asset>, ImagePickerError>;
+    /// A browser lists files in its own order, and only those up to `limit`
+    /// are returned.
+    async fn pick(&self, options: PickOptions) -> Result<Vec<Asset>, ImagePickerError>;
 
     /// Shows the picker for one photo, then lets the user crop it. Returns
     /// nothing when they closed either. iOS always crops a square; Android
@@ -31,15 +31,34 @@ pub trait ImagePicker {
     async fn pending_result_android(&self) -> Result<Vec<Asset>, ImagePickerError>;
 }
 
+/// What the user may choose.
+#[crosstive::record]
+pub struct PickOptions {
+    /// Photos, videos, or both. `Images` unless set.
+    pub media: Option<PickedMedia>,
+    /// The most they may choose, `1` unless set. `0` means no limit.
+    pub limit: Option<u32>,
+}
+
 /// What the camera takes.
 #[crosstive::record]
 pub struct CaptureOptions {
     /// A photo or a video. `Image` unless set.
     pub kind: Option<AssetKind>,
-    /// Whether the front camera opens first. Android apps may ignore it.
-    pub front: Option<bool>,
-    /// The longest video, in seconds. The system's limit unless set.
-    pub max_seconds: Option<u32>,
+    /// The camera that opens first. `Back` unless set. Android apps may ignore
+    /// it.
+    pub side: Option<CameraSide>,
+    /// The longest video, in milliseconds. The system's limit unless set.
+    pub max_duration_ms: Option<f64>,
+}
+
+/// A camera of the device.
+#[crosstive::enumeration]
+pub enum CameraSide {
+    /// The one that faces away from the user.
+    Back,
+    /// The one that faces the user.
+    Front,
 }
 
 /// What the picker offers.

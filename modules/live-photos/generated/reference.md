@@ -18,7 +18,7 @@ It also takes the props of React Native's `View`, and its size comes from
 | --- | --- | --- |
 | `photoUri` | `string` | The still photo: a `file://` URI, or an `https://` or `blob:` URL on the web. |
 | `videoUri` | `string` | The video that belongs to it, at an address of the same kinds. On iOS both must be the files of one Live Photo, unchanged. |
-| `fit?` | `LivePhotoFit \| null` | How the photo fills the view. `"contain"` unless set. |
+| `contentFit?` | `LivePhotoFit \| null` | How the photo fills the view. `"contain"` unless set. |
 | `muted?` | `boolean \| null` | Plays without its sound. It has sound unless set. |
 | `playsOnPress?` | `boolean \| null` | Whether a press plays it. It does unless set to `false`. |
 | `onLoaded?` | `() => void` | The photo shows, and can play. |
@@ -50,7 +50,7 @@ What a view shows, and how.
 | --- | --- | --- |
 | `photoUri` | `string` | The still photo: a `file://` URI, or an `https://` or `blob:` URL on the web. |
 | `videoUri` | `string` | The video that belongs to it, at an address of the same kinds. On iOS both must be the files of one Live Photo, unchanged. |
-| `fit` | `LivePhotoFit \| null` | How the photo fills the view. `"contain"` unless set. |
+| `contentFit` | `LivePhotoFit \| null` | How the photo fills the view. `"contain"` unless set. |
 | `muted` | `boolean \| null` | Plays without its sound. It has sound unless set. |
 | `playsOnPress` | `boolean \| null` | Whether a press plays it. It does unless set to `false`. |
 

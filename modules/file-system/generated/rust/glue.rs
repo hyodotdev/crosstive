@@ -30,7 +30,10 @@ fn write_file_system_error(w: &mut wire::Writer, value: &FileSystemError) {
     match value {
         FileSystemError::NotFound => w.u32(0),
         FileSystemError::PermissionDenied => w.u32(1),
-        FileSystemError::InvalidUri => w.u32(2),
+        FileSystemError::InvalidInput { message } => {
+            w.u32(2);
+            w.string(message);
+        }
         FileSystemError::NotText => w.u32(3),
         FileSystemError::Failed { message } => {
             w.u32(4);
@@ -43,7 +46,9 @@ fn read_file_system_error(r: &mut wire::Reader<'_>) -> wire::Result<FileSystemEr
     Ok(match r.u32()? {
         0 => FileSystemError::NotFound,
         1 => FileSystemError::PermissionDenied,
-        2 => FileSystemError::InvalidUri,
+        2 => FileSystemError::InvalidInput {
+            message: r.string()?,
+        },
         3 => FileSystemError::NotText,
         4 => FileSystemError::Failed {
             message: r.string()?,

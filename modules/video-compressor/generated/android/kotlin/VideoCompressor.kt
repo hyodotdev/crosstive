@@ -37,7 +37,7 @@ data class VideoMetadata(
 /** How far a compression is. */
 data class CompressProgress(
     /** From `0` to `1`. */
-    val fraction: Double,
+    val progress: Double,
 )
 
 /** Why a VideoCompressor operation failed. */
@@ -90,7 +90,7 @@ interface VideoCompressorSpec {
      * Collected while at least one listener is subscribed, and cancelled when
      * the last one leaves.
      */
-    fun progress(): Flow<CompressProgress>
+    fun progressed(): Flow<CompressProgress>
 
     /**
      * Runs when the JavaScript that used the module is gone, such as on a
@@ -129,11 +129,11 @@ internal fun WireReader.videoMetadata(): VideoMetadata = VideoMetadata(
 )
 
 internal fun WireWriter.compressProgress(value: CompressProgress) {
-    f64(value.fraction)
+    f64(value.progress)
 }
 
 internal fun WireReader.compressProgress(): CompressProgress = CompressProgress(
-    fraction = f64(),
+    progress = f64(),
 )
 
 internal fun WireWriter.videoCompressorError(value: VideoCompressorError) {

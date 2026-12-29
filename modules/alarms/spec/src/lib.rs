@@ -26,11 +26,11 @@ pub trait Alarms {
     async fn set_alarm(&self, alarm: Alarm, time: ClockTime) -> Result<(), AlarmsError>;
 
     /// Rings once, at a moment given in milliseconds since 1970.
-    async fn set_alarm_at(&self, alarm: Alarm, date_ms: f64) -> Result<(), AlarmsError>;
+    async fn set_alarm_at(&self, alarm: Alarm, at: f64) -> Result<(), AlarmsError>;
 
     /// Rings after a while, and shows the time that is left until then on the
     /// lock screen.
-    async fn start_timer(&self, alarm: Alarm, seconds: f64) -> Result<(), AlarmsError>;
+    async fn set_timer(&self, alarm: Alarm, duration_ms: f64) -> Result<(), AlarmsError>;
 
     /// Stops the time of a timer, or of an alarm that snoozes.
     async fn pause_timer(&self, id: String) -> Result<(), AlarmsError>;
@@ -128,7 +128,7 @@ pub struct SetAlarm {
     pub state: AlarmState,
     /// When it rings next, in milliseconds since 1970. `None` while it is
     /// paused or rings, and on iOS after a pause or a snooze.
-    pub rings_at_ms: Option<f64>,
+    pub rings_at: Option<f64>,
 }
 
 /// What an alarm does.
@@ -170,18 +170,20 @@ pub enum AlarmsError {
     /// This device has no alarms for apps, such as an iPhone before iOS 26.
     Unavailable,
     /// The app may not ring. Call `request_permission` first.
-    NotAllowed,
+    PermissionDenied,
     /// A value cannot be used.
     InvalidInput {
         /// Which one, and why.
         message: String,
     },
     /// There is no alarm with this `id` in a state for this.
-    NoSuchAlarm,
+    NotFound,
     /// The app has as many alarms as the system allows.
     TooMany,
     /// The sound could not be read.
-    SoundUnreadable,
+    Unreadable,
+    /// The app is not on screen, where the system asks the user.
+    Busy,
     /// The operating system reported a failure.
     Failed {
         /// What it reported.

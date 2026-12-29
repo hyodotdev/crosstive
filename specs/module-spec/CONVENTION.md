@@ -36,7 +36,7 @@ pub trait Kv {
 pub struct CompactReport { pub freed_bytes: u64 }
 
 #[crosstive::error]
-pub enum KvError { Io { message: String }, Corrupted }
+pub enum KvError { Unreadable, Failed { message: String } }
 ```
 
 ### A Spec Holds Declarations Only

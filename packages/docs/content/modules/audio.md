@@ -13,14 +13,11 @@ import { Platform } from "react-native";
 import { Audio } from "@crosstive/audio";
 
 // Apple TV has no microphone.
-if (
-  !Platform.isTV &&
-  (await Audio.requestRecordingPermission()) === "granted"
-) {
+if (!Platform.isTV && (await Audio.requestPermission()) === "granted") {
   await Audio.startRecording();
   // Three seconds here; in an app, until the user taps Stop.
   await new Promise<void>((done) => setTimeout(done, 3000));
-  const recording = await Audio.stopRecording(); // {uri, duration}
+  const recording = await Audio.stopRecording(); // {uri, durationMs}
   const sound = await Audio.load(recording.uri);
   Audio.play(sound.id);
 }
@@ -43,7 +40,7 @@ if (
   ```
 
 - **Android** needs nothing from you: the build adds the microphone
-  permission, and `requestRecordingPermission` shows the system prompt. In an
+  permission, and `requestPermission` shows the system prompt. In an
   app you maintain by hand, `npx crosstive doctor` names the permission to add.
 - **The web** asks for the microphone in the browser, which allows it only on
   `https://` pages and `localhost`.
@@ -57,9 +54,9 @@ Playing or recording while the app is in the background needs
 ## Record from the microphone
 
 Outside a browser `startRecording` never asks for the microphone; call
-`requestRecordingPermission` first, or it fails with `permission-denied`. That
+`requestPermission` first, or it fails with `permission-denied`. That
 returns `granted` or `denied`, a text, so compare it: `if ("denied")` is true too.
-`recordingPermission` tells the same without asking, and `not-asked` before the
+`permission` tells the same without asking, and `not-asked` before the
 first time. One recording runs at a time, and a second `startRecording` fails
 with `busy`.
 
@@ -67,8 +64,8 @@ Apple TV has no microphone, so guard recording with `Platform.isTV`:
 
 ```ts
 if (Platform.isTV) return;
-const subscription = Audio.onRecordingProgress(({ duration, level }) => {
-  // About ten times a second: seconds so far, loudness from 0 to 1.
+const subscription = Audio.onRecordingProgressed(({ durationMs, level }) => {
+  // About ten times a second: milliseconds so far, loudness from 0 to 1.
 });
 await Audio.startRecording();
 // ...
@@ -83,7 +80,7 @@ if (Platform.isTV) return;
 const [first] = await Audio.microphones(); // {id, name}, such as a headset's
 await Audio.startRecording({
   quality: "voice",
-  maxDuration: 60,
+  maxDurationMs: 60_000,
   microphone: first?.id,
 });
 ```
@@ -97,14 +94,14 @@ await Audio.startRecording({
 On iOS and Android the file is AAC in an `.m4a`. A browser chooses the format
 and the sample rate itself, and takes only the bit rate from `quality`.
 
-At `maxDuration` seconds the recording ends, and `onRecordingInterrupted` tells
+After `maxDurationMs` the recording ends, and `onRecordingInterrupted` tells
 so. Leave `microphone` out to let the system choose; it also does so when the
 one you name is gone.
 
 ### Pause and go on
 
 `pauseRecording` leaves out what is said until `resumeRecording`. Both parts are
-in the same file, and `duration` counts only what was recorded:
+in the same file, and `durationMs` counts only what was recorded:
 
 ```ts
 if (Platform.isTV) return;
@@ -123,8 +120,8 @@ recorded until that moment:
 ```ts
 if (Platform.isTV) return;
 const interrupted = Audio.onRecordingInterrupted(
-  async ({ duration, message }) => {
-    console.log(`Stopped after ${duration} s: ${message}`);
+  async ({ durationMs, message }) => {
+    console.log(`Stopped after ${durationMs / 1000} s: ${message}`);
     try {
       const recording = await Audio.stopRecording();
     } catch {
@@ -173,24 +170,24 @@ speech into text on the device, use
 ## Play a sound
 
 `load` opens a `file://` URI, such as a recording's, or an `https://` URL,
-and returns a sound with an `id` and its `duration`. Sounds play
+and returns a sound with an `id` and its `durationMs`. Sounds play
 independently; `unload` releases one.
 
 ```ts
 const sound = await Audio.load(recording.uri);
 const subscription = Audio.onPlaybackChanged((status) => {
   if (status.sound === sound.id) {
-    console.log(status.position, status.playing, status.finished);
+    console.log(status.positionMs, status.playing, status.finished);
   }
 });
 Audio.play(sound.id);
-Audio.seek(sound.id, 10);
+Audio.seekTo(sound.id, 10_000);
 Audio.pause(sound.id);
 Audio.unload(sound.id);
 ```
 
 `onPlaybackChanged` fires when a sound starts, pauses, or finishes, after a
-`seek`, and about four times a second while it plays. `waiting` is `true` while
+`seekTo`, and about four times a second while it plays. `waiting` is `true` while
 a sound that plays waits for the network. After a sound finishes, `play` starts
 it from the beginning.
 
@@ -227,7 +224,7 @@ Audio.adjust(album.id, { repeats: "all" });
 ```
 
 `repeats` is `off`, `all` for the whole list, or `track` for the one that plays.
-A position the list does not have fails with `no-such-track`. When you remove
+A position the list does not have fails with `not-found`. When you remove
 the track that plays, the next one follows, or the one before it when it was the
 last.
 
@@ -247,11 +244,11 @@ const episode = await Audio.loadTracks([
     artwork: "https://example.com/cover.jpg",
   },
 ]);
-Audio.showControls(episode.id, { skipSeconds: 15 });
+Audio.showControls(episode.id, { skipMs: 15_000 });
 Audio.play(episode.id);
 ```
 
-With `skipSeconds` the buttons go back and ahead in the track, as podcasts want
+With `skipMs` the buttons go back and ahead in the track, as podcasts want
 it; without, they go to the track before and after. One sound has the controls
 at a time. `hideControls` or `unload` takes them away. A browser shows them
 where its system does.
@@ -348,10 +345,10 @@ const failed = Audio.onPlaybackFailed(({ sound, message }) => {
 // When the screen closes: failed.remove();
 ```
 
-The sound has stopped, and `play` and `seek` on it fail with `failed`. `load`
+The sound has stopped, and `play` and `seekTo` on it fail with `failed`. `load`
 it again to retry. The play button on the lock screen does not start it either.
 A sound that cannot be opened at all fails in `load`, with
-`cannot-load`.
+`unreadable`.
 
 ## Reloads
 
@@ -365,7 +362,7 @@ sound, and forgets `setMode`. Files that `stopRecording` returned stay.
   `onRecordingInterrupted` nor `onListeningInterrupted` fires.
 - **Recordings are temporary files**, in the cache directory on Android and
   the temporary directory on iOS. The system may clear them, and `load` then
-  fails with `cannot-load`. Copy a recording you want to keep.
+  fails with `unreadable`. Copy a recording you want to keep.
 - **iOS has one audio session for the whole app**, which
   [Video](/modules/video#sound-with-other-apps) shares.
   While the app records, sounds play through the speaker or the connected

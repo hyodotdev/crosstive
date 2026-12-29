@@ -103,7 +103,7 @@ The list is empty where nothing applies, and before iOS 26.2. Google Play report
 `age-range` only. Which laws apply to your app, and what they call a significant
 change, is a question for a lawyer, not for this module.
 
-On Android, `changeApproval` tells whether a guardian allows the last
+On Android, `changeApprovalAndroid` tells whether a guardian allows the last
 significant change you declared in the Play Console. Keep the new feature off
 unless it is `"approved"` or `null`.
 
@@ -117,12 +117,12 @@ Apple asks for the same care. Do not log it or send it to other services.
 
 | Code                    | When                                                          | Then                                            |
 | ----------------------- | ------------------------------------------------------------- | ----------------------------------------------- |
-| `unsupported`           | iOS before 26, or a device Google Play does not support       | Ask in your own way, or show what fits everyone |
+| `unavailable`           | iOS before 26, or a device Google Play does not support       | Ask in your own way, or show what fits everyone |
 | `play-unavailable`      | Google Play is missing or too old, or did not install the app | The same; it is normal in a build of your own   |
 | `verification-required` | The law asks the user to confirm their age in Google Play     | Tell the user to open the Play Store            |
-| `invalid-ages`          | Not one to three ages at least two years apart                | Change `ages`                                   |
-| `not-visible`           | The app is not on screen                                      | Call it from a screen                           |
-| `try-later`             | No network, or a passing failure                              | Try again later                                 |
+| `invalid-input`         | Not one to three ages at least two years apart                | Change `ages`                                   |
+| `busy`                  | The app is not on screen                                      | Call it from a screen                           |
+| `network`               | No network, or a passing failure                              | Try again later                                 |
 | `failed`                | Another failure; `message` holds it                           | On iOS, check the entitlement                   |
 
 ## Try it
@@ -138,7 +138,7 @@ Apple asks for the same care. Do not log it or send it to other services.
   `unavailable`.
 - **iOS** returns `null` when the user closes the question, and also when the
   account shares no age with any app. The two cannot be told apart.
-- **Android** marks a user under supervision with `installId`. Google Play sends
+- **Android** marks a user under supervision with `installIdAndroid`. Google Play sends
   it to your server when a guardian no longer allows the app.
 
 ## Coming from `expo-age-range`

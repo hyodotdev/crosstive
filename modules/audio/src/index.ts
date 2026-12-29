@@ -21,10 +21,10 @@ export interface RecordingOptions {
    */
   quality?: RecordingQuality | null;
   /**
-   * Ends the recording after this many seconds, which
+   * Ends the recording after this many milliseconds, which
    * `onRecordingInterrupted` tells.
    */
-  maxDuration?: number | null;
+  maxDurationMs?: number | null;
   /**
    * The `id` of a microphone. The system chooses unless set, and when it is
    * gone.
@@ -85,14 +85,14 @@ export interface Recording {
    * as long as the page.
    */
   uri: string;
-  /** Length in seconds. */
-  duration: number;
+  /** Length in milliseconds. */
+  durationMs: number;
 }
 
 /** The state of a recording in progress. */
 export interface RecordingProgress {
   /** Seconds recorded so far. */
-  duration: number;
+  durationMs: number;
   /** Loudness of the last moment, from `0.0` (silence) to `1.0`. */
   level: number;
 }
@@ -100,7 +100,7 @@ export interface RecordingProgress {
 /** A recording that ended before it was stopped. */
 export interface RecordingInterruption {
   /** Seconds recorded until then. */
-  duration: number;
+  durationMs: number;
   /** Why it ended, for logs. The text differs between platforms. */
   message: string;
 }
@@ -126,8 +126,8 @@ export interface Track {
 export interface Sound {
   /** Identifies the sound in the other calls. */
   id: number;
-  /** Length in seconds of the first track. `0` for a live stream. */
-  duration: number;
+  /** Length of the first track in milliseconds. `null` for a live stream. */
+  durationMs: number | null;
 }
 
 /** How a sound plays. */
@@ -166,10 +166,10 @@ export interface AudioMode {
 /** Which buttons the controls have, besides play, pause, and the position. */
 export interface ControlOptions {
   /**
-   * Shows buttons that go this many seconds back and ahead, for speech, in
-   * place of the ones for the tracks.
+   * Shows buttons that go this many milliseconds back and ahead, for
+   * speech, in place of the ones for the tracks.
    */
-  skipSeconds?: number | null;
+  skipMs?: number | null;
 }
 
 /** Where a sound is and whether it plays. */
@@ -178,13 +178,13 @@ export interface PlaybackStatus {
   sound: number;
   /** The position of the track among the sound's, from `0`. */
   track: number;
-  /** Seconds from the start of the track. */
-  position: number;
+  /** Milliseconds from the start of the track. */
+  positionMs: number;
   /**
-   * Length of the track in seconds. `0` for a live stream, and until the
-   * track is loaded.
+   * Length of the track in milliseconds. `null` for a live stream, and
+   * until the track is loaded.
    */
-  duration: number;
+  durationMs: number | null;
   /** Whether it is playing now, or waiting for the network to go on. */
   playing: boolean;
   /** Whether it is waiting for the network. */
@@ -202,13 +202,13 @@ export interface PlaybackFailure {
 }
 
 /** Whether the app may record. */
-export type MicrophoneAccess =
+export type MicrophonePermission =
   /** It may. */
   | 'granted'
   /** It may not. The user said no, or closed the question. */
   | 'denied'
   /**
-   * The user was not asked yet. `requestRecordingPermission` never
+   * The user was not asked yet. `requestPermission` never
    * returns it.
    */
   | 'not-asked';
@@ -254,12 +254,12 @@ export type AudioErrorCode =
   | 'busy'
   /** No recording is in progress. */
   | 'not-recording'
-  /** No loaded sound has this id. */
-  | 'not-loaded'
-  /** The sound has no track at this position, or `loadTracks` got none. */
-  | 'no-such-track'
+  /** No loaded sound has this id, or it has no track at this position. */
+  | 'not-found'
   /** The sound could not be opened. */
-  | 'cannot-load'
+  | 'unreadable'
+  /** `loadTracks` got no track, or a sample rate is out of range. */
+  | 'invalid-input'
   /** The operating system reported a failure. */
   | 'failed';
 
@@ -283,7 +283,7 @@ export interface AudioModule {
    *
    * @throws {AudioError}
    */
-  requestRecordingPermission(): Promise<MicrophoneAccess>;
+  requestPermission(): Promise<MicrophonePermission>;
 
   /**
    * Returns the access to the microphone without asking.
@@ -293,7 +293,7 @@ export interface AudioModule {
    *
    * @throws {AudioError}
    */
-  recordingPermission(): Promise<MicrophoneAccess>;
+  permission(): Promise<MicrophonePermission>;
 
   /**
    * The microphones the device has now, such as one in a headset.
@@ -353,11 +353,11 @@ export interface AudioModule {
    * Available on Android, iOS, and Web only. On other platforms the listener is
    * never called.
    */
-  onRecordingProgress(listener: (event: RecordingProgress) => void): Subscription;
+  onRecordingProgressed(listener: (event: RecordingProgress) => void): Subscription;
 
   /**
    * Emits when a recording ends before `stopRecording`, such as when a
-   * phone call or another app takes the microphone, or at `maxDuration`.
+   * phone call or another app takes the microphone, or at `maxDurationMs`.
    * `stopRecording` then returns what was recorded.
    *
    * Available on Android, iOS, and Web only. On other platforms the listener is
@@ -460,11 +460,12 @@ export interface AudioModule {
   pause(sound: number): void;
 
   /**
-   * Moves the sound to `seconds` from the start of its track.
+   * Moves the sound to `positionMs` milliseconds from the start of its
+   * track.
    *
    * @throws {AudioError}
    */
-  seek(sound: number, seconds: number): void;
+  seekTo(sound: number, positionMs: number): void;
 
   /**
    * Changes how the sound plays, also while it does. What is not set stays
@@ -525,7 +526,6 @@ export const Audio: AudioModule = requireModule<AudioModule>('Audio', {AudioErro
     "permission-denied": "The user did not allow the microphone.",
     "busy": "A recording is already in progress, or the app already listens.",
     "not-recording": "No recording is in progress.",
-    "not-loaded": "No loaded sound has this id.",
-    "no-such-track": "The sound has no track at this position, or `loadTracks` got none.",
+    "not-found": "No loaded sound has this id, or it has no track at this position.",
   },
 });

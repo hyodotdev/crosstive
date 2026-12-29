@@ -12,7 +12,7 @@ const module: PlatformModule = {
     {kind: 'unavailable', name: 'check', call: 'async'},
     {kind: 'unavailable', name: 'start', call: 'async'},
     {kind: 'unavailable', name: 'install', call: 'async'},
-    {kind: 'unavailable', name: 'onProgress', call: 'event'},
+    {kind: 'unavailable', name: 'onProgressed', call: 'event'},
   ],
 };
 

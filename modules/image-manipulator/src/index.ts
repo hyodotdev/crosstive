@@ -85,9 +85,9 @@ export type ImageManipulatorErrorCode =
   /** The file is missing or is not a picture. */
   | 'unreadable'
   /** A step of `edit` cannot be done, such as a part outside of the picture. */
-  | 'invalid-step'
+  | 'invalid-input'
   /** This device cannot write the format. */
-  | 'unsupported-format'
+  | 'unavailable'
   /** The result could not be written. */
   | 'failed';
 
@@ -133,6 +133,6 @@ export interface ImageManipulatorModule {
 export const ImageManipulator: ImageManipulatorModule = requireModule<ImageManipulatorModule>('ImageManipulator', {ImageManipulatorError}, {
   ImageManipulatorError: {
     "unreadable": "The file is missing or is not a picture.",
-    "unsupported-format": "This device cannot write the format.",
+    "unavailable": "This device cannot write the format.",
   },
 });

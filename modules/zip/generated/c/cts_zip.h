@@ -33,8 +33,8 @@ void cts_zip_list(const uint8_t *from, size_t from_len, void *cts_context, void 
 
 void cts_zip_read(const uint8_t *from, size_t from_len, const uint8_t *name, size_t name_len, const uint8_t *password, size_t password_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
-int32_t cts_zip_progress_subscribe(void *cts_context, void (*cts_emit)(void *context, uint8_t *data, size_t size), uint8_t **cts_error, size_t *cts_error_len);
-void cts_zip_progress_unsubscribe(void *cts_context);
+int32_t cts_zip_progressed_subscribe(void *cts_context, void (*cts_emit)(void *context, uint8_t *data, size_t size), uint8_t **cts_error, size_t *cts_error_len);
+void cts_zip_progressed_unsubscribe(void *cts_context);
 
 #ifdef __cplusplus
 }

@@ -13,7 +13,7 @@ export function Shop() {
     <WebView
       style={{ flex: 1 }}
       url="https://shop.example.com"
-      onMessage={({ data }) => console.log("The page says", data)}
+      onMessageReceived={({ data }) => console.log("The page says", data)}
       onLinkLeft={({ url }) => WebViews.openLink(url)}
     />
   );

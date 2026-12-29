@@ -25,7 +25,7 @@ const module: PlatformModule = {
       error: null,
     },
     {kind: 'unavailable', name: 'ipAddress', call: 'async'},
-    {kind: 'unavailable', name: 'airplaneModeAndroid', call: 'async'},
+    {kind: 'unavailable', name: 'isAirplaneModeAndroid', call: 'async'},
     {kind: 'unavailable', name: 'cellular', call: 'async'},
     {kind: 'event', name: 'onChanged', symbol: 'changed', payload: NetworkState},
   ],

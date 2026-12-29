@@ -56,7 +56,7 @@ export interface PickerProps {
   /** Text while no option is on. */
   placeholder?: string | null;
   /** How iOS draws it. `"menu"` unless set. */
-  display?: PickerDisplay | null;
+  displayIOS?: PickerDisplay | null;
   /** Whether the user can change it. `true` unless set. */
   enabled?: boolean | null;
   /** What a screen reader calls it, such as "Country". */
@@ -103,7 +103,7 @@ export interface MenuItem {
    * Whether the item deletes something, which iOS shows in red. `false`
    * unless set.
    */
-  destructive?: boolean | null;
+  destructiveIOS?: boolean | null;
   /** Whether the user can choose it. `true` unless set. */
   enabled?: boolean | null;
 }
@@ -193,7 +193,7 @@ export interface PickerHandle {
  */
 export const Picker: ViewComponent<PickerProps, PickerEvents, PickerHandle> = createView('Controls', {
   name: 'Picker',
-  props: ['options', 'selected', 'placeholder', 'display', 'enabled', 'label'],
+  props: ['options', 'selected', 'placeholder', 'displayIOS', 'enabled', 'label'],
   update: 'pickerViewProps',
   drop: 'pickerViewDrop',
   commands: {},

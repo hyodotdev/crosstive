@@ -29,9 +29,9 @@ void cts_location_request_permission(const uint8_t *options, size_t options_len,
 
 void cts_location_permission(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
-void cts_location_precise(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+void cts_location_is_precise(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
-void cts_location_services_enabled(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+void cts_location_is_turned_on(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
 void cts_location_current(const uint8_t *options, size_t options_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 

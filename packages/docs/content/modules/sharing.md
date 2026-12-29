@@ -108,7 +108,7 @@ import { Alert, Button } from "react-native";
 export function SharePhoto() {
   const pickAndShare = async () => {
     try {
-      const [photo] = await ImagePicker.pick("images", 1);
+      const [photo] = await ImagePicker.pick({ limit: 1 });
       if (!photo) return; // the user closed the picker
       await Sharing.share({ files: [photo.uri], text: "From our trip" });
     } catch (error) {
@@ -200,12 +200,12 @@ iPhone, Android, and the web ignore `anchor`.
 `share` rejects with a `SharingError`; `canShare` never rejects on iOS,
 Android, or the web.
 
-| Code              | When                                                                                                                                                                                  |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `invalid-content` | Nothing to share, a file that is missing or is a folder, a file that is not a `file://` URI, a `url` that is not a URL, or a `mimeType` that is not a MIME type; `message` says which |
-| `busy`            | A share sheet is already open, the app is in the background, or another screen is still closing                                                                                       |
-| `unavailable`     | The browser has no Web Share API, or cannot share this content, such as files in a desktop browser                                                                                    |
-| `failed`          | The system reported a failure, such as a file that could not be copied on Android; `message` says what it reported                                                                    |
+| Code            | When                                                                                                                                                                                  |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `invalid-input` | Nothing to share, a file that is missing or is a folder, a file that is not a `file://` URI, a `url` that is not a URL, or a `mimeType` that is not a MIME type; `message` says which |
+| `busy`          | A share sheet is already open, the app is in the background, or another screen is still closing                                                                                       |
+| `unavailable`   | The browser has no Web Share API, or cannot share this content, such as files in a desktop browser                                                                                    |
+| `failed`        | The system reported a failure, such as a file that could not be copied on Android; `message` says what it reported                                                                    |
 
 ## Platform notes
 

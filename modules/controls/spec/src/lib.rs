@@ -86,7 +86,7 @@ pub struct PickerProps {
     /// Text while no option is on.
     pub placeholder: Option<String>,
     /// How iOS draws it. `Menu` unless set.
-    pub display: Option<PickerDisplay>,
+    pub display_ios: Option<PickerDisplay>,
     /// Whether the user can change it. `true` unless set.
     pub enabled: Option<bool>,
     /// What a screen reader calls it, such as "Country".
@@ -153,7 +153,7 @@ pub struct MenuItem {
     pub checked: Option<bool>,
     /// Whether the item deletes something, which iOS shows in red. `false`
     /// unless set.
-    pub destructive: Option<bool>,
+    pub destructive_ios: Option<bool>,
     /// Whether the user can choose it. `true` unless set.
     pub enabled: Option<bool>,
 }

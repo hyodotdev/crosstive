@@ -109,7 +109,7 @@ What the user pays, and to whom.
 | `items` | `PaymentItem[] \| null` | What the total is made of, such as the goods and the shipping. |
 | `networks` | `CardNetwork[] \| null` | The cards your payment provider takes. Every one unless set. |
 | `needsEmail` | `boolean \| null` | Asks for the user's email address. |
-| `needsPhone` | `boolean \| null` | Asks for the user's phone number. |
+| `needsPhoneNumber` | `boolean \| null` | Asks for the user's phone number. |
 | `needsBillingAddress` | `boolean \| null` | Asks for the address the card belongs to. |
 | `needsShippingAddress` | `boolean \| null` | Asks where to send the goods. |
 | `apple` | `ApplePay \| null` | What Apple Pay needs. `pay` fails on iOS without it. |
@@ -152,7 +152,7 @@ A card that the user agreed to pay with.
 | `card` | `string` | The card for a receipt, such as `Visa 1234`. |
 | `network` | `string` | The company of the card, as Apple or Google names it, such as `VISA`. |
 | `email` | `string \| null` | The email address, if the request asked for it. |
-| `phone` | `string \| null` | The phone number, if the request asked for it. |
+| `phoneNumber` | `string \| null` | The phone number, if the request asked for it. |
 | `billingAddress` | `PostalAddress \| null` | The address the card belongs to, if the request asked for it. |
 | `shippingAddress` | `PostalAddress \| null` | Where to send the goods, if the request asked for it. |
 

@@ -24,7 +24,7 @@ This file holds what is specific to ScreenOrientation.
   (`target(of:)` in Swift, `lockable()` in Kotlin, `target()` on the web), so
   the two cannot disagree. The web adds full screen, since a browser decides
   only when asked.
-- **iOS `unsupported`** is decided before the limit changes: an iPad without
+- **iOS `unavailable`** is decided before the limit changes: an iPad without
   `UIRequiresFullScreen`, or a lock that does not meet `Info.plist`'s
   orientations and the shown controller's (React Native's root controller has
   no upside down on an iPhone).
@@ -43,7 +43,7 @@ This file holds what is specific to ScreenOrientation.
   use the `USER_*`/`FULL_USER` values so the user's auto-rotate setting holds.
   Android 8.0 throws `IllegalStateException` when a translucent or floating
   activity (a sign-in or review sheet) asks for a fixed orientation; the
-  module catches it and leaves that activity as it is. `unsupported`:
+  module catches it and leaves that activity as it is. `unavailable`:
   multi-window, or Android 16+ with a target of 36+ on a sw600dp screen unless
   the app is a game or (target 36 only) sets
   `PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY`.

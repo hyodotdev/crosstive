@@ -114,7 +114,7 @@ const styles = StyleSheet.create({
 | `interactive` | The glass grows and shines under a finger. Only Liquid Glass does                      |
 | `tint`        | `system` (the default), `light`, or `dark`                                             |
 
-`VisualEffects.glassAvailable()` tells whether the system has Liquid Glass, for
+`VisualEffects.isGlassAvailable()` tells whether the system has Liquid Glass, for
 a screen that should look different without it.
 
 ## Colors that flow
@@ -142,7 +142,7 @@ export function Welcome() {
 
 `points` moves the colors off the even grid: one point for each color, from
 `{ x: 0, y: 0 }` in the top left corner to `{ x: 1, y: 1 }` in the bottom right
-one. With `transition`, new colors and points take that many milliseconds to
+one. With `transitionMs`, new colors and points take that many milliseconds to
 arrive, so a timer that changes them makes the picture drift:
 
 ```tsx
@@ -174,7 +174,7 @@ export function Drift() {
         { x: 0.5, y: 1 },
         { x: 1, y: 1 },
       ]}
-      transition={4000}
+      transitionMs={4000}
     />
   );
 }
@@ -219,7 +219,7 @@ export function PhotoTitle({ title }: { title: string }) {
   `SurfaceView`, a map, and a web page are not part of the app's own drawing and
   stay out of the blur.
 - **Android 11 and older** cannot blur a part of a window.
-  `VisualEffects.blurAvailable()` is `false` there, and the views draw a denser
+  `VisualEffects.isBlurAvailable()` is `false` there, and the views draw a denser
   color, which keeps text readable.
 - **On the web** the views use CSS `backdrop-filter`. An ancestor with an
   `opacity` below 1, a `filter`, or a `mask` limits what a browser lets the

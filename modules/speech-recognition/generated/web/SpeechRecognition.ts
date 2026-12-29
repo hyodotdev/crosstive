@@ -7,36 +7,37 @@ import {c, type PlatformModule} from 'crosstive/src/web';
 import type {SpeechRecognitionModule} from '../../src';
 import * as web from '../../web';
 
-const ListenOptions: c.Codec = c.record([['locale', () => c.option(c.string)], ['continuous', () => c.option(c.bool)], ['phrases', () => c.option(c.list(c.string))], ['onDevice', () => c.option(c.bool)]]);
+const ListenOptions: c.Codec = c.record([['language', () => c.option(c.string)], ['continuous', () => c.option(c.bool)], ['phrases', () => c.option(c.list(c.string))], ['onDevice', () => c.option(c.bool)]]);
 
-const SpeechAccess: c.Codec = c.plainEnum(['granted', 'denied', 'not-asked']);
+const SpeechRecognitionPermission: c.Codec = c.plainEnum(['granted', 'denied', 'not-asked']);
 
 const SpeechRecognitionError = c.error('SpeechRecognitionError', [
   ['permission-denied', []],
   ['busy', []],
-  ['locale-unsupported', []],
-  ['offline', []],
-  ['file-unreadable', []],
+  ['unavailable', []],
+  ['unsupported-language', []],
+  ['network', []],
+  ['unreadable', []],
   ['failed', [['message', () => c.string]]],
 ]);
 
 const module: PlatformModule = {
   kind: 'platform',
   name: 'SpeechRecognition',
-  implementation: web satisfies Pick<SpeechRecognitionModule, 'available' | 'locales' | 'requestPermission' | 'permission' | 'listen' | 'stop' | 'onHeard'>,
+  implementation: web satisfies Pick<SpeechRecognitionModule, 'isAvailable' | 'languages' | 'requestPermission' | 'permission' | 'listen' | 'stop' | 'onHeard'>,
   members: [
     {
       kind: 'async',
-      name: 'available',
-      symbol: 'available',
+      name: 'isAvailable',
+      symbol: 'is_available',
       params: [],
       returns: c.bool,
       error: null,
     },
     {
       kind: 'async',
-      name: 'locales',
-      symbol: 'locales',
+      name: 'languages',
+      symbol: 'languages',
       params: [],
       returns: c.list(c.string),
       error: null,
@@ -46,7 +47,7 @@ const module: PlatformModule = {
       name: 'requestPermission',
       symbol: 'request_permission',
       params: [],
-      returns: SpeechAccess,
+      returns: SpeechRecognitionPermission,
       error: SpeechRecognitionError,
     },
     {
@@ -54,7 +55,7 @@ const module: PlatformModule = {
       name: 'permission',
       symbol: 'permission',
       params: [],
-      returns: SpeechAccess,
+      returns: SpeechRecognitionPermission,
       error: null,
     },
     {

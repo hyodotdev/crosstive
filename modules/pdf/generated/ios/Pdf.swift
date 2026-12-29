@@ -112,7 +112,7 @@ extension PdfRenderOptions: Wire {
 }
 
 /// A page saved as a picture.
-public struct PdfPicture: Equatable, Sendable {
+public struct PdfImage: Equatable, Sendable {
     /// `file://` URI of the PNG; a `blob:` URL on the web.
     public var uri: String
     /// Width in pixels.
@@ -127,7 +127,7 @@ public struct PdfPicture: Equatable, Sendable {
     }
 }
 
-extension PdfPicture: Wire {
+extension PdfImage: Wire {
     public init(from reader: inout WireReader) throws {
         uri = try String(from: &reader)
         width = try UInt32(from: &reader)
@@ -252,7 +252,9 @@ public enum PdfError: Error, Equatable, Sendable {
     /// The file is not a PDF, or it is damaged.
     case unreadable
     /// The file has no page with this number.
-    case noSuchPage
+    ///
+    /// - `message`: Which value, and why.
+    case invalidInput(message: String)
     /// This Android version cannot do it.
     case unavailable
     /// The operating system reported a failure.
@@ -267,7 +269,10 @@ extension PdfError: Wire {
         case 0: self = .notFound
         case 1: self = .wrongPassword
         case 2: self = .unreadable
-        case 3: self = .noSuchPage
+        case 3:
+            self = .invalidInput(
+                message: try String(from: &reader)
+            )
         case 4: self = .unavailable
         case 5:
             self = .failed(
@@ -285,8 +290,9 @@ extension PdfError: Wire {
             UInt32(1).write(to: &writer)
         case .unreadable:
             UInt32(2).write(to: &writer)
-        case .noSuchPage:
+        case let .invalidInput(message):
             UInt32(3).write(to: &writer)
+            message.write(to: &writer)
         case .unavailable:
             UInt32(4).write(to: &writer)
         case let .failed(message):
@@ -474,7 +480,7 @@ public protocol PdfSpec: AnyObject {
 
     /// Saves one page as a PNG on white in the cache directory. The first page
     /// is `0`.
-    func render(uri: String, page: UInt32, options: PdfRenderOptions?) async throws(PdfError) -> PdfPicture
+    func render(uri: String, page: UInt32, options: PdfRenderOptions?) async throws(PdfError) -> PdfImage
 
     /// Runs when the JavaScript that used the module is gone, such as on a
     /// reload. Stop what it started; the next JavaScript gets the same instance.

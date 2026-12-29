@@ -30,7 +30,7 @@ struct PasskeysErrorCodec {
         crosstive::throwError(rt, module, "PasskeysError", "busy", std::move(fields));
       case 4:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
-        crosstive::throwError(rt, module, "PasskeysError", "invalid-options", std::move(fields));
+        crosstive::throwError(rt, module, "PasskeysError", "invalid-input", std::move(fields));
       case 5:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "PasskeysError", "failed", std::move(fields));
@@ -44,12 +44,12 @@ struct PasskeysErrorCodec {
 
 namespace crosstive::generated::passkeys {
 
-jsi::Value supported_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+jsi::Value isAvailable_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_WEB
-  crosstive::requireArgs(rt, count, 0, "Passkeys.supported");
+  crosstive::requireArgs(rt, count, 0, "Passkeys.isAvailable");
   bool out{};
   crosstive::Owned error(Abi::free);
-  int32_t status = cts_passkeys_supported(&out, error.ptr(), error.len());
+  int32_t status = cts_passkeys_is_available(&out, error.ptr(), error.len());
   if (status != crosstive::kOk) {
     crosstive::fail<Abi, crosstive::NoError>(rt, status, error);
   }
@@ -94,7 +94,7 @@ CrosstivePasskeys::CrosstivePasskeys(std::shared_ptr<facebook::react::CallInvoke
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_WEB
   session = std::make_shared<crosstive::Session<&cts_passkeys_javascript_stopped>>();
 #endif
-  methodMap_["supported"] = MethodMetadata{0, crosstive::generated::passkeys::supported_};
+  methodMap_["isAvailable"] = MethodMetadata{0, crosstive::generated::passkeys::isAvailable_};
   methodMap_["create"] = MethodMetadata{1, crosstive::generated::passkeys::create_};
   methodMap_["get"] = MethodMetadata{1, crosstive::generated::passkeys::get_};
 }

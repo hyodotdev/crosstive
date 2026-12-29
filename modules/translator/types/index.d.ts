@@ -27,20 +27,21 @@ export type TranslatorAvailability =
   /** It is being downloaded. */
   | 'downloading'
   /** This device cannot translate the two, or cannot translate at all. */
-  | 'unsupported';
+  | 'unavailable';
 
 /** Code of a {@link TranslatorError}. */
 export type TranslatorErrorCode =
   /** The language of the text could not be found. Set `from`. */
   | 'unknown-language'
   /** The device cannot translate the two languages. */
-  | 'unsupported-languages'
+  | 'unsupported-language'
   /**
    * What is missing could not be downloaded: the user refused, the device is
-   * offline, the app is not on screen, or the browser waits for the user to
-   * press something.
+   * offline, or the browser waits for the user to press something.
    */
   | 'not-downloaded'
+  /** The app is not on screen, where iOS translates. */
+  | 'busy'
   /** This device or browser cannot do it. */
   | 'unavailable'
   /** The system failed. */

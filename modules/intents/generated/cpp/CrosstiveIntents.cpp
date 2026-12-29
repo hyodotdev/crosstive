@@ -73,14 +73,17 @@ struct IntentsErrorCodec {
     jsi::Object fields(rt);
     switch (r.take<uint32_t>()) {
       case 0:
-        crosstive::throwError(rt, module, "IntentsError", "no-app", std::move(fields));
+        crosstive::throwError(rt, module, "IntentsError", "unavailable", std::move(fields));
       case 1:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
-        crosstive::throwError(rt, module, "IntentsError", "not-allowed", std::move(fields));
+        crosstive::throwError(rt, module, "IntentsError", "permission-denied", std::move(fields));
       case 2:
         crosstive::throwError(rt, module, "IntentsError", "busy", std::move(fields));
       case 3:
-        crosstive::throwError(rt, module, "IntentsError", "file-unreadable", std::move(fields));
+        fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
+        crosstive::throwError(rt, module, "IntentsError", "invalid-input", std::move(fields));
+      case 4:
+        crosstive::throwError(rt, module, "IntentsError", "unreadable", std::move(fields));
       default:
         crosstive::malformed();
     }

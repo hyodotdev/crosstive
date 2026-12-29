@@ -67,7 +67,7 @@ data class ImageProps(
      * Whether an animated picture plays when it loads or this changes.
      * `true` unless set.
      */
-    val autoplay: Boolean?,
+    val autoplays: Boolean?,
     /**
      * Whether a picture larger than the view is decoded at the view's
      * size, which saves memory. `true` unless set. No effect on the web.
@@ -99,9 +99,9 @@ data class ImageProgress(
     /** The `source` asked for. */
     val source: String,
     /** Bytes received. */
-    val loaded: Double,
-    /** Bytes in all, or `0` when the server does not say. */
-    val total: Double,
+    val bytes: Double,
+    /** Bytes in all, or `None` when the server does not say. */
+    val total: Double?,
 )
 
 /** A picture that loaded. */
@@ -333,7 +333,7 @@ internal fun WireWriter.imageProps(value: ImageProps) {
     option(value.cachePolicy) { cachePolicy(it) }
     option(value.tintColor) { string(it) }
     option(value.blurRadius) { f64(it) }
-    option(value.autoplay) { bool(it) }
+    option(value.autoplays) { bool(it) }
     option(value.downscale) { bool(it) }
     option(value.description) { string(it) }
 }
@@ -351,7 +351,7 @@ internal fun WireReader.imageProps(): ImageProps = ImageProps(
     cachePolicy = option { cachePolicy() },
     tintColor = option { string() },
     blurRadius = option { f64() },
-    autoplay = option { bool() },
+    autoplays = option { bool() },
     downscale = option { bool() },
     description = option { string() },
 )
@@ -376,14 +376,14 @@ internal fun WireReader.imageRequest(): ImageRequest = ImageRequest(
 
 internal fun WireWriter.imageProgress(value: ImageProgress) {
     string(value.source)
-    f64(value.loaded)
-    f64(value.total)
+    f64(value.bytes)
+    option(value.total) { f64(it) }
 }
 
 internal fun WireReader.imageProgress(): ImageProgress = ImageProgress(
     source = string(),
-    loaded = f64(),
-    total = f64(),
+    bytes = f64(),
+    total = option { f64() },
 )
 
 internal fun WireWriter.imageLoad(value: ImageLoad) {

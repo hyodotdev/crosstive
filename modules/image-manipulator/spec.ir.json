@@ -269,7 +269,7 @@
           "docs": "The file is missing or is not a picture."
         },
         {
-          "name": "InvalidStep",
+          "name": "InvalidInput",
           "docs": "A step of `edit` cannot be done, such as a part outside of the picture.",
           "fields": [
             {
@@ -282,7 +282,7 @@
           ]
         },
         {
-          "name": "UnsupportedFormat",
+          "name": "Unavailable",
           "docs": "This device cannot write the format."
         },
         {

@@ -7,13 +7,13 @@ import {c, type PlatformModule} from 'crosstive/src/web';
 import type {NfcModule} from '../../src';
 import * as web from '../../web';
 
-const NfcOptions: c.Codec = c.record([['message', () => c.option(c.string)], ['doneMessage', () => c.option(c.string)]]);
+const NfcOptions: c.Codec = c.record([['messageIOS', () => c.option(c.string)], ['doneMessageIOS', () => c.option(c.string)]]);
 
-const WriteOptions: c.Codec = c.record([['message', () => c.option(c.string)], ['doneMessage', () => c.option(c.string)], ['locks', () => c.option(c.bool)]]);
+const WriteOptions: c.Codec = c.record([['messageIOS', () => c.option(c.string)], ['doneMessageIOS', () => c.option(c.string)], ['locks', () => c.option(c.bool)]]);
 
-const CloseOptions: c.Codec = c.record([['message', () => c.option(c.string)], ['failed', () => c.option(c.bool)]]);
+const CloseOptions: c.Codec = c.record([['messageIOS', () => c.option(c.string)], ['failed', () => c.option(c.bool)]]);
 
-const NfcTag: c.Codec = c.record([['id', () => c.option(c.string)], ['technologies', () => c.list(NfcTechnology)], ['records', () => c.list(NfcRecord)], ['writable', () => c.bool], ['capacity', () => c.u32]]);
+const NfcTag: c.Codec = c.record([['id', () => c.option(c.string)], ['technologies', () => c.list(NfcTechnology)], ['records', () => c.list(NfcRecord)], ['writable', () => c.bool], ['capacity', () => c.option(c.u32)]]);
 
 const NfcRecord: c.Codec = c.record([['text', () => c.option(c.string)], ['url', () => c.option(c.string)], ['language', () => c.option(c.string)], ['kind', () => c.string], ['data', () => c.bytes]]);
 
@@ -25,15 +25,15 @@ const NfcTechnology: c.Codec = c.plainEnum(['iso7816', 'mifare-ultralight', 'mif
 
 const NfcError = c.error('NfcError', [
   ['off', []],
-  ['unsupported', []],
+  ['unavailable', []],
   ['permission-denied', []],
-  ['cancelled', []],
   ['busy', []],
   ['not-open', []],
   ['tag-lost', []],
   ['read-only', []],
-  ['too-long', []],
+  ['too-large', []],
   ['timed-out', []],
+  ['invalid-input', [['message', () => c.string]]],
   ['failed', [['message', () => c.string]]],
 ]);
 
@@ -56,7 +56,7 @@ const module: PlatformModule = {
       name: 'read',
       symbol: 'read',
       params: [['options', c.option(NfcOptions)]],
-      returns: NfcTag,
+      returns: c.option(NfcTag),
       error: NfcError,
     },
     {
@@ -64,7 +64,7 @@ const module: PlatformModule = {
       name: 'write',
       symbol: 'write',
       params: [['records', c.list(NewRecord)], ['options', c.option(WriteOptions)]],
-      returns: NfcTag,
+      returns: c.option(NfcTag),
       error: NfcError,
     },
     {kind: 'unavailable', name: 'open', call: 'async'},

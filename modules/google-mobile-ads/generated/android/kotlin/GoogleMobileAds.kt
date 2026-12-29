@@ -180,10 +180,10 @@ data class NativeAdContent(
     /** Whether the ad has a video. */
     val hasVideo: Boolean,
     /**
-     * Width of the picture or video divided by its height, or `0` when
-     * the ad has none.
+     * Width of the picture or video divided by its height, or `None`
+     * when the ad has none.
      */
-    val mediaAspectRatio: Double,
+    val mediaAspectRatio: Double?,
     /** The height the view needs at its width, in points. */
     val height: Double,
 )
@@ -300,23 +300,28 @@ enum class NativeAdLayout {
 }
 
 /** Why a GoogleMobileAds operation failed. */
-sealed class AdsError : Exception() {
+sealed class GoogleMobileAdsError : Exception() {
     /** The app sets no AdMob app id. */
-    class NotConfigured : AdsError()
+    class NotConfigured : GoogleMobileAdsError()
     /** The app is not on screen, or another full-screen ad or form shows. */
-    class Busy : AdsError()
+    class Busy : GoogleMobileAdsError()
     /**
      * `show` found no ad for the unit: `load` was not called, has not
      * finished, or the ad was shown or expired.
      */
-    class NotLoaded : AdsError()
+    class NotLoaded : GoogleMobileAdsError()
     /** No ad arrived. */
     class LoadFailed(
         /** Google's error code. */
         val errorCode: Int,
         /** What Google reported. */
         override val message: String,
-    ) : AdsError()
+    ) : GoogleMobileAdsError()
+    /** The volume is not from `0` to `1`. */
+    class InvalidInput(
+        /** Which one, and why. */
+        override val message: String,
+    ) : GoogleMobileAdsError()
     /**
      * The ad or the form could not be shown, or consent could not be
      * updated.
@@ -324,7 +329,7 @@ sealed class AdsError : Exception() {
     class Failed(
         /** What Google reported. */
         override val message: String,
-    ) : AdsError()
+    ) : GoogleMobileAdsError()
 }
 
 /**
@@ -363,8 +368,8 @@ class BannerAdEvents internal constructor(private val viewId: Int?) {
     }
 
     /** The ad was seen. */
-    fun impression(event: AdUnit) {
-        viewId?.let { BannerAdChannels.impression.send(BannerAdImpressionEvent(it, event)) }
+    fun impressionRecorded(event: AdUnit) {
+        viewId?.let { BannerAdChannels.impressionRecorded.send(BannerAdImpressionRecordedEvent(it, event)) }
     }
 
     /** The user touched the ad. */
@@ -382,7 +387,7 @@ class BannerAdEvents internal constructor(private val viewId: Int?) {
 internal object BannerAdChannels {
     val loaded = Broadcast<BannerAdLoadedEvent>()
     val failed = Broadcast<BannerAdFailedEvent>()
-    val impression = Broadcast<BannerAdImpressionEvent>()
+    val impressionRecorded = Broadcast<BannerAdImpressionRecordedEvent>()
     val clicked = Broadcast<BannerAdClickedEvent>()
     val paid = Broadcast<BannerAdPaidEvent>()
 }
@@ -397,7 +402,7 @@ internal data class BannerAdFailedEvent(
     val value: AdFailure,
 )
 
-internal data class BannerAdImpressionEvent(
+internal data class BannerAdImpressionRecordedEvent(
     val viewId: Int,
     val value: AdUnit,
 )
@@ -449,8 +454,8 @@ class NativeAdEvents internal constructor(private val viewId: Int?) {
     }
 
     /** The ad was seen. */
-    fun impression(event: AdUnit) {
-        viewId?.let { NativeAdChannels.impression.send(NativeAdImpressionEvent(it, event)) }
+    fun impressionRecorded(event: AdUnit) {
+        viewId?.let { NativeAdChannels.impressionRecorded.send(NativeAdImpressionRecordedEvent(it, event)) }
     }
 
     /** The user touched the ad. */
@@ -468,7 +473,7 @@ class NativeAdEvents internal constructor(private val viewId: Int?) {
 internal object NativeAdChannels {
     val loaded = Broadcast<NativeAdLoadedEvent>()
     val failed = Broadcast<NativeAdFailedEvent>()
-    val impression = Broadcast<NativeAdImpressionEvent>()
+    val impressionRecorded = Broadcast<NativeAdImpressionRecordedEvent>()
     val clicked = Broadcast<NativeAdClickedEvent>()
     val paid = Broadcast<NativeAdPaidEvent>()
 }
@@ -483,7 +488,7 @@ internal data class NativeAdFailedEvent(
     val value: AdFailure,
 )
 
-internal data class NativeAdImpressionEvent(
+internal data class NativeAdImpressionRecordedEvent(
     val viewId: Int,
     val value: AdUnit,
 )
@@ -511,25 +516,25 @@ interface GoogleMobileAdsSpec {
      * Starts the SDK. Call it once, after consent is settled, before the
      * first ad loads. Calling it again does nothing.
      */
-    @Throws(AdsError::class)
+    @Throws(GoogleMobileAdsError::class)
     suspend fun start()
 
     /** Sets what applies to every ad request from now on. */
-    @Throws(AdsError::class)
+    @Throws(GoogleMobileAdsError::class)
     suspend fun configure(settings: AdSettings)
 
     /**
      * Asks Google whether this user must be asked for consent. Call it at
      * every app start.
      */
-    @Throws(AdsError::class)
+    @Throws(GoogleMobileAdsError::class)
     suspend fun updateConsent(options: ConsentOptions): ConsentState
 
     /**
      * Shows the consent form when `update_consent` found one is required,
      * and waits until the user answers. Returns at once otherwise.
      */
-    @Throws(AdsError::class)
+    @Throws(GoogleMobileAdsError::class)
     suspend fun showConsentForm(): ConsentState
 
     /**
@@ -537,7 +542,7 @@ interface GoogleMobileAdsSpec {
      * settings" button. Offer it when `privacy_options_required` is
      * `true`.
      */
-    @Throws(AdsError::class)
+    @Throws(GoogleMobileAdsError::class)
     suspend fun showPrivacyOptions(): ConsentState
 
     /** The consent state the device holds, without asking Google. */
@@ -550,25 +555,25 @@ interface GoogleMobileAdsSpec {
      * Loads a full-screen ad and keeps it until `show`. Loading the same
      * unit again replaces what is kept.
      */
-    @Throws(AdsError::class)
+    @Throws(GoogleMobileAdsError::class)
     suspend fun load(format: FullScreenFormat, unitId: String, options: AdRequest)
 
     /** Whether `load` holds an ad for this unit that can still be shown. */
-    suspend fun loaded(unitId: String): Boolean
+    suspend fun isLoaded(unitId: String): Boolean
 
     /**
      * Shows the ad `load` holds for this unit over the app and waits
      * until the user closes it. Returns what a rewarded ad earned, or
      * `None`.
      */
-    @Throws(AdsError::class)
+    @Throws(GoogleMobileAdsError::class)
     suspend fun show(unitId: String): AdReward?
 
     /**
      * Opens Google's ad inspector, which shows what each ad unit loads,
      * on a test device.
      */
-    @Throws(AdsError::class)
+    @Throws(GoogleMobileAdsError::class)
     suspend fun openAdInspector()
 
     /**
@@ -749,7 +754,7 @@ internal fun WireWriter.nativeAdContent(value: NativeAdContent) {
     string(value.headline)
     option(value.advertiser) { string(it) }
     bool(value.hasVideo)
-    f64(value.mediaAspectRatio)
+    option(value.mediaAspectRatio) { f64(it) }
     f64(value.height)
 }
 
@@ -757,7 +762,7 @@ internal fun WireReader.nativeAdContent(): NativeAdContent = NativeAdContent(
     headline = string(),
     advertiser = option { string() },
     hasVideo = bool(),
-    mediaAspectRatio = f64(),
+    mediaAspectRatio = option { f64() },
     height = f64(),
 )
 
@@ -793,12 +798,12 @@ internal fun WireReader.bannerAdFailedEvent(): BannerAdFailedEvent = BannerAdFai
     value = adFailure(),
 )
 
-internal fun WireWriter.bannerAdImpressionEvent(value: BannerAdImpressionEvent) {
+internal fun WireWriter.bannerAdImpressionRecordedEvent(value: BannerAdImpressionRecordedEvent) {
     i32(value.viewId)
     adUnit(value.value)
 }
 
-internal fun WireReader.bannerAdImpressionEvent(): BannerAdImpressionEvent = BannerAdImpressionEvent(
+internal fun WireReader.bannerAdImpressionRecordedEvent(): BannerAdImpressionRecordedEvent = BannerAdImpressionRecordedEvent(
     viewId = i32(),
     value = adUnit(),
 )
@@ -843,12 +848,12 @@ internal fun WireReader.nativeAdFailedEvent(): NativeAdFailedEvent = NativeAdFai
     value = adFailure(),
 )
 
-internal fun WireWriter.nativeAdImpressionEvent(value: NativeAdImpressionEvent) {
+internal fun WireWriter.nativeAdImpressionRecordedEvent(value: NativeAdImpressionRecordedEvent) {
     i32(value.viewId)
     adUnit(value.value)
 }
 
-internal fun WireReader.nativeAdImpressionEvent(): NativeAdImpressionEvent = NativeAdImpressionEvent(
+internal fun WireReader.nativeAdImpressionRecordedEvent(): NativeAdImpressionRecordedEvent = NativeAdImpressionRecordedEvent(
     viewId = i32(),
     value = adUnit(),
 )
@@ -908,39 +913,46 @@ internal fun WireWriter.nativeAdLayout(value: NativeAdLayout) = i32(value.ordina
 internal fun WireReader.nativeAdLayout(): NativeAdLayout =
     NativeAdLayout.entries.getOrNull(i32()) ?: throw WireException("unknown `NativeAdLayout` variant")
 
-internal fun WireWriter.adsError(value: AdsError) {
+internal fun WireWriter.googleMobileAdsError(value: GoogleMobileAdsError) {
     when (value) {
-        is AdsError.NotConfigured -> {
+        is GoogleMobileAdsError.NotConfigured -> {
             i32(0)
         }
-        is AdsError.Busy -> {
+        is GoogleMobileAdsError.Busy -> {
             i32(1)
         }
-        is AdsError.NotLoaded -> {
+        is GoogleMobileAdsError.NotLoaded -> {
             i32(2)
         }
-        is AdsError.LoadFailed -> {
+        is GoogleMobileAdsError.LoadFailed -> {
             i32(3)
             i32(value.errorCode)
             string(value.message)
         }
-        is AdsError.Failed -> {
+        is GoogleMobileAdsError.InvalidInput -> {
             i32(4)
+            string(value.message)
+        }
+        is GoogleMobileAdsError.Failed -> {
+            i32(5)
             string(value.message)
         }
     }
 }
 
-internal fun WireReader.adsError(): AdsError = when (i32()) {
-    0 -> AdsError.NotConfigured()
-    1 -> AdsError.Busy()
-    2 -> AdsError.NotLoaded()
-    3 -> AdsError.LoadFailed(
+internal fun WireReader.googleMobileAdsError(): GoogleMobileAdsError = when (i32()) {
+    0 -> GoogleMobileAdsError.NotConfigured()
+    1 -> GoogleMobileAdsError.Busy()
+    2 -> GoogleMobileAdsError.NotLoaded()
+    3 -> GoogleMobileAdsError.LoadFailed(
         errorCode = i32(),
         message = string(),
     )
-    4 -> AdsError.Failed(
+    4 -> GoogleMobileAdsError.InvalidInput(
         message = string(),
     )
-    else -> throw WireException("unknown `AdsError` variant")
+    5 -> GoogleMobileAdsError.Failed(
+        message = string(),
+    )
+    else -> throw WireException("unknown `GoogleMobileAdsError` variant")
 }

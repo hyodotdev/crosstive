@@ -31,8 +31,8 @@ void cts_video_compressor_compress(const uint8_t *uri, size_t uri_len, const uin
 
 int32_t cts_video_compressor_cancel(uint8_t **cts_error, size_t *cts_error_len);
 
-int32_t cts_video_compressor_progress_subscribe(void *cts_context, void (*cts_emit)(void *context, uint8_t *data, size_t size), uint8_t **cts_error, size_t *cts_error_len);
-void cts_video_compressor_progress_unsubscribe(void *cts_context);
+int32_t cts_video_compressor_progressed_subscribe(void *cts_context, void (*cts_emit)(void *context, uint8_t *data, size_t size), uint8_t **cts_error, size_t *cts_error_len);
+void cts_video_compressor_progressed_unsubscribe(void *cts_context);
 
 #ifdef __cplusplus
 }

@@ -10,6 +10,6 @@ This file holds what is specific to Zip.
   file that was there. Packs take turns, since async members run in parallel.
 - **Never write a name before `enclosed_name` has checked it**, and never write
   a link: both can lead outside the directory.
-- **`maxSize` is checked twice**: the sizes in a ZIP file can be wrong.
+- **`maxBytes` is checked twice**: the sizes in a ZIP file can be wrong.
 - **Verify:** `cargo test -p crosstive-zip`, then the conformance suite on a
   device.

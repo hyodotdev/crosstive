@@ -54,7 +54,7 @@ void cts_bluetooth_disconnected_unsubscribe(void *cts_context);
 
 void cts_bluetooth_read(const uint8_t *value, size_t value_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
-void cts_bluetooth_write(const uint8_t *value, size_t value_len, const uint8_t *bytes, size_t bytes_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+void cts_bluetooth_write(const uint8_t *value, size_t value_len, const uint8_t *data, size_t data_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
 void cts_bluetooth_watch(const uint8_t *value, size_t value_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 

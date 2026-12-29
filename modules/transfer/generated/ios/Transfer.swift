@@ -230,11 +230,11 @@ public enum TransferError: Error, Equatable, Sendable {
     /// - `message`: Which value, and why.
     case invalidInput(message: String)
     /// The file to upload cannot be read.
-    case fileUnreadable
+    case unreadable
     /// The file to download to cannot be written.
     ///
     /// - `message`: What the operating system reported.
-    case fileUnwritable(message: String)
+    case unwritable(message: String)
     /// The server answered the download with a status outside 200 to 299.
     ///
     /// - `status`: The status.
@@ -257,9 +257,9 @@ extension TransferError: Wire {
             self = .invalidInput(
                 message: try String(from: &reader)
             )
-        case 3: self = .fileUnreadable
+        case 3: self = .unreadable
         case 4:
-            self = .fileUnwritable(
+            self = .unwritable(
                 message: try String(from: &reader)
             )
         case 5:
@@ -284,9 +284,9 @@ extension TransferError: Wire {
         case let .invalidInput(message):
             UInt32(2).write(to: &writer)
             message.write(to: &writer)
-        case .fileUnreadable:
+        case .unreadable:
             UInt32(3).write(to: &writer)
-        case let .fileUnwritable(message):
+        case let .unwritable(message):
             UInt32(4).write(to: &writer)
             message.write(to: &writer)
         case let .httpStatus(status):

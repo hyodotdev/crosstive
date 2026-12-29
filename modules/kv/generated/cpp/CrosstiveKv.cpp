@@ -53,9 +53,9 @@ struct KvErrorCodec {
     switch (r.take<uint32_t>()) {
       case 0:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
-        crosstive::throwError(rt, module, "KvError", "io", std::move(fields));
+        crosstive::throwError(rt, module, "KvError", "failed", std::move(fields));
       case 1:
-        crosstive::throwError(rt, module, "KvError", "corrupted", std::move(fields));
+        crosstive::throwError(rt, module, "KvError", "unreadable", std::move(fields));
       default:
         crosstive::malformed();
     }

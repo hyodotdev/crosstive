@@ -66,7 +66,7 @@ members that manage its cache.
   starts again at its first frame after `stop()`, so `stopAnimating` leaves it
   running and shows a still of its current frame in its place.
 - **The web** draws an `<img>` per request over the placeholder; a picture
-  with headers is fetched into a `blob:` URI. `autoplay={false}` and
+  with headers is fetched into a `blob:` URI. `autoplays={false}` and
   `stopAnimating` draw the current frame to a canvas.
 - **BlurHash** is our own decoder of the published format in each language,
   32 pixels across, off the main thread, cached.
@@ -77,4 +77,4 @@ members that manage its cache.
   remote, data, file, and app pictures in debug and release; a fast-scrolled
   list with `recyclingKey`; a source change mid-load; fade only from the
   network; rounded corners; headers; an animated GIF and WebP with
-  `autoplay={false}`; and memory with a hundred large photos.
+  `autoplays={false}`; and memory with a hundred large photos.

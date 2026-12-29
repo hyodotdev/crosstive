@@ -36,8 +36,8 @@ internal object DocumentScannerBridge {
     fun javaScriptStopped() = module.javaScriptStopped()
 
     @JvmStatic
-    fun available(context: Long, done: Long) = calls.launch(context, done) {
-        val value = module.available(); encode { bool(value) }
+    fun isAvailable(context: Long, done: Long) = calls.launch(context, done) {
+        val value = module.isAvailable(); encode { bool(value) }
     }
 
     @JvmStatic

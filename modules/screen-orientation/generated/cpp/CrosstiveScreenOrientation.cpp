@@ -51,7 +51,7 @@ struct ScreenOrientationErrorCodec {
       case 0:
         crosstive::throwError(rt, module, "ScreenOrientationError", "busy", std::move(fields));
       case 1:
-        crosstive::throwError(rt, module, "ScreenOrientationError", "unsupported", std::move(fields));
+        crosstive::throwError(rt, module, "ScreenOrientationError", "unavailable", std::move(fields));
       case 2:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "ScreenOrientationError", "failed", std::move(fields));

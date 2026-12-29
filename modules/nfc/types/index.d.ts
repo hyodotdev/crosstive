@@ -5,23 +5,23 @@ import {CrosstiveError} from 'crosstive';
 /** What to show while waiting for a tag. */
 export interface NfcOptions {
   /** The text in the sheet of iOS. A plain one unless set. */
-  message?: string | null;
+  messageIOS?: string | null;
   /**
    * The text in the sheet of iOS once the tag was read. The first text
    * stays unless set.
    */
-  doneMessage?: string | null;
+  doneMessageIOS?: string | null;
 }
 
 /** How to write. */
 export interface WriteOptions {
   /** The text in the sheet of iOS. A plain one unless set. */
-  message?: string | null;
+  messageIOS?: string | null;
   /**
    * The text in the sheet of iOS once the tag was written. The first text
    * stays unless set.
    */
-  doneMessage?: string | null;
+  doneMessageIOS?: string | null;
   /**
    * Locks the tag, so nobody can ever write it again. This cannot be undone.
    * `false` unless set.
@@ -32,7 +32,7 @@ export interface WriteOptions {
 /** How to end. */
 export interface CloseOptions {
   /** The text in the sheet of iOS as it closes. */
-  message?: string | null;
+  messageIOS?: string | null;
   /** Shows the text as a failure. `false` unless set. */
   failed?: boolean | null;
 }
@@ -50,8 +50,8 @@ export interface NfcTag {
   records: NfcRecord[];
   /** Whether records can be put on it. */
   writable: boolean;
-  /** How many bytes of records it holds. `0` when the tag does not tell. */
-  capacity: number;
+  /** How many bytes of records it holds. `null` when the tag does not tell. */
+  capacity: number | null;
 }
 
 /** Something on a tag. */
@@ -115,12 +115,10 @@ export type NfcErrorCode =
   /** NFC is off. */
   | 'off'
   /** The device or browser cannot read tags. */
-  | 'unsupported'
+  | 'unavailable'
   /** The user did not allow it to the page. */
   | 'permission-denied'
-  /** The user closed the sheet, or `close` ended the wait. */
-  | 'cancelled'
-  /** Another call waits for a tag, or holds one. */
+  /** Another call waits for a tag or holds one, or the app is not on screen. */
   | 'busy'
   /** No tag is open. */
   | 'not-open'
@@ -129,9 +127,11 @@ export type NfcErrorCode =
   /** The tag cannot be written. */
   | 'read-only'
   /** The records do not fit on the tag. */
-  | 'too-long'
+  | 'too-large'
   /** The user held no tag to the phone in the time that iOS gives. */
   | 'timed-out'
+  /** There is no record to write, or one lacks a text, a url, and a kind. */
+  | 'invalid-input'
   /** The system reported a failure. */
   | 'failed';
 
@@ -168,36 +168,37 @@ export interface NfcModule {
   /**
    * Waits for a tag and returns what is on it. iOS shows its own sheet
    * meanwhile, on the other platforms the app tells the user what to do.
+   * Returns nothing when the user closed the sheet or `close` ended the wait.
    *
    * Available on Android, iOS, and Web only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
    *
    * @throws {NfcError}
    */
-  read(options?: NfcOptions | null): Promise<NfcTag>;
+  read(options?: NfcOptions | null): Promise<NfcTag | null>;
 
   /**
    * Waits for a tag and puts these records on it, in place of what was
-   * there. Returns the tag as it was before; in a browser, without its
-   * records.
+   * there. Returns the tag as it was before, in a browser without its
+   * records, or nothing as `read` does.
    *
    * Available on Android, iOS, and Web only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
    *
    * @throws {NfcError}
    */
-  write(records: NewRecord[], options?: WriteOptions | null): Promise<NfcTag>;
+  write(records: NewRecord[], options?: WriteOptions | null): Promise<NfcTag | null>;
 
   /**
    * Waits for a tag and keeps the connection to it, for `send`, until
-   * `close`.
+   * `close`. Returns nothing as `read` does.
    *
    * Available on Android and iOS only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
    *
    * @throws {NfcError}
    */
-  open(options?: NfcOptions | null): Promise<NfcTag>;
+  open(options?: NfcOptions | null): Promise<NfcTag | null>;
 
   /**
    * Sends a command to the tag of `open` in the tag's own language, and
@@ -212,7 +213,7 @@ export interface NfcModule {
 
   /**
    * Ends `open`, and also a `read` or `write` that waits for a tag, which
-   * then fails with `"cancelled"`. Without one, nothing happens.
+   * then returns nothing. Without one, nothing happens.
    *
    * Available on Android, iOS, and Web only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.

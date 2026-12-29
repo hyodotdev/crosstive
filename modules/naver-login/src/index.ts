@@ -15,7 +15,7 @@ export interface NaverToken {
    */
   idToken: string | null;
   /** When the access token stops working, in milliseconds since 1970. */
-  expiresAt: number;
+  accessTokenExpiresAt: number;
 }
 
 /** A Naver user. A field is missing when the user did not agree to share it. */
@@ -31,7 +31,7 @@ export interface NaverProfile {
   /** URL of the profile image. */
   profileImageUrl: string | null;
   /** Phone number, such as `010-1234-5678`. */
-  mobile: string | null;
+  phoneNumber: string | null;
   /** Gender: `M`, `F`, or `U` when unknown. */
   gender: string | null;
   /** Age range, such as `20-29`. */

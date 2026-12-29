@@ -8,7 +8,7 @@ public struct WidgetFace: Equatable, Sendable {
     /// The sizes it is for. Every size without a face of its own when missing.
     public var sizes: [WidgetSize]?
     /// When it takes over, in milliseconds since 1970. At once when missing.
-    public var fromMs: Double?
+    public var from: Double?
     /// What it shows, from top to bottom.
     public var rows: [WidgetRow]
     /// `#RRGGBB` behind the rows. The system's color when missing.
@@ -21,9 +21,9 @@ public struct WidgetFace: Equatable, Sendable {
     /// The link that a tap opens the app with. The app just opens when missing.
     public var url: String?
 
-    public init(sizes: [WidgetSize]?, fromMs: Double?, rows: [WidgetRow], background: String?, backgroundDark: String?, backgroundUri: String?, url: String?) {
+    public init(sizes: [WidgetSize]?, from: Double?, rows: [WidgetRow], background: String?, backgroundDark: String?, backgroundUri: String?, url: String?) {
         self.sizes = sizes
-        self.fromMs = fromMs
+        self.from = from
         self.rows = rows
         self.background = background
         self.backgroundDark = backgroundDark
@@ -35,7 +35,7 @@ public struct WidgetFace: Equatable, Sendable {
 extension WidgetFace: Wire {
     public init(from reader: inout WireReader) throws {
         sizes = try Optional<Array<WidgetSize>>(from: &reader)
-        fromMs = try Optional<Double>(from: &reader)
+        from = try Optional<Double>(from: &reader)
         rows = try Array<WidgetRow>(from: &reader)
         background = try Optional<String>(from: &reader)
         backgroundDark = try Optional<String>(from: &reader)
@@ -45,7 +45,7 @@ extension WidgetFace: Wire {
 
     public func write(to writer: inout WireWriter) {
         sizes.write(to: &writer)
-        fromMs.write(to: &writer)
+        from.write(to: &writer)
         rows.write(to: &writer)
         background.write(to: &writer)
         backgroundDark.write(to: &writer)
@@ -86,20 +86,20 @@ extension WidgetRow: Wire {
 }
 
 /// One text, symbol, picture, time, or progress: set exactly one of `text`,
-/// `symbol`, `image_uri`, `until_ms`, `since_ms`, and `progress`, or `symbol`
+/// `symbol_ios`, `image_uri`, `until`, `since`, and `progress`, or `symbol_ios`
 /// with `image_uri` for Android.
 public struct WidgetItem: Equatable, Sendable {
     /// A text.
     public var text: String?
     /// The name of one of Apple's SF Symbols, for iOS.
-    public var symbol: String?
-    /// A picture, from a file or an `https` address. iOS shows `symbol`
+    public var symbolIOS: String?
+    /// A picture, from a file or an `https` address. iOS shows `symbol_ios`
     /// instead when both are set.
     public var imageUri: String?
     /// Counts down to this time, in milliseconds since 1970, and stops at zero.
-    public var untilMs: Double?
+    public var until: Double?
     /// Counts up from this time, in milliseconds since 1970.
-    public var sinceMs: Double?
+    public var since: Double?
     /// How much is done, from `0` to `1`: a bar as wide as the row allows.
     public var progress: Double?
     /// Draws `progress` as a ring. `false` when missing.
@@ -121,12 +121,12 @@ public struct WidgetItem: Equatable, Sendable {
     /// `Medium` on; in smaller sizes the tap is one on the widget.
     public var url: String?
 
-    public init(text: String?, symbol: String?, imageUri: String?, untilMs: Double?, sinceMs: Double?, progress: Double?, ring: Bool?, size: Double?, weight: WidgetWeight?, color: String?, colorDark: String?, lines: UInt32?, url: String?) {
+    public init(text: String?, symbolIOS: String?, imageUri: String?, until: Double?, since: Double?, progress: Double?, ring: Bool?, size: Double?, weight: WidgetWeight?, color: String?, colorDark: String?, lines: UInt32?, url: String?) {
         self.text = text
-        self.symbol = symbol
+        self.symbolIOS = symbolIOS
         self.imageUri = imageUri
-        self.untilMs = untilMs
-        self.sinceMs = sinceMs
+        self.until = until
+        self.since = since
         self.progress = progress
         self.ring = ring
         self.size = size
@@ -141,10 +141,10 @@ public struct WidgetItem: Equatable, Sendable {
 extension WidgetItem: Wire {
     public init(from reader: inout WireReader) throws {
         text = try Optional<String>(from: &reader)
-        symbol = try Optional<String>(from: &reader)
+        symbolIOS = try Optional<String>(from: &reader)
         imageUri = try Optional<String>(from: &reader)
-        untilMs = try Optional<Double>(from: &reader)
-        sinceMs = try Optional<Double>(from: &reader)
+        until = try Optional<Double>(from: &reader)
+        since = try Optional<Double>(from: &reader)
         progress = try Optional<Double>(from: &reader)
         ring = try Optional<Bool>(from: &reader)
         size = try Optional<Double>(from: &reader)
@@ -157,10 +157,10 @@ extension WidgetItem: Wire {
 
     public func write(to writer: inout WireWriter) {
         text.write(to: &writer)
-        symbol.write(to: &writer)
+        symbolIOS.write(to: &writer)
         imageUri.write(to: &writer)
-        untilMs.write(to: &writer)
-        sinceMs.write(to: &writer)
+        until.write(to: &writer)
+        since.write(to: &writer)
         progress.write(to: &writer)
         ring.write(to: &writer)
         size.write(to: &writer)
@@ -321,16 +321,18 @@ extension WidgetWeight: Wire {
 /// Why a call failed.
 public enum WidgetsError: Error, Equatable, Sendable {
     /// The system is too old: before iOS 16.
-    case unsupported
+    case unavailable
     /// `crosstive.json` lists no widget with this name, or the app was not
     /// built since.
-    case unknownWidget
+    case notFound
     /// The faces cannot be shown.
     ///
     /// - `message`: What is wrong with them.
-    case invalidContent(message: String)
+    case invalidInput(message: String)
     /// A picture could not be read.
-    case imageUnreadable
+    case unreadable
+    /// The app is not on screen.
+    case busy
     /// The system reported a failure.
     ///
     /// - `message`: What it reported.
@@ -340,14 +342,15 @@ public enum WidgetsError: Error, Equatable, Sendable {
 extension WidgetsError: Wire {
     public init(from reader: inout WireReader) throws {
         switch try UInt32(from: &reader) {
-        case 0: self = .unsupported
-        case 1: self = .unknownWidget
+        case 0: self = .unavailable
+        case 1: self = .notFound
         case 2:
-            self = .invalidContent(
+            self = .invalidInput(
                 message: try String(from: &reader)
             )
-        case 3: self = .imageUnreadable
-        case 4:
+        case 3: self = .unreadable
+        case 4: self = .busy
+        case 5:
             self = .failed(
                 message: try String(from: &reader)
             )
@@ -357,17 +360,19 @@ extension WidgetsError: Wire {
 
     public func write(to writer: inout WireWriter) {
         switch self {
-        case .unsupported:
+        case .unavailable:
             UInt32(0).write(to: &writer)
-        case .unknownWidget:
+        case .notFound:
             UInt32(1).write(to: &writer)
-        case let .invalidContent(message):
+        case let .invalidInput(message):
             UInt32(2).write(to: &writer)
             message.write(to: &writer)
-        case .imageUnreadable:
+        case .unreadable:
             UInt32(3).write(to: &writer)
-        case let .failed(message):
+        case .busy:
             UInt32(4).write(to: &writer)
+        case let .failed(message):
+            UInt32(5).write(to: &writer)
             message.write(to: &writer)
         }
     }
@@ -387,7 +392,7 @@ public protocol WidgetsSpec: AnyObject {
     /// Shows `faces` in every copy of a widget. They stay until the next call,
     /// also after a restart of the device.
     ///
-    /// Of the faces that fit a copy's size, the one with the latest `from_ms`
+    /// Of the faces that fit a copy's size, the one with the latest `from`
     /// that has come shows, and of two with the same one the later in the
     /// list. A face that names the size goes before one that names none.
     func show(widget: String, faces: [WidgetFace]) async throws(WidgetsError)

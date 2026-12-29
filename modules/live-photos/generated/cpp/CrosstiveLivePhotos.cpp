@@ -62,7 +62,7 @@ void LivePhotoViewPropsCodec::write(jsi::Runtime &rt, const jsi::Value &value, c
   auto object = crosstive::asObject(rt, value, what);
   crosstive::Str::write(rt, object.getProperty(rt, "photoUri"), w, "photoUri");
   crosstive::Str::write(rt, object.getProperty(rt, "videoUri"), w, "videoUri");
-  crosstive::Opt<LivePhotoFitCodec>::write(rt, object.getProperty(rt, "fit"), w, "fit");
+  crosstive::Opt<LivePhotoFitCodec>::write(rt, object.getProperty(rt, "contentFit"), w, "contentFit");
   crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "muted"), w, "muted");
   crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "playsOnPress"), w, "playsOnPress");
 }
@@ -71,7 +71,7 @@ jsi::Value LivePhotoViewPropsCodec::read(jsi::Runtime &rt, crosstive::Reader &r)
   jsi::Object object(rt);
   object.setProperty(rt, "photoUri", crosstive::Str::read(rt, r));
   object.setProperty(rt, "videoUri", crosstive::Str::read(rt, r));
-  object.setProperty(rt, "fit", crosstive::Opt<LivePhotoFitCodec>::read(rt, r));
+  object.setProperty(rt, "contentFit", crosstive::Opt<LivePhotoFitCodec>::read(rt, r));
   object.setProperty(rt, "muted", crosstive::Opt<crosstive::Bool>::read(rt, r));
   object.setProperty(rt, "playsOnPress", crosstive::Opt<crosstive::Bool>::read(rt, r));
   return object;

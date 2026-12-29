@@ -30,7 +30,7 @@ it**: an app that checks itself can be changed to answer yes.
 | Play Integrity       | Android  | One token per request                                       | For an app on Google Play                 |
 | Keystore attestation | Android  | Certificates of a key, one signature per request            | For devices or stores without Google Play |
 
-`available()` tells whether App Attest or Google Play is there. Keep serving
+`isAvailable()` tells whether App Attest or Google Play is there. Keep serving
 users without them, with fewer rights if you must: the iOS simulator and some
 devices have neither.
 
@@ -75,7 +75,7 @@ const server = "https://example.com";
 
 /** Returns the key's ID, or `null` where App Attest is missing. */
 export async function registerDevice(): Promise<string | null> {
-  if (Platform.OS !== "ios" || !AppIntegrity.available()) return null;
+  if (Platform.OS !== "ios" || !AppIntegrity.isAvailable()) return null;
   const known = Kv.get("app-attest-key");
   if (known !== null) return known;
 
@@ -211,10 +211,10 @@ the old one.
 
 | Code               | When                                                                | Then                                            |
 | ------------------ | ------------------------------------------------------------------- | ----------------------------------------------- |
-| `unsupported`      | The device has no App Attest, such as the simulator                 | Let the server decide what such a device may do |
+| `unavailable`      | The device has no App Attest, such as the simulator                 | Let the server decide what such a device may do |
 | `invalid-key`      | There is no such key, or Apple attested it before or refuses it     | Create and register another one                 |
 | `not-prepared`     | `tokenAndroid` before `prepareAndroid`                              | Prepare first                                   |
-| `try-later`        | Apple or Google cannot be reached, or gets too many requests        | Wait 5 seconds, then longer; keep the same key  |
+| `network`          | Apple or Google cannot be reached, or gets too many requests        | Wait 5 seconds, then longer; keep the same key  |
 | `play-unavailable` | Google Play is missing, turned off, or too old                      | Ask the user to update Google Play              |
 | `failed`           | Another failure; `message` holds it, such as a wrong project number | Fix what it names                               |
 

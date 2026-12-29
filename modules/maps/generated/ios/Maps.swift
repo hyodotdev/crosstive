@@ -590,26 +590,37 @@ extension TravelMode: Wire {
 public enum MapsError: Error, Equatable, Sendable {
     /// The latitude is not between `-90` and `90`, or the longitude not
     /// between `-180` and `180`.
-    case invalidPlace
-    /// The app has no screen, or the device has no maps app and no browser.
+    ///
+    /// - `message`: Which value, and why.
+    case invalidInput(message: String)
+    /// The app is not on screen.
+    case busy
+    /// The device has no maps app and no browser.
     case unavailable
 }
 
 extension MapsError: Wire {
     public init(from reader: inout WireReader) throws {
         switch try UInt32(from: &reader) {
-        case 0: self = .invalidPlace
-        case 1: self = .unavailable
+        case 0:
+            self = .invalidInput(
+                message: try String(from: &reader)
+            )
+        case 1: self = .busy
+        case 2: self = .unavailable
         default: throw WireError("unknown `MapsError` variant")
         }
     }
 
     public func write(to writer: inout WireWriter) {
         switch self {
-        case .invalidPlace:
+        case let .invalidInput(message):
             UInt32(0).write(to: &writer)
-        case .unavailable:
+            message.write(to: &writer)
+        case .busy:
             UInt32(1).write(to: &writer)
+        case .unavailable:
+            UInt32(2).write(to: &writer)
         }
     }
 }
@@ -628,14 +639,14 @@ public protocol MapViewSpec: UIView {
     /// Shows `props`: the first ones right after `init`, then every change.
     func update(_ props: MapViewProps)
 
-    /// Moves the map to `camera` in `seconds`: `0.5` unless set, and `0` to
+    /// Moves the map to `camera` in `duration_ms`: `500` unless set, and `0` to
     /// jump.
-    func moveTo(camera: MapCamera, seconds: Double?)
+    func moveTo(camera: MapCamera, durationMs: Double?)
 
     /// Moves the map so that it shows all `points`, with `padding` points of
-    /// the screen around them: `48` unless set. Takes `seconds`: `0.5` unless
+    /// the screen around them: `48` unless set. Takes `duration_ms`: `500` unless
     /// set.
-    func showPoints(points: [MapPoint], padding: Double?, seconds: Double?)
+    func showPoints(points: [MapPoint], padding: Double?, durationMs: Double?)
 }
 
 /// Emits the events of one `MapView`. A new one emits nothing; the view gets

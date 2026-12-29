@@ -33,7 +33,7 @@ export interface AskedIntent {
 /** Code of a {@link AppIntentsError}. */
 export type AppIntentsErrorCode =
   /** The device is older than iOS 16. */
-  | 'unsupported'
+  | 'unavailable'
   /**
    * `crosstive.json` has no intent or list with this name, or the app was
    * not built since it does.

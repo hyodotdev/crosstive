@@ -108,7 +108,7 @@ public func cts_firebase_analytics_set_session_timeout(_ a0: Double, _ context: 
     calls.start {
         guard let module = completion.module(instance) else { return }
         do throws(FirebaseAnalyticsError) {
-            try await module.setSessionTimeout(seconds: a0)
+            try await module.setSessionTimeout(timeoutMs: a0)
             completion.resolve()
         } catch {
             completion.reject(error)

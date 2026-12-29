@@ -146,9 +146,9 @@ pub enum TransferError {
         message: String,
     },
     /// The file to upload cannot be read.
-    FileUnreadable,
+    Unreadable,
     /// The file to download to cannot be written.
-    FileUnwritable {
+    Unwritable {
         /// What the operating system reported.
         message: String,
     },

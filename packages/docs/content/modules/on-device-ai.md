@@ -47,7 +47,7 @@ it, or hide the feature.
 | `downloadable` | Offer the download, then call `prepare`                            |
 | `downloading`  | Tell the user to come back later                                   |
 | `turned-off`   | Tell the user to turn on Apple Intelligence in Settings            |
-| `unsupported`  | Hide the feature. This device, system version, or browser has none |
+| `unavailable`  | Hide the feature. This device, system version, or browser has none |
 
 `prepare` downloads the model on Android and in Chrome. That can take minutes
 and a few gigabytes, so ask first and show the progress:
@@ -55,10 +55,10 @@ and a few gigabytes, so ask first and show the progress:
 ```ts
 import { OnDeviceAi } from "@crosstive/on-device-ai";
 
-async function download(show: (fraction: number | null) => void) {
-  // `fraction` is null when the system does not say how large the model is.
-  const progress = OnDeviceAi.onDownloadProgress(({ fraction }) =>
-    show(fraction),
+async function download(show: (progress: number | null) => void) {
+  // `progress` is null when the system does not say how large the model is.
+  const progress = OnDeviceAi.onDownloadProgressed(({ progress }) =>
+    show(progress),
   );
   try {
     await OnDeviceAi.prepare();
@@ -122,7 +122,7 @@ Browsers ignore `temperature` and `maxTokens`.
 
 ### Show the answer while it is written
 
-`onText` gives the whole text so far, not only the new part:
+`onTextChanged` gives the whole text so far, not only the new part:
 
 ```tsx
 import { useEffect, useState } from "react";
@@ -134,7 +134,9 @@ export function Ask({ question }: { question: string }) {
 
   useEffect(() => {
     setAnswer("");
-    const subscription = OnDeviceAi.onText(({ text }) => setAnswer(text));
+    const subscription = OnDeviceAi.onTextChanged(({ text }) =>
+      setAnswer(text),
+    );
     return () => {
       subscription.remove();
       OnDeviceAi.cancel(); // Another question, or leaving the screen, ends the answer.
@@ -180,7 +182,7 @@ async function say(text: string): Promise<string> {
 }
 ```
 
-A long conversation ends in `too-long`. Drop the oldest messages then, or
+A long conversation ends in `too-large`. Drop the oldest messages then, or
 replace them with a summary.
 
 ### Ask about a picture
@@ -270,13 +272,12 @@ Split a longer text into parts, summarize each, and summarize the summaries.
 | ---------------------- | ------------------------------------------------------------------------- |
 | `unavailable`          | The device has no model, or it is turned off                              |
 | `not-ready`            | The model is not downloaded. Call `prepare`                               |
-| `busy`                 | Another answer is being written                                           |
+| `busy`                 | Another answer is being written, or the app is not in front on Android    |
 | `cancelled`            | `cancel` stopped the answer                                               |
-| `too-long`             | The input, or the input with its answer, is longer than the model holds   |
+| `too-large`            | The input, or the input with its answer, is longer than the model holds   |
 | `refused`              | The model does not answer this, for safety. Do not send it again          |
 | `unsupported-language` | The model does not know the language                                      |
 | `rate-limited`         | Too many calls in a short time. Wait before the next one                  |
-| `in-background`        | Android lets only the app in front use the model                          |
 | `bad-answer`           | The answer did not fit the schema                                         |
 | `invalid-input`        | An empty text, a value out of range, a wrong schema, or a missing picture |
 | `failed`               | The system reported something else. `message` says what                   |

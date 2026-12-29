@@ -471,8 +471,11 @@ struct MapsErrorCodec {
     jsi::Object fields(rt);
     switch (r.take<uint32_t>()) {
       case 0:
-        crosstive::throwError(rt, module, "MapsError", "invalid-place", std::move(fields));
+        fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
+        crosstive::throwError(rt, module, "MapsError", "invalid-input", std::move(fields));
       case 1:
+        crosstive::throwError(rt, module, "MapsError", "busy", std::move(fields));
+      case 2:
         crosstive::throwError(rt, module, "MapsError", "unavailable", std::move(fields));
       default:
         crosstive::malformed();
@@ -573,7 +576,7 @@ jsi::Value mapViewViewCallMoveTo_(jsi::Runtime &rt, react::TurboModule &turboMod
   crosstive::Writer a1;
   MapCameraCodec::write(rt, args[1], a1, "camera");
   crosstive::Writer a2;
-  crosstive::Opt<crosstive::F64>::write(rt, crosstive::optionalArg(rt, args, count, 2), a2, "seconds");
+  crosstive::Opt<crosstive::F64>::write(rt, crosstive::optionalArg(rt, args, count, 2), a2, "durationMs");
   crosstive::Owned error(Abi::free);
   int32_t status = cts_maps_map_view_view_call_move_to(a0, a1.data(), a1.size(), a2.data(), a2.size(), error.ptr(), error.len());
   if (status != crosstive::kOk) {
@@ -594,7 +597,7 @@ jsi::Value mapViewViewCallShowPoints_(jsi::Runtime &rt, react::TurboModule &turb
   crosstive::Writer a2;
   crosstive::Opt<crosstive::F64>::write(rt, crosstive::optionalArg(rt, args, count, 2), a2, "padding");
   crosstive::Writer a3;
-  crosstive::Opt<crosstive::F64>::write(rt, crosstive::optionalArg(rt, args, count, 3), a3, "seconds");
+  crosstive::Opt<crosstive::F64>::write(rt, crosstive::optionalArg(rt, args, count, 3), a3, "durationMs");
   crosstive::Owned error(Abi::free);
   int32_t status = cts_maps_map_view_view_call_show_points(a0, a1.data(), a1.size(), a2.data(), a2.size(), a3.data(), a3.size(), error.ptr(), error.len());
   if (status != crosstive::kOk) {

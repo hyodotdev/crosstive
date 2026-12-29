@@ -92,7 +92,7 @@
               "kind": "string"
             }
           },
-          "docs": "The MIME type of the files, such as `application/pdf`, for a file\nwhose name does not tell it. Android offers the apps that take this\ntype. `share` rejects text that is not a MIME type with\n`InvalidContent`."
+          "docs": "The MIME type of the files, such as `application/pdf`, for a file\nwhose name does not tell it. Android offers the apps that take this\ntype. `share` rejects text that is not a MIME type with\n`InvalidInput`."
         },
         {
           "name": "title",
@@ -186,7 +186,7 @@
           "docs": "The app is not on screen, or a share sheet is already open."
         },
         {
-          "name": "InvalidContent",
+          "name": "InvalidInput",
           "docs": "The content is empty, a file is missing, or `url` or `mime_type` is\nnot in its form.",
           "fields": [
             {

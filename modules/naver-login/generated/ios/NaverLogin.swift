@@ -12,12 +12,12 @@ public struct NaverToken: Equatable, Sendable {
     /// OpenID Connect.
     public var idToken: String?
     /// When the access token stops working, in milliseconds since 1970.
-    public var expiresAt: Double
+    public var accessTokenExpiresAt: Double
 
-    public init(accessToken: String, idToken: String?, expiresAt: Double) {
+    public init(accessToken: String, idToken: String?, accessTokenExpiresAt: Double) {
         self.accessToken = accessToken
         self.idToken = idToken
-        self.expiresAt = expiresAt
+        self.accessTokenExpiresAt = accessTokenExpiresAt
     }
 }
 
@@ -25,13 +25,13 @@ extension NaverToken: Wire {
     public init(from reader: inout WireReader) throws {
         accessToken = try String(from: &reader)
         idToken = try Optional<String>(from: &reader)
-        expiresAt = try Double(from: &reader)
+        accessTokenExpiresAt = try Double(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
         accessToken.write(to: &writer)
         idToken.write(to: &writer)
-        expiresAt.write(to: &writer)
+        accessTokenExpiresAt.write(to: &writer)
     }
 }
 
@@ -48,7 +48,7 @@ public struct NaverProfile: Equatable, Sendable {
     /// URL of the profile image.
     public var profileImageUrl: String?
     /// Phone number, such as `010-1234-5678`.
-    public var mobile: String?
+    public var phoneNumber: String?
     /// Gender: `M`, `F`, or `U` when unknown.
     public var gender: String?
     /// Age range, such as `20-29`.
@@ -58,13 +58,13 @@ public struct NaverProfile: Equatable, Sendable {
     /// Birthday as month and day, such as `01-31`.
     public var birthday: String?
 
-    public init(id: String, name: String?, nickname: String?, email: String?, profileImageUrl: String?, mobile: String?, gender: String?, age: String?, birthyear: String?, birthday: String?) {
+    public init(id: String, name: String?, nickname: String?, email: String?, profileImageUrl: String?, phoneNumber: String?, gender: String?, age: String?, birthyear: String?, birthday: String?) {
         self.id = id
         self.name = name
         self.nickname = nickname
         self.email = email
         self.profileImageUrl = profileImageUrl
-        self.mobile = mobile
+        self.phoneNumber = phoneNumber
         self.gender = gender
         self.age = age
         self.birthyear = birthyear
@@ -79,7 +79,7 @@ extension NaverProfile: Wire {
         nickname = try Optional<String>(from: &reader)
         email = try Optional<String>(from: &reader)
         profileImageUrl = try Optional<String>(from: &reader)
-        mobile = try Optional<String>(from: &reader)
+        phoneNumber = try Optional<String>(from: &reader)
         gender = try Optional<String>(from: &reader)
         age = try Optional<String>(from: &reader)
         birthyear = try Optional<String>(from: &reader)
@@ -92,7 +92,7 @@ extension NaverProfile: Wire {
         nickname.write(to: &writer)
         email.write(to: &writer)
         profileImageUrl.write(to: &writer)
-        mobile.write(to: &writer)
+        phoneNumber.write(to: &writer)
         gender.write(to: &writer)
         age.write(to: &writer)
         birthyear.write(to: &writer)

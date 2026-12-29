@@ -22,7 +22,7 @@ This file holds what is specific to Network.
   the carrier since 16.4, so the module does not ask. Android reads the
   generation with `READ_BASIC_PHONE_STATE`, granted at install from Android 13;
   the older `READ_PHONE_STATE` would show a prompt, so it is not used.
-- **`airplaneModeAndroid`** reads `Settings.Global.AIRPLANE_MODE_ON`.
+- **`isAirplaneModeAndroid`** reads `Settings.Global.AIRPLANE_MODE_ON`.
 - **VPN on iOS** has no system flag. The module reports `vpn` when the path's
   preferred interface (the first of `availableInterfaces`, which Apple orders by
   preference) is of type `other` and named `utun`, `ipsec`, or `ppp`. Interface

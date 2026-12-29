@@ -20,8 +20,8 @@ pub trait GoogleSignIn {
     /// Takes back what the user allowed the app, and signs out. Google asks
     /// again at the next sign-in. Call it when the user deletes their account.
     /// It is about the account that signed in last on this device, and fails
-    /// with `SignedOut` when there is none.
-    async fn revoke(&self) -> Result<(), GoogleSignInError>;
+    /// with `NotSignedIn` when there is none.
+    async fn unlink(&self) -> Result<(), GoogleSignInError>;
 }
 
 /// How to sign in.
@@ -49,7 +49,7 @@ pub struct GoogleUser {
     /// Family name.
     pub family_name: Option<String>,
     /// URL of the profile photo.
-    pub photo_url: Option<String>,
+    pub profile_image_url: Option<String>,
 }
 
 /// Why a GoogleSignIn operation failed.
@@ -64,7 +64,7 @@ pub enum GoogleSignInError {
     /// Google account can be added.
     Unavailable,
     /// No account is signed in on this device. Sign in first.
-    SignedOut,
+    NotSignedIn,
     /// The network could not be reached.
     Network,
     /// Google reported a failure.

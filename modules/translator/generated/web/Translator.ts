@@ -11,12 +11,13 @@ const TranslateOptions: c.Codec = c.record([['from', () => c.option(c.string)], 
 
 const LanguageGuess: c.Codec = c.record([['language', () => c.string], ['confidence', () => c.f64]]);
 
-const TranslatorAvailability: c.Codec = c.plainEnum(['available', 'downloadable', 'downloading', 'unsupported']);
+const TranslatorAvailability: c.Codec = c.plainEnum(['available', 'downloadable', 'downloading', 'unavailable']);
 
 const TranslatorError = c.error('TranslatorError', [
   ['unknown-language', []],
-  ['unsupported-languages', []],
+  ['unsupported-language', []],
   ['not-downloaded', []],
+  ['busy', []],
   ['unavailable', []],
   ['failed', [['message', () => c.string]]],
 ]);

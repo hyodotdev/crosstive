@@ -238,7 +238,7 @@
           "docs": "Asks for the user's email address."
         },
         {
-          "name": "needs_phone",
+          "name": "needs_phone_number",
           "type": {
             "kind": "option",
             "of": {
@@ -396,7 +396,7 @@
           "docs": "The email address, if the request asked for it."
         },
         {
-          "name": "phone",
+          "name": "phone_number",
           "type": {
             "kind": "option",
             "of": {

@@ -168,7 +168,7 @@
         {
           "name": "post_message",
           "kind": "sync",
-          "docs": "Sends `data` to the page, once it is loaded, where it arrives as a `message` event of\n`window` with the value in `event.data`. Dropped when the page is not\nof `message_origins`.",
+          "docs": "Sends `data` to the page, once it is loaded, where it arrives as a\nmessage event of `window` with the value in `event.data`. Dropped when the page is not\nof `message_origins`.",
           "params": [
             {
               "name": "data",
@@ -212,7 +212,7 @@
           }
         },
         {
-          "name": "message",
+          "name": "message_received",
           "kind": "event",
           "docs": "The page called `crosstive.postMessage(value)`.",
           "params": [],
@@ -232,7 +232,7 @@
           }
         },
         {
-          "name": "download",
+          "name": "download_started",
           "kind": "event",
           "docs": "The page offers a file. Save it with `@crosstive/transfer`. Not sent on\nthe web, where the browser saves it.",
           "params": [],
@@ -503,7 +503,7 @@
           "docs": "Its title, or empty."
         },
         {
-          "name": "is_loading",
+          "name": "loading",
           "type": {
             "kind": "bool"
           },
@@ -653,7 +653,7 @@
           "docs": "Its MIME type, when the server says so."
         },
         {
-          "name": "bytes",
+          "name": "size",
           "type": {
             "kind": "option",
             "of": {
@@ -834,7 +834,7 @@
       "docs": "Why a page is not there.",
       "variants": [
         {
-          "name": "Offline",
+          "name": "Network",
           "docs": "The device has no connection."
         },
         {
@@ -842,7 +842,7 @@
           "docs": "No server has this name, or it does not answer."
         },
         {
-          "name": "Timeout",
+          "name": "TimedOut",
           "docs": "The server took too long."
         },
         {
@@ -858,7 +858,7 @@
           "docs": "The page used too much memory, and the system ended it. Load it again\nwith `reload`."
         },
         {
-          "name": "Other",
+          "name": "Failed",
           "docs": "Something else."
         }
       ]
@@ -924,12 +924,17 @@
       "docs": "Why a WebViews operation failed.",
       "variants": [
         {
-          "name": "InvalidUrl",
-          "docs": "It is not an address, or for a cookie not an `https://` or `http://`\none."
-        },
-        {
-          "name": "InvalidCookie",
-          "docs": "The name, the value, or the domain is not one a cookie of this address\ncan have."
+          "name": "InvalidInput",
+          "docs": "It is not an address, or for a cookie not an `https://` or `http://`\none, or its name, value, or domain is not one a cookie of this address\ncan have.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "Which value, and why."
+            }
+          ]
         },
         {
           "name": "Unavailable",

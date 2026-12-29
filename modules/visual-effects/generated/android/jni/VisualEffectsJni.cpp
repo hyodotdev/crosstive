@@ -15,8 +15,8 @@ namespace jni = crosstive::jni;
 struct Bridge {
   jclass cls;
   jmethodID javaScriptStopped;
-  jmethodID glassAvailable_;
-  jmethodID blurAvailable_;
+  jmethodID isGlassAvailable_;
+  jmethodID isBlurAvailable_;
   jmethodID blurViewViewProps_;
   jmethodID blurViewViewDrop_;
   jmethodID glassViewViewProps_;
@@ -34,8 +34,8 @@ const Bridge &bridge(JNIEnv *env) {
     Bridge found{
         cls,
         env->GetStaticMethodID(cls, "javaScriptStopped", "()V"),
-        env->GetStaticMethodID(cls, "glassAvailable", "()Z"),
-        env->GetStaticMethodID(cls, "blurAvailable", "()Z"),
+        env->GetStaticMethodID(cls, "isGlassAvailable", "()Z"),
+        env->GetStaticMethodID(cls, "isBlurAvailable", "()Z"),
         env->GetStaticMethodID(cls, "blurViewViewProps", "(I[B)V"),
         env->GetStaticMethodID(cls, "blurViewViewDrop", "(I)V"),
         env->GetStaticMethodID(cls, "glassViewViewProps", "(I[B)V"),
@@ -63,11 +63,11 @@ void cts_visual_effects_javascript_stopped(void) {
   env->ExceptionClear();
 }
 
-int32_t cts_visual_effects_glass_available(bool *cts_out, uint8_t **cts_error, size_t *cts_error_len) {
+int32_t cts_visual_effects_is_glass_available(bool *cts_out, uint8_t **cts_error, size_t *cts_error_len) {
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  jboolean value = env->CallStaticBooleanMethod(b.cls, b.glassAvailable_);
+  jboolean value = env->CallStaticBooleanMethod(b.cls, b.isGlassAvailable_);
   if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
     return status;
   }
@@ -75,11 +75,11 @@ int32_t cts_visual_effects_glass_available(bool *cts_out, uint8_t **cts_error, s
   return 0;
 }
 
-int32_t cts_visual_effects_blur_available(bool *cts_out, uint8_t **cts_error, size_t *cts_error_len) {
+int32_t cts_visual_effects_is_blur_available(bool *cts_out, uint8_t **cts_error, size_t *cts_error_len) {
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  jboolean value = env->CallStaticBooleanMethod(b.cls, b.blurAvailable_);
+  jboolean value = env->CallStaticBooleanMethod(b.cls, b.isBlurAvailable_);
   if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
     return status;
   }

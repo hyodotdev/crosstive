@@ -20,7 +20,7 @@ struct Bridge {
   jmethodID permission_;
   jmethodID list_;
   jmethodID find_;
-  jmethodID picture_;
+  jmethodID image_;
   jmethodID add_;
   jmethodID update_;
   jmethodID remove_;
@@ -43,7 +43,7 @@ const Bridge &bridge(JNIEnv *env) {
         env->GetStaticMethodID(cls, "permission", "(JJ)V"),
         env->GetStaticMethodID(cls, "list", "([BJJ)V"),
         env->GetStaticMethodID(cls, "find", "([BJJ)V"),
-        env->GetStaticMethodID(cls, "picture", "([BJJ)V"),
+        env->GetStaticMethodID(cls, "image", "([BJJ)V"),
         env->GetStaticMethodID(cls, "add", "([BJJ)V"),
         env->GetStaticMethodID(cls, "update", "([B[BJJ)V"),
         env->GetStaticMethodID(cls, "remove", "([BJJ)V"),
@@ -138,12 +138,12 @@ void cts_contacts_find(const uint8_t *a0, size_t a0_len, void *cts_context, void
   }
 }
 
-void cts_contacts_picture(const uint8_t *a0, size_t a0_len, void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
+void cts_contacts_image(const uint8_t *a0, size_t a0_len, void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
   jbyteArray v0 = jni::toBytes(env, a0, a0_len);
-  env->CallStaticVoidMethod(b.cls, b.picture_, v0, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  env->CallStaticVoidMethod(b.cls, b.image_, v0, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
   // The call only starts the member; a failure here means it never started.
   uint8_t *error = nullptr;
   size_t error_len = 0;

@@ -12,7 +12,7 @@ npx crosstive add image-manipulator image-picker
 import { ImageManipulator } from "@crosstive/image-manipulator";
 import { ImagePicker } from "@crosstive/image-picker";
 
-const [photo] = await ImagePicker.pick("images", 1); // undefined when closed
+const [photo] = await ImagePicker.pick({ limit: 1 }); // undefined when closed
 if (photo) {
   // A JPEG at most 1080 pixels wide, at 80 percent quality.
   const small = await ImageManipulator.resize(photo.uri, 1080, 0.8);
@@ -60,15 +60,15 @@ async function avatar(uri: string, width: number, height: number) {
 | `{ type: "resize", width?, height? }`   | Makes it this size, also larger. One length keeps the shape; both stretch it                                           |
 
 `edit(uri, [])` changes only the format. A step that cannot be done fails with
-`invalid-step`, and the message says which one and why.
+`invalid-input`, and the message says which one and why.
 
 ## Choose a format
 
-| `format`         | Good for                                | Written by                                                                                               |
-| ---------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `jpeg` (default) | Photos. Transparent parts become white  | Every platform                                                                                           |
-| `png`            | Drawings and transparency, without loss | Every platform                                                                                           |
-| `webp`           | Both, in a smaller file                 | Android and most browsers. iOS, Apple TV, and Safari read WebP but cannot write it: `unsupported-format` |
+| `format`         | Good for                                | Written by                                                                                        |
+| ---------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `jpeg` (default) | Photos. Transparent parts become white  | Every platform                                                                                    |
+| `png`            | Drawings and transparency, without loss | Every platform                                                                                    |
+| `webp`           | Both, in a smaller file                 | Android and most browsers. iOS, Apple TV, and Safari read WebP but cannot write it: `unavailable` |
 
 To use WebP where it exists, try it and fall back:
 
@@ -82,10 +82,7 @@ async function smallest(uri: string) {
   try {
     return await ImageManipulator.edit(uri, [], { format: "webp" });
   } catch (error) {
-    if (
-      error instanceof ImageManipulatorError &&
-      error.code === "unsupported-format"
-    )
+    if (error instanceof ImageManipulatorError && error.code === "unavailable")
       return ImageManipulator.edit(uri, []);
     throw error;
   }

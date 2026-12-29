@@ -9,7 +9,7 @@ const module: PlatformModule = {
   name: 'DocumentScanner',
   implementation: {},
   members: [
-    {kind: 'unavailable', name: 'available', call: 'async'},
+    {kind: 'unavailable', name: 'isAvailable', call: 'async'},
     {kind: 'unavailable', name: 'scan', call: 'async'},
   ],
 };

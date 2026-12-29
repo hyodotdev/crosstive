@@ -136,7 +136,7 @@ How a value is copied.
 | Field | Type | Description |
 | --- | --- | --- |
 | `sensitive` | `boolean \| null` | Whether it is a secret, such as a password: Android 13 and later hide it in the preview they show, and iOS keeps it off the user's other devices. `false` unless set. |
-| `expiresAfterMs` | `number \| null` | Milliseconds after which iOS removes it. Android and the web keep it. |
+| `expiresAfterMsIOS` | `number \| null` | Milliseconds after which iOS removes it. Android and the web keep it. |
 
 #### `ClipboardContents`
 
@@ -166,6 +166,8 @@ Why a Clipboard operation failed.
 
 | `code` | Fields | Description |
 | --- | --- | --- |
-| `not-allowed` |  | The user did not let the app paste, or the app is not in front: Android and browsers give the clipboard only to the app the user looks at. |
-| `image-unreadable` |  | The file is missing or is not a picture. |
+| `permission-denied` |  | The user did not let the app paste, or the app is not in front: Android and browsers give the clipboard only to the app the user looks at. |
+| `unreadable` |  | The file is missing or is not a picture. |
+| `invalid-input` | `message: string` | `expires_after_ms` is below `0`. |
+| `unavailable` |  | This browser has no clipboard for pages. |
 | `failed` | `message: string` | The system reported a failure. |

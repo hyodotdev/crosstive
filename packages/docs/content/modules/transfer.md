@@ -280,16 +280,16 @@ after the promise has settled.
 
 ## Errors
 
-| `code`            | When                                                                                                                        |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `cancelled`       | `cancel` stopped it                                                                                                         |
-| `busy`            | A transfer with this ID is running, or, except in a browser, one with `resume` of the same URL to the same file             |
-| `invalid-input`   | The URL is not `http` or `https`, a header is malformed, `fields` is set without `field`, or `resume` with a `Range` header |
-| `file-unreadable` | The file to upload is missing, a directory, or not the app's to read                                                        |
-| `file-unwritable` | The directory is missing, or the storage or a browser's memory is full; `message` says which                                |
-| `http-status`     | The server answered a download with `status`                                                                                |
-| `timed-out`       | Nothing moved for `timeoutMs`                                                                                               |
-| `network`         | The server was not reached, or the connection broke; in a browser, also when it refuses the site                            |
+| `code`          | When                                                                                                                        |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `cancelled`     | `cancel` stopped it                                                                                                         |
+| `busy`          | A transfer with this ID is running, or, except in a browser, one with `resume` of the same URL to the same file             |
+| `invalid-input` | The URL is not `http` or `https`, a header is malformed, `fields` is set without `field`, or `resume` with a `Range` header |
+| `unreadable`    | The file to upload is missing, a directory, or not the app's to read                                                        |
+| `unwritable`    | The directory is missing, or the storage or a browser's memory is full; `message` says which                                |
+| `http-status`   | The server answered a download with `status`                                                                                |
+| `timed-out`     | Nothing moved for `timeoutMs`                                                                                               |
+| `network`       | The server was not reached, or the connection broke; in a browser, also when it refuses the site                            |
 
 ## Platform notes
 

@@ -3,7 +3,7 @@
 import {requireModule} from 'crosstive';
 
 /** The user's answer about tracking. */
-export type TrackingStatus =
+export type TrackingPermission =
   /** Not asked yet. */
   | 'not-asked'
   /** The user allowed it. */
@@ -21,7 +21,7 @@ export interface TrackingTransparencyModule {
    *
    * Available on iOS and tvOS only. On other platforms it returns `null`.
    */
-  status(): TrackingStatus | null;
+  permission(): TrackingPermission | null;
 
   /**
    * Asks the first time and returns the answer. Later calls return it
@@ -30,7 +30,7 @@ export interface TrackingTransparencyModule {
    * Available on iOS and tvOS only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
    */
-  request(): Promise<TrackingStatus>;
+  requestPermission(): Promise<TrackingPermission>;
 }
 
 /**

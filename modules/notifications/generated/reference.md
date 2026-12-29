@@ -58,7 +58,7 @@ Available on Android and iOS only. On other platforms it rejects with a
 #### `schedule`
 
 ```ts
-Notifications.schedule(content: NotificationContent, atMs: number): Promise<string>
+Notifications.schedule(content: NotificationContent, at: number): Promise<string>
 ```
 
 Shows a notification at a time, also when the app is closed, and
@@ -153,10 +153,10 @@ because the user owns them.
 Available on Android only. On other platforms it rejects with a
 `CrosstiveError` with code `unavailable`.
 
-#### `deleteChannelAndroid`
+#### `removeChannelAndroid`
 
 ```ts
-Notifications.deleteChannelAndroid(id: string): Promise<void>
+Notifications.removeChannelAndroid(id: string): Promise<void>
 ```
 
 Deletes a channel. Does nothing for an unknown id.
@@ -215,7 +215,7 @@ What to ask the user for.
 | `alert` | `boolean \| null` | Banners and the notification list. `true` when missing. |
 | `badge` | `boolean \| null` | The number on the app's icon. `true` when missing. |
 | `sound` | `boolean \| null` | Sounds. `true` when missing. |
-| `provisional` | `boolean \| null` | iOS grants `provisional` without a prompt. `false` when missing. Android ignores it. |
+| `provisionalIOS` | `boolean \| null` | iOS grants `"provisional"` without a prompt. `false` when missing. Android ignores it. |
 
 #### `NotificationContent`
 
@@ -232,7 +232,7 @@ A notification to show.
 | `sound` | `boolean \| null` | Plays the default sound. `true` when missing. |
 | `badge` | `number \| null` | Sets the number on the app's icon when the notification is shown. |
 | `group` | `string \| null` | Groups notifications with the same value. |
-| `channelId` | `string \| null` | The Android channel. `default` when missing, which the module creates with the name "General". |
+| `channelIdAndroid` | `string \| null` | The Android channel. `default` when missing, which the module creates with the name "General". |
 
 #### `ForegroundPresentation`
 
@@ -240,9 +240,9 @@ Which parts of a notification show while the app is in front.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `banner` | `boolean` | The banner, and the entry in the notification list. |
-| `sound` | `boolean` | The sound. |
-| `badge` | `boolean` | The number on the app's icon. |
+| `banner` | `boolean \| null` | The banner, and the entry in the notification list. `true` unless set. |
+| `sound` | `boolean \| null` | The sound. `true` unless set. |
+| `badge` | `boolean \| null` | The number on the app's icon. `true` unless set. |
 
 #### `NotificationChannel`
 
@@ -251,7 +251,7 @@ settings.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` | `string` | The id `NotificationContent.channelId` names. |
+| `id` | `string` | The id `NotificationContent.channelIdAndroid` names. |
 | `name` | `string` | The name the user sees in the settings. |
 | `description` | `string \| null` | What the user reads below the name. |
 | `importance` | `ChannelImportance \| null` | `"default"` when missing. |
@@ -308,7 +308,8 @@ Why a Notifications operation failed.
 
 | `code` | Fields | Description |
 | --- | --- | --- |
-| `not-permitted` |  | The user has not allowed notifications. |
-| `image-unreadable` |  | The picture at `imageUri` could not be read. |
-| `push-unavailable` | `message: string` | The device has no push service: an iOS simulator without one, or an app without the push entitlement. |
+| `permission-denied` |  | The user has not allowed notifications. |
+| `unreadable` |  | The picture at `imageUri` could not be read. |
+| `not-found` |  | No channel has this `channelIdAndroid`. Create it with `setChannelAndroid` first. |
+| `unavailable` | `message: string` | The device has no push service: an iOS simulator without one, or an app without the push entitlement. |
 | `failed` | `message: string` | The system refused the notification. |

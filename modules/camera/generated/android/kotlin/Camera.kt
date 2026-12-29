@@ -33,7 +33,7 @@ data class CameraViewProps(
      */
     val exposure: Double?,
     /** How the picture fills the view. `Cover` unless set. */
-    val fit: PreviewFit?,
+    val contentFit: PreviewFit?,
     /**
      * Whether photos and videos of the front camera are mirrored, as the
      * view shows them. On the web only photos. Off unless set.
@@ -90,8 +90,8 @@ data class Photo(
 data class RecordOptions(
     /** Whether to record no sound, which needs no microphone. Off unless set. */
     val muted: Boolean?,
-    /** The longest it may be, in seconds. No limit unless set. */
-    val maxSeconds: Double?,
+    /** The longest it may be, in milliseconds. No limit unless set. */
+    val maxDurationMs: Double?,
     /** The most bytes the file may have. No limit unless set. */
     val maxBytes: Double?,
 )
@@ -103,8 +103,8 @@ data class Recording(
      * `blob:` URL in the browser's format.
      */
     val uri: String,
-    /** Its length in seconds. */
-    val seconds: Double,
+    /** Its length in milliseconds. */
+    val durationMs: Double,
 )
 
 /** Why the camera does not run. */
@@ -116,7 +116,7 @@ data class CameraFailure(
 )
 
 /** Whether the app may use the camera or the microphone. */
-enum class CameraAccess {
+enum class CameraPermission {
     /** It may. */
     GRANTED,
     /** The user said no. */
@@ -186,9 +186,9 @@ enum class CameraFailureReason {
      * Another app has the camera. It starts again by itself where the
      * system tells when it is free.
      */
-    IN_USE,
+    BUSY,
     /** Another failure. */
-    OTHER,
+    FAILED,
 }
 
 /** Why a Camera operation failed. */
@@ -204,6 +204,8 @@ sealed class CameraError : Exception() {
     class Busy : CameraError()
     /** `record` needs the mode `Video`. */
     class WrongMode : CameraError()
+    /** A browser lets only a page served over HTTPS use the camera. */
+    class Unavailable : CameraError()
     /** The camera reported a failure. Try again. */
     class Failed(
         /** What it reported. */
@@ -286,20 +288,20 @@ interface CameraSpec {
      * refusal.
      */
     @Throws(CameraError::class)
-    suspend fun requestPermission(): CameraAccess
+    suspend fun requestPermission(): CameraPermission
 
     /** Whether the app may use the camera, without asking. */
-    suspend fun permission(): CameraAccess
+    suspend fun permission(): CameraPermission
 
     /**
      * Asks the user for the microphone, which a video with sound needs, and
      * returns the answer.
      */
     @Throws(CameraError::class)
-    suspend fun requestMicrophonePermission(): CameraAccess
+    suspend fun requestMicrophonePermission(): CameraPermission
 
     /** Whether the app may use the microphone, without asking. */
-    suspend fun microphonePermission(): CameraAccess
+    suspend fun microphonePermission(): CameraPermission
 
     /**
      * Takes a photo and returns the JPEG file, upright. The system
@@ -354,7 +356,7 @@ internal fun WireWriter.cameraViewProps(value: CameraViewProps) {
     option(value.torch) { bool(it) }
     option(value.zoom) { f64(it) }
     option(value.exposure) { f64(it) }
-    option(value.fit) { previewFit(it) }
+    option(value.contentFit) { previewFit(it) }
     option(value.mirrored) { bool(it) }
     option(value.photoQuality) { f64(it) }
     option(value.videoQuality) { videoQuality(it) }
@@ -369,7 +371,7 @@ internal fun WireReader.cameraViewProps(): CameraViewProps = CameraViewProps(
     torch = option { bool() },
     zoom = option { f64() },
     exposure = option { f64() },
-    fit = option { previewFit() },
+    contentFit = option { previewFit() },
     mirrored = option { bool() },
     photoQuality = option { f64() },
     videoQuality = option { videoQuality() },
@@ -422,24 +424,24 @@ internal fun WireReader.photo(): Photo = Photo(
 
 internal fun WireWriter.recordOptions(value: RecordOptions) {
     option(value.muted) { bool(it) }
-    option(value.maxSeconds) { f64(it) }
+    option(value.maxDurationMs) { f64(it) }
     option(value.maxBytes) { f64(it) }
 }
 
 internal fun WireReader.recordOptions(): RecordOptions = RecordOptions(
     muted = option { bool() },
-    maxSeconds = option { f64() },
+    maxDurationMs = option { f64() },
     maxBytes = option { f64() },
 )
 
 internal fun WireWriter.recording(value: Recording) {
     string(value.uri)
-    f64(value.seconds)
+    f64(value.durationMs)
 }
 
 internal fun WireReader.recording(): Recording = Recording(
     uri = string(),
-    seconds = f64(),
+    durationMs = f64(),
 )
 
 internal fun WireWriter.cameraFailure(value: CameraFailure) {
@@ -472,10 +474,10 @@ internal fun WireReader.cameraViewFailedEvent(): CameraViewFailedEvent = CameraV
     value = cameraFailure(),
 )
 
-internal fun WireWriter.cameraAccess(value: CameraAccess) = i32(value.ordinal)
+internal fun WireWriter.cameraPermission(value: CameraPermission) = i32(value.ordinal)
 
-internal fun WireReader.cameraAccess(): CameraAccess =
-    CameraAccess.entries.getOrNull(i32()) ?: throw WireException("unknown `CameraAccess` variant")
+internal fun WireReader.cameraPermission(): CameraPermission =
+    CameraPermission.entries.getOrNull(i32()) ?: throw WireException("unknown `CameraPermission` variant")
 
 internal fun WireWriter.cameraSide(value: CameraSide) = i32(value.ordinal)
 
@@ -521,8 +523,11 @@ internal fun WireWriter.cameraError(value: CameraError) {
         is CameraError.WrongMode -> {
             i32(3)
         }
-        is CameraError.Failed -> {
+        is CameraError.Unavailable -> {
             i32(4)
+        }
+        is CameraError.Failed -> {
+            i32(5)
             string(value.message)
         }
     }
@@ -533,7 +538,8 @@ internal fun WireReader.cameraError(): CameraError = when (i32()) {
     1 -> CameraError.PermissionDenied()
     2 -> CameraError.Busy()
     3 -> CameraError.WrongMode()
-    4 -> CameraError.Failed(
+    4 -> CameraError.Unavailable()
+    5 -> CameraError.Failed(
         message = string(),
     )
     else -> throw WireException("unknown `CameraError` variant")

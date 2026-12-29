@@ -167,11 +167,11 @@
           "docs": "`crosstive.json` lacks the values of your Firebase project."
         },
         {
-          "name": "Throttled",
+          "name": "RateLimited",
           "docs": "The app asked too often. The values it has stay in use.",
           "fields": [
             {
-              "name": "retry_at_ms",
+              "name": "retry_at",
               "type": {
                 "kind": "option",
                 "of": {

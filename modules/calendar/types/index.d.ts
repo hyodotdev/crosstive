@@ -78,14 +78,14 @@ export interface EventDetails {
   /** Text about it. */
   notes?: string | null;
   /** A link. iOS only. */
-  url?: string | null;
+  urlIOS?: string | null;
   /**
    * The calendar it goes into. A new event goes into the default one
    * unless set.
    */
   calendarId?: string | null;
   /** Minutes before the start at which the user is reminded. */
-  reminders?: number[] | null;
+  reminderMinutes?: number[] | null;
   /**
    * How it repeats. A new event happens once unless set. A `count` of 1
    * makes a repeating event happen once.
@@ -144,9 +144,9 @@ export interface CalendarEvent {
   /** Text about it. */
   notes: string | null;
   /** A link. iOS only. */
-  url: string | null;
+  urlIOS: string | null;
   /** Minutes before the start at which the user is reminded. */
-  reminders: number[];
+  reminderMinutes: number[];
   /** The time zone it is written in. None for an all-day event. */
   timeZone: string | null;
   /** Whether it repeats. */
@@ -166,7 +166,7 @@ export interface CalendarEvent {
 }
 
 /** The access the user gave to the calendars. */
-export type CalendarAccess =
+export type CalendarPermission =
   /** Read and change every event. */
   | 'granted'
   /** Add events, and read none. iOS 17 or later. */
@@ -201,12 +201,12 @@ export type CalendarErrorCode =
   /** The app is not on screen, or the screen is already open. */
   | 'busy'
   /**
-   * A title, a time, a day, a time zone, or a recurrence is missing or
-   * wrong, or does not go with the options.
+   * A title, a time, a day, a time zone, a recurrence, or a color is
+   * missing or wrong, or does not go with the options.
    */
-  | 'invalid-event'
-  /** The title of a new calendar is empty, or its color is not `#RRGGBB`. */
-  | 'invalid-calendar'
+  | 'invalid-input'
+  /** The device has no calendar app. */
+  | 'unavailable'
   /** The operating system reported a failure. */
   | 'failed';
 
@@ -226,7 +226,7 @@ export interface CalendarModule {
    * Opens the system's screen for a new event, filled in, for the user
    * to save. Needs no permission, except on iOS 15 and 16, which ask for
    * it. Returns whether they saved it; Android does not tell and returns
-   * `null`, and does not take `reminders`. iOS 15 and 16 look up guests in
+   * `null`, and does not take `reminderMinutes`. iOS 15 and 16 look up guests in
    * the contacts, and stop an app without the text for them.
    *
    * Available on Android and iOS only. On other platforms it rejects with a
@@ -246,7 +246,7 @@ export interface CalendarModule {
    *
    * @throws {CalendarError}
    */
-  requestPermission(): Promise<CalendarAccess>;
+  requestPermission(): Promise<CalendarPermission>;
 
   /**
    * The access the user gave so far, without asking.
@@ -254,7 +254,7 @@ export interface CalendarModule {
    * Available on Android and iOS only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
    */
-  permission(): Promise<CalendarAccess>;
+  permission(): Promise<CalendarPermission>;
 
   /**
    * The calendars on the device, the default one for new events first.

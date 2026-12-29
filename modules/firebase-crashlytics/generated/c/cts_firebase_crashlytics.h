@@ -35,15 +35,15 @@ void cts_firebase_crashlytics_set_attributes(const uint8_t *attributes, size_t a
 
 void cts_firebase_crashlytics_set_collection_enabled(bool enabled, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
-void cts_firebase_crashlytics_collection_enabled(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+void cts_firebase_crashlytics_is_collection_enabled(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
-void cts_firebase_crashlytics_crashed_last_run(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+void cts_firebase_crashlytics_did_crash_last_run(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
 void cts_firebase_crashlytics_has_unsent_reports(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
 void cts_firebase_crashlytics_send_unsent_reports(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
-void cts_firebase_crashlytics_delete_unsent_reports(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+void cts_firebase_crashlytics_remove_unsent_reports(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
 int32_t cts_firebase_crashlytics_crash(uint8_t **cts_error, size_t *cts_error_len);
 

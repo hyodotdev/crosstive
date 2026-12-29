@@ -91,8 +91,8 @@ export function IconPicker() {
 
 ## Errors
 
-| Code          | When                                   | Then                         |
-| ------------- | -------------------------------------- | ---------------------------- |
-| `not-found`   | `alternateIcons` has no such name      | Offer one of `names()`       |
-| `not-visible` | The app is not on screen               | Change it when the user asks |
-| `failed`      | Anything else; `message` holds details | Show it                      |
+| Code        | When                                   | Then                         |
+| ----------- | -------------------------------------- | ---------------------------- |
+| `not-found` | `alternateIcons` has no such name      | Offer one of `names()`       |
+| `busy`      | The app is not on screen               | Change it when the user asks |
+| `failed`    | Anything else; `message` holds details | Show it                      |

@@ -120,19 +120,19 @@ struct SocketsErrorCodec {
         crosstive::throwError(rt, module, "SocketsError", "unavailable", std::move(fields));
       case 1:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
-        crosstive::throwError(rt, module, "SocketsError", "unreachable", std::move(fields));
+        crosstive::throwError(rt, module, "SocketsError", "network", std::move(fields));
       case 2:
         crosstive::throwError(rt, module, "SocketsError", "refused", std::move(fields));
       case 3:
         crosstive::throwError(rt, module, "SocketsError", "timed-out", std::move(fields));
       case 4:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
-        crosstive::throwError(rt, module, "SocketsError", "not-trusted", std::move(fields));
+        crosstive::throwError(rt, module, "SocketsError", "untrusted", std::move(fields));
       case 5:
         crosstive::throwError(rt, module, "SocketsError", "port-in-use", std::move(fields));
       case 6:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
-        crosstive::throwError(rt, module, "SocketsError", "not-allowed", std::move(fields));
+        crosstive::throwError(rt, module, "SocketsError", "permission-denied", std::move(fields));
       case 7:
         crosstive::throwError(rt, module, "SocketsError", "closed", std::move(fields));
       case 8:

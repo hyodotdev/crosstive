@@ -11,7 +11,7 @@ npx crosstive add image-picker
 ```ts
 import { ImagePicker } from "@crosstive/image-picker";
 
-const photos = await ImagePicker.pick("images", 5); // [] when closed
+const photos = await ImagePicker.pick({ limit: 5 }); // [] when closed
 const avatar = await ImagePicker.pickCropped({ width: 1, height: 1 });
 ```
 
@@ -58,7 +58,7 @@ export function TakePhoto() {
   const [photo, setPhoto] = useState<Asset | null>(null);
   const take = async () => {
     try {
-      const taken = await ImagePicker.capture({ front: true });
+      const taken = await ImagePicker.capture({ side: "front" });
       if (taken) setPhoto(taken);
     } catch (error) {
       if (!(error instanceof ImagePickerError)) throw error;
@@ -90,13 +90,16 @@ For a video of at most ten seconds:
 
 ```ts
 if (Platform.OS !== "web" && !Platform.isTV) {
-  const video = await ImagePicker.capture({ kind: "video", maxSeconds: 10 });
+  const video = await ImagePicker.capture({
+    kind: "video",
+    maxDurationMs: 10_000,
+  });
 }
 ```
 
-- **`front: true`** opens the front camera first. Android camera apps may ignore
+- **`side: "front"`** opens the front camera first. Android camera apps may ignore
   it.
-- **`maxSeconds`** ends the recording. Without it the system's limit applies, ten
+- **`maxDurationMs`** ends the recording. Without it the system's limit applies, ten
   minutes on iOS. Most Android camera apps respect it.
 - The photo is not added to the photo library.
   [`MediaLibrary.save`](/modules/media-library) adds it.
@@ -109,7 +112,7 @@ Android and the web. Each comes with its video in `videoUri`:
 ```ts
 import { ImagePicker } from "@crosstive/image-picker";
 
-const [photo] = await ImagePicker.pick("live-photos", 1);
+const [photo] = await ImagePicker.pick({ media: "live-photos", limit: 1 });
 if (photo?.videoUri) console.log(photo.uri, photo.videoUri);
 ```
 

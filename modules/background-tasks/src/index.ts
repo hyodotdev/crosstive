@@ -30,7 +30,7 @@ export interface BackgroundRun {
 }
 
 /** Whether the app may run in the background. */
-export type BackgroundPermission =
+export type BackgroundTasksPermission =
   /** It may. */
   | 'granted'
   /** The user, or a rule of the device, turned it off. */
@@ -41,7 +41,7 @@ export type BackgroundTasksErrorCode =
   /** The name is empty, or `everyMinutes` is under `15`. */
   | 'invalid-input'
   /** No task of this name is scheduled. */
-  | 'not-scheduled'
+  | 'not-found'
   /** The system refused the task. */
   | 'failed';
 
@@ -66,7 +66,7 @@ export interface BackgroundTasksModule {
    * Available on Android and iOS only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
    */
-  permission(): Promise<BackgroundPermission>;
+  permission(): Promise<BackgroundTasksPermission>;
 
   /**
    * Runs the task `name` again and again, also after the app was closed or
@@ -146,6 +146,6 @@ export interface BackgroundTasksModule {
  */
 export const BackgroundTasks: BackgroundTasksModule = requireModule<BackgroundTasksModule>('BackgroundTasks', {BackgroundTasksError}, {
   BackgroundTasksError: {
-    "not-scheduled": "No task of this name is scheduled.",
+    "not-found": "No task of this name is scheduled.",
   },
 });

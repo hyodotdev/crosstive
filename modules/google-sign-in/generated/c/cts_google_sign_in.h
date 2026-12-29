@@ -29,7 +29,7 @@ void cts_google_sign_in_sign_in(const uint8_t *options, size_t options_len, void
 
 void cts_google_sign_in_sign_out(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
-void cts_google_sign_in_revoke(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+void cts_google_sign_in_unlink(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
 #ifdef __cplusplus
 }

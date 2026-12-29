@@ -15,7 +15,7 @@ export function SignIn() {
   const signIn = async () => {
     const credential = await AppleAuthentication.signIn();
     // null: the user closed the sheet. Your server checks the token.
-    console.log(credential?.identityToken);
+    console.log(credential?.idToken);
   };
   return <AppleButton style={{ height: 48 }} onPressed={signIn} />;
 }

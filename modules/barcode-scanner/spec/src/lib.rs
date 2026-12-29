@@ -11,7 +11,7 @@
 pub trait BarcodeScanner {
     /// Whether this device has a camera, and this browser can read
     /// barcodes.
-    async fn available(&self) -> bool;
+    async fn is_available(&self) -> bool;
 
     /// Asks the user for the camera, and returns the answer.
     /// Once the answer is final it returns without asking. Android asks a
@@ -20,10 +20,10 @@ pub trait BarcodeScanner {
         ios = "NSCameraUsageDescription",
         android = "android.permission.CAMERA"
     )]
-    async fn request_permission(&self) -> Result<CameraAccess, BarcodeScannerError>;
+    async fn request_permission(&self) -> Result<CameraPermission, BarcodeScannerError>;
 
     /// Whether the app may use the camera, without asking.
-    async fn permission(&self) -> CameraAccess;
+    async fn permission(&self) -> CameraPermission;
 
     /// The codes in a picture: a `file://` or `content://` URI, or on the
     /// web a `blob:` or `https://` URL. The list is empty when it has none.
@@ -37,7 +37,7 @@ pub trait BarcodeScanner {
 
 /// Whether the app may use the camera.
 #[crosstive::enumeration]
-pub enum CameraAccess {
+pub enum CameraPermission {
     /// It may.
     Granted,
     /// The user said no.
@@ -72,7 +72,7 @@ pub struct BarcodeScannerViewProps {
     /// faster.
     pub formats: Option<Vec<BarcodeFormat>>,
     /// The camera to use. `Back` unless set.
-    pub camera: Option<CameraSide>,
+    pub side: Option<CameraSide>,
     /// Whether the light is on. Off unless set. Ignored without one.
     pub torch: Option<bool>,
     /// How far the camera zooms in, from `1`. Limited to what it can.
@@ -170,16 +170,16 @@ pub enum CameraFailureReason {
     Unavailable,
     /// Another app has the camera. It starts again by itself where the
     /// system tells when it is free.
-    InUse,
+    Busy,
     /// Another failure.
-    Other,
+    Failed,
 }
 
 /// Why a BarcodeScanner operation failed.
 #[crosstive::error]
 pub enum BarcodeScannerError {
     /// The picture could not be read. Choose another one.
-    ImageUnreadable,
+    Unreadable,
     /// The browser cannot read codes, or not these formats. Use another one.
     Unavailable,
     /// The app is not on screen. Return to it, and try again.

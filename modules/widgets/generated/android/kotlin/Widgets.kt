@@ -11,7 +11,7 @@ data class WidgetFace(
     /** The sizes it is for. Every size without a face of its own when missing. */
     val sizes: List<WidgetSize>?,
     /** When it takes over, in milliseconds since 1970. At once when missing. */
-    val fromMs: Double?,
+    val from: Double?,
     /** What it shows, from top to bottom. */
     val rows: List<WidgetRow>,
     /** `#RRGGBB` behind the rows. The system's color when missing. */
@@ -42,23 +42,23 @@ data class WidgetRow(
 
 /**
  * One text, symbol, picture, time, or progress: set exactly one of `text`,
- * `symbol`, `image_uri`, `until_ms`, `since_ms`, and `progress`, or `symbol`
+ * `symbol_ios`, `image_uri`, `until`, `since`, and `progress`, or `symbol_ios`
  * with `image_uri` for Android.
  */
 data class WidgetItem(
     /** A text. */
     val text: String?,
     /** The name of one of Apple's SF Symbols, for iOS. */
-    val symbol: String?,
+    val symbolIOS: String?,
     /**
-     * A picture, from a file or an `https` address. iOS shows `symbol`
+     * A picture, from a file or an `https` address. iOS shows `symbol_ios`
      * instead when both are set.
      */
     val imageUri: String?,
     /** Counts down to this time, in milliseconds since 1970, and stops at zero. */
-    val untilMs: Double?,
+    val until: Double?,
     /** Counts up from this time, in milliseconds since 1970. */
-    val sinceMs: Double?,
+    val since: Double?,
     /** How much is done, from `0` to `1`: a bar as wide as the row allows. */
     val progress: Double?,
     /** Draws `progress` as a ring. `false` when missing. */
@@ -138,19 +138,21 @@ enum class WidgetWeight {
 /** Why a call failed. */
 sealed class WidgetsError : Exception() {
     /** The system is too old: before iOS 16. */
-    class Unsupported : WidgetsError()
+    class Unavailable : WidgetsError()
     /**
      * `crosstive.json` lists no widget with this name, or the app was not
      * built since.
      */
-    class UnknownWidget : WidgetsError()
+    class NotFound : WidgetsError()
     /** The faces cannot be shown. */
-    class InvalidContent(
+    class InvalidInput(
         /** What is wrong with them. */
         override val message: String,
     ) : WidgetsError()
     /** A picture could not be read. */
-    class ImageUnreadable : WidgetsError()
+    class Unreadable : WidgetsError()
+    /** The app is not on screen. */
+    class Busy : WidgetsError()
     /** The system reported a failure. */
     class Failed(
         /** What it reported. */
@@ -172,7 +174,7 @@ interface WidgetsSpec {
      * Shows `faces` in every copy of a widget. They stay until the next call,
      * also after a restart of the device.
      *
-     * Of the faces that fit a copy's size, the one with the latest `from_ms`
+     * Of the faces that fit a copy's size, the one with the latest `from`
      * that has come shows, and of two with the same one the later in the
      * list. A face that names the size goes before one that names none.
      */
@@ -205,7 +207,7 @@ interface WidgetsSpec {
 
 internal fun WireWriter.widgetFace(value: WidgetFace) {
     option(value.sizes) { list(it) { widgetSize(it) } }
-    option(value.fromMs) { f64(it) }
+    option(value.from) { f64(it) }
     list(value.rows) { widgetRow(it) }
     option(value.background) { string(it) }
     option(value.backgroundDark) { string(it) }
@@ -215,7 +217,7 @@ internal fun WireWriter.widgetFace(value: WidgetFace) {
 
 internal fun WireReader.widgetFace(): WidgetFace = WidgetFace(
     sizes = option { list { widgetSize() } },
-    fromMs = option { f64() },
+    from = option { f64() },
     rows = list { widgetRow() },
     background = option { string() },
     backgroundDark = option { string() },
@@ -237,10 +239,10 @@ internal fun WireReader.widgetRow(): WidgetRow = WidgetRow(
 
 internal fun WireWriter.widgetItem(value: WidgetItem) {
     option(value.text) { string(it) }
-    option(value.symbol) { string(it) }
+    option(value.symbolIOS) { string(it) }
     option(value.imageUri) { string(it) }
-    option(value.untilMs) { f64(it) }
-    option(value.sinceMs) { f64(it) }
+    option(value.until) { f64(it) }
+    option(value.since) { f64(it) }
     option(value.progress) { f64(it) }
     option(value.ring) { bool(it) }
     option(value.size) { f64(it) }
@@ -253,10 +255,10 @@ internal fun WireWriter.widgetItem(value: WidgetItem) {
 
 internal fun WireReader.widgetItem(): WidgetItem = WidgetItem(
     text = option { string() },
-    symbol = option { string() },
+    symbolIOS = option { string() },
     imageUri = option { string() },
-    untilMs = option { f64() },
-    sinceMs = option { f64() },
+    until = option { f64() },
+    since = option { f64() },
     progress = option { f64() },
     ring = option { bool() },
     size = option { f64() },
@@ -294,34 +296,38 @@ internal fun WireReader.widgetWeight(): WidgetWeight =
 
 internal fun WireWriter.widgetsError(value: WidgetsError) {
     when (value) {
-        is WidgetsError.Unsupported -> {
+        is WidgetsError.Unavailable -> {
             i32(0)
         }
-        is WidgetsError.UnknownWidget -> {
+        is WidgetsError.NotFound -> {
             i32(1)
         }
-        is WidgetsError.InvalidContent -> {
+        is WidgetsError.InvalidInput -> {
             i32(2)
             string(value.message)
         }
-        is WidgetsError.ImageUnreadable -> {
+        is WidgetsError.Unreadable -> {
             i32(3)
         }
-        is WidgetsError.Failed -> {
+        is WidgetsError.Busy -> {
             i32(4)
+        }
+        is WidgetsError.Failed -> {
+            i32(5)
             string(value.message)
         }
     }
 }
 
 internal fun WireReader.widgetsError(): WidgetsError = when (i32()) {
-    0 -> WidgetsError.Unsupported()
-    1 -> WidgetsError.UnknownWidget()
-    2 -> WidgetsError.InvalidContent(
+    0 -> WidgetsError.Unavailable()
+    1 -> WidgetsError.NotFound()
+    2 -> WidgetsError.InvalidInput(
         message = string(),
     )
-    3 -> WidgetsError.ImageUnreadable()
-    4 -> WidgetsError.Failed(
+    3 -> WidgetsError.Unreadable()
+    4 -> WidgetsError.Busy()
+    5 -> WidgetsError.Failed(
         message = string(),
     )
     else -> throw WireException("unknown `WidgetsError` variant")

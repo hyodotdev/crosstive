@@ -46,12 +46,12 @@ export type LocalDiscoveryErrorCode =
   /** This platform cannot look for services. */
   | 'unavailable'
   /** The type is not one such as `_ipp._tcp`. */
-  | 'invalid-type'
+  | 'invalid-input'
   /**
    * The app may not do this: the user said no to the local network, or on
    * iOS the type is missing from `NSBonjourServices`.
    */
-  | 'not-allowed'
+  | 'permission-denied'
   /** The service does not answer. */
   | 'not-found'
   /** The operating system reported a failure. */
@@ -147,8 +147,7 @@ export interface LocalDiscoveryModule {
 export const LocalDiscovery: LocalDiscoveryModule = requireModule<LocalDiscoveryModule>('LocalDiscovery', {LocalDiscoveryError}, {
   LocalDiscoveryError: {
     "unavailable": "This platform cannot look for services.",
-    "invalid-type": "The type is not one such as `_ipp._tcp`.",
-    "not-allowed": "The app may not do this: the user said no to the local network, or on iOS the type is missing from `NSBonjourServices`.",
+    "permission-denied": "The app may not do this: the user said no to the local network, or on iOS the type is missing from `NSBonjourServices`.",
     "not-found": "The service does not answer.",
   },
 });

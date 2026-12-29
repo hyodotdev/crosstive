@@ -80,7 +80,7 @@ struct ComposerErrorCodec {
         crosstive::throwError(rt, module, "ComposerError", "busy", std::move(fields));
       case 2:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
-        crosstive::throwError(rt, module, "ComposerError", "invalid-attachment", std::move(fields));
+        crosstive::throwError(rt, module, "ComposerError", "invalid-input", std::move(fields));
       case 3:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "ComposerError", "failed", std::move(fields));

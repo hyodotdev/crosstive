@@ -36,8 +36,8 @@ void cts_firebase_messaging_unsubscribe(const uint8_t *topic, size_t topic_len, 
 int32_t cts_firebase_messaging_registered_subscribe(void *cts_context, void (*cts_emit)(void *context, uint8_t *data, size_t size), uint8_t **cts_error, size_t *cts_error_len);
 void cts_firebase_messaging_registered_unsubscribe(void *cts_context);
 
-int32_t cts_firebase_messaging_message_subscribe(void *cts_context, void (*cts_emit)(void *context, uint8_t *data, size_t size), uint8_t **cts_error, size_t *cts_error_len);
-void cts_firebase_messaging_message_unsubscribe(void *cts_context);
+int32_t cts_firebase_messaging_received_subscribe(void *cts_context, void (*cts_emit)(void *context, uint8_t *data, size_t size), uint8_t **cts_error, size_t *cts_error_len);
+void cts_firebase_messaging_received_unsubscribe(void *cts_context);
 
 #ifdef __cplusplus
 }

@@ -64,7 +64,10 @@ pub enum PrintError {
     Unreadable,
     /// The page size does not work. Use smaller margins, and sides of 14,400
     /// points at most.
-    InvalidSize,
+    InvalidInput {
+        /// Which value, and why.
+        message: String,
+    },
     /// Printing failed. Try again.
     Failed {
         /// What it reported.

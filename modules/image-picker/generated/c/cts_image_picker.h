@@ -25,7 +25,7 @@ void cts_image_picker_free(uint8_t *data, size_t size);
 // Tells the module that the JavaScript runtime using it is gone.
 void cts_image_picker_javascript_stopped(void);
 
-void cts_image_picker_pick(const uint8_t *media, size_t media_len, uint32_t limit, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+void cts_image_picker_pick(const uint8_t *options, size_t options_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
 void cts_image_picker_pick_cropped(const uint8_t *aspect, size_t aspect_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 

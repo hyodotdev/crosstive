@@ -88,10 +88,10 @@ interface FirebaseAnalyticsSpec {
 
     /**
      * Sets how long the app may stay away before a new session starts,
-     * in seconds. 30 minutes unless set.
+     * in milliseconds. 30 minutes unless set.
      */
     @Throws(FirebaseAnalyticsError::class)
-    suspend fun setSessionTimeout(seconds: Double)
+    suspend fun setSessionTimeout(timeoutMs: Double)
 
     /** Turns collection on or off. The choice is kept across starts. */
     @Throws(FirebaseAnalyticsError::class)

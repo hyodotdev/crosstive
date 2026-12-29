@@ -16,10 +16,10 @@ data class PermissionOptions(
     /** Sounds. `true` when missing. */
     val sound: Boolean?,
     /**
-     * iOS grants `provisional` without a prompt. `false` when missing.
+     * iOS grants `Provisional` without a prompt. `false` when missing.
      * Android ignores it.
      */
-    val provisional: Boolean?,
+    val provisionalIOS: Boolean?,
 )
 
 /** A notification to show. */
@@ -46,17 +46,17 @@ data class NotificationContent(
      * The Android channel. `default` when missing, which the module creates
      * with the name "General".
      */
-    val channelId: String?,
+    val channelIdAndroid: String?,
 )
 
 /** Which parts of a notification show while the app is in front. */
 data class ForegroundPresentation(
-    /** The banner, and the entry in the notification list. */
-    val banner: Boolean,
-    /** The sound. */
-    val sound: Boolean,
-    /** The number on the app's icon. */
-    val badge: Boolean,
+    /** The banner, and the entry in the notification list. `true` unless set. */
+    val banner: Boolean?,
+    /** The sound. `true` unless set. */
+    val sound: Boolean?,
+    /** The number on the app's icon. `true` unless set. */
+    val badge: Boolean?,
 )
 
 /**
@@ -64,7 +64,7 @@ data class ForegroundPresentation(
  * settings.
  */
 data class NotificationChannel(
-    /** The id `NotificationContent.channel_id` names. */
+    /** The id `NotificationContent.channel_id_android` names. */
     val id: String,
     /** The name the user sees in the settings. */
     val name: String,
@@ -131,14 +131,19 @@ enum class ChannelImportance {
 /** Why a Notifications operation failed. */
 sealed class NotificationsError : Exception() {
     /** The user has not allowed notifications. */
-    class NotPermitted : NotificationsError()
+    class PermissionDenied : NotificationsError()
     /** The picture at `image_uri` could not be read. */
-    class ImageUnreadable : NotificationsError()
+    class Unreadable : NotificationsError()
+    /**
+     * No channel has this `channel_id_android`. Create it with
+     * `set_channel_android` first.
+     */
+    class NotFound : NotificationsError()
     /**
      * The device has no push service: an iOS simulator without one, or an
      * app without the push entitlement.
      */
-    class PushUnavailable(
+    class Unavailable(
         /** What iOS reported. */
         override val message: String,
     ) : NotificationsError()
@@ -186,7 +191,7 @@ interface NotificationsSpec {
      * a few minutes late to save battery.
      */
     @Throws(NotificationsError::class)
-    suspend fun schedule(content: NotificationContent, atMs: Double): String
+    suspend fun schedule(content: NotificationContent, at: Double): String
 
     /** Ids of the notifications that are scheduled and not shown yet. */
     suspend fun scheduled(): List<String>
@@ -225,7 +230,7 @@ interface NotificationsSpec {
     suspend fun setChannelAndroid(channel: NotificationChannel)
 
     /** Deletes a channel. Does nothing for an unknown id. */
-    suspend fun deleteChannelAndroid(id: String)
+    suspend fun removeChannelAndroid(id: String)
 
     /**
      * A notification arrived while the app is in front.
@@ -257,14 +262,14 @@ internal fun WireWriter.permissionOptions(value: PermissionOptions) {
     option(value.alert) { bool(it) }
     option(value.badge) { bool(it) }
     option(value.sound) { bool(it) }
-    option(value.provisional) { bool(it) }
+    option(value.provisionalIOS) { bool(it) }
 }
 
 internal fun WireReader.permissionOptions(): PermissionOptions = PermissionOptions(
     alert = option { bool() },
     badge = option { bool() },
     sound = option { bool() },
-    provisional = option { bool() },
+    provisionalIOS = option { bool() },
 )
 
 internal fun WireWriter.notificationContent(value: NotificationContent) {
@@ -277,7 +282,7 @@ internal fun WireWriter.notificationContent(value: NotificationContent) {
     option(value.sound) { bool(it) }
     option(value.badge) { u32(it) }
     option(value.group) { string(it) }
-    option(value.channelId) { string(it) }
+    option(value.channelIdAndroid) { string(it) }
 }
 
 internal fun WireReader.notificationContent(): NotificationContent = NotificationContent(
@@ -290,19 +295,19 @@ internal fun WireReader.notificationContent(): NotificationContent = Notificatio
     sound = option { bool() },
     badge = option { u32() },
     group = option { string() },
-    channelId = option { string() },
+    channelIdAndroid = option { string() },
 )
 
 internal fun WireWriter.foregroundPresentation(value: ForegroundPresentation) {
-    bool(value.banner)
-    bool(value.sound)
-    bool(value.badge)
+    option(value.banner) { bool(it) }
+    option(value.sound) { bool(it) }
+    option(value.badge) { bool(it) }
 }
 
 internal fun WireReader.foregroundPresentation(): ForegroundPresentation = ForegroundPresentation(
-    banner = bool(),
-    sound = bool(),
-    badge = bool(),
+    banner = option { bool() },
+    sound = option { bool() },
+    badge = option { bool() },
 )
 
 internal fun WireWriter.notificationChannel(value: NotificationChannel) {
@@ -361,30 +366,34 @@ internal fun WireReader.channelImportance(): ChannelImportance =
 
 internal fun WireWriter.notificationsError(value: NotificationsError) {
     when (value) {
-        is NotificationsError.NotPermitted -> {
+        is NotificationsError.PermissionDenied -> {
             i32(0)
         }
-        is NotificationsError.ImageUnreadable -> {
+        is NotificationsError.Unreadable -> {
             i32(1)
         }
-        is NotificationsError.PushUnavailable -> {
+        is NotificationsError.NotFound -> {
             i32(2)
+        }
+        is NotificationsError.Unavailable -> {
+            i32(3)
             string(value.message)
         }
         is NotificationsError.Failed -> {
-            i32(3)
+            i32(4)
             string(value.message)
         }
     }
 }
 
 internal fun WireReader.notificationsError(): NotificationsError = when (i32()) {
-    0 -> NotificationsError.NotPermitted()
-    1 -> NotificationsError.ImageUnreadable()
-    2 -> NotificationsError.PushUnavailable(
+    0 -> NotificationsError.PermissionDenied()
+    1 -> NotificationsError.Unreadable()
+    2 -> NotificationsError.NotFound()
+    3 -> NotificationsError.Unavailable(
         message = string(),
     )
-    3 -> NotificationsError.Failed(
+    4 -> NotificationsError.Failed(
         message = string(),
     )
     else -> throw WireException("unknown `NotificationsError` variant")

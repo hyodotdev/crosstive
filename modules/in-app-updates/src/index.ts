@@ -35,14 +35,14 @@ export type UpdateProgress =
   /** It is ready to install. */
   | 'downloaded'
   /** The user canceled it. */
-  | 'canceled'
+  | 'cancelled'
   /** It could not be downloaded or installed. */
   | 'failed';
 
 /** Code of a {@link InAppUpdatesError}. */
 export type InAppUpdatesErrorCode =
   /** The app is not on screen, so the question cannot be shown. */
-  | 'not-visible'
+  | 'busy'
   /**
    * Google Play refused, for example because the app was not installed
    * from it.
@@ -99,7 +99,7 @@ export interface InAppUpdatesModule {
    * Available on Android only. On other platforms the listener is
    * never called.
    */
-  onProgress(listener: (event: UpdateProgress) => void): Subscription;
+  onProgressed(listener: (event: UpdateProgress) => void): Subscription;
 }
 
 /**
@@ -108,6 +108,6 @@ export interface InAppUpdatesModule {
  */
 export const InAppUpdates: InAppUpdatesModule = requireModule<InAppUpdatesModule>('InAppUpdates', {InAppUpdatesError}, {
   InAppUpdatesError: {
-    "not-visible": "The app is not on screen, so the question cannot be shown.",
+    "busy": "The app is not on screen, so the question cannot be shown.",
   },
 });

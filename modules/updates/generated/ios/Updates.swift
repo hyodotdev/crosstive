@@ -49,68 +49,68 @@ public struct Update: Equatable, Sendable {
     /// Names it. No other export has the same.
     public var id: String
     /// When it was made, in milliseconds since 1970.
-    public var createdMs: Double
+    public var createdAt: Double
     /// The text of `--message`.
     public var message: String?
     /// The size of all its files, of which the app gets only those it lacks.
-    public var sizeBytes: Double
+    public var size: Double
     /// It goes back to the JavaScript in the app: `updates export --built-in`.
-    public var isBuiltIn: Bool
+    public var builtIn: Bool
     /// It is on the device: it runs now, or from the next start.
-    public var isDownloaded: Bool
+    public var downloaded: Bool
 
-    public init(id: String, createdMs: Double, message: String?, sizeBytes: Double, isBuiltIn: Bool, isDownloaded: Bool) {
+    public init(id: String, createdAt: Double, message: String?, size: Double, builtIn: Bool, downloaded: Bool) {
         self.id = id
-        self.createdMs = createdMs
+        self.createdAt = createdAt
         self.message = message
-        self.sizeBytes = sizeBytes
-        self.isBuiltIn = isBuiltIn
-        self.isDownloaded = isDownloaded
+        self.size = size
+        self.builtIn = builtIn
+        self.downloaded = downloaded
     }
 }
 
 extension Update: Wire {
     public init(from reader: inout WireReader) throws {
         id = try String(from: &reader)
-        createdMs = try Double(from: &reader)
+        createdAt = try Double(from: &reader)
         message = try Optional<String>(from: &reader)
-        sizeBytes = try Double(from: &reader)
-        isBuiltIn = try Bool(from: &reader)
-        isDownloaded = try Bool(from: &reader)
+        size = try Double(from: &reader)
+        builtIn = try Bool(from: &reader)
+        downloaded = try Bool(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
         id.write(to: &writer)
-        createdMs.write(to: &writer)
+        createdAt.write(to: &writer)
         message.write(to: &writer)
-        sizeBytes.write(to: &writer)
-        isBuiltIn.write(to: &writer)
-        isDownloaded.write(to: &writer)
+        size.write(to: &writer)
+        builtIn.write(to: &writer)
+        downloaded.write(to: &writer)
     }
 }
 
 /// How far a download is.
 public struct UpdateProgress: Equatable, Sendable {
     /// What came so far.
-    public var receivedBytes: Double
+    public var bytes: Double
     /// What has to be downloaded, without the files the app already has.
-    public var totalBytes: Double
+    public var total: Double
 
-    public init(receivedBytes: Double, totalBytes: Double) {
-        self.receivedBytes = receivedBytes
-        self.totalBytes = totalBytes
+    public init(bytes: Double, total: Double) {
+        self.bytes = bytes
+        self.total = total
     }
 }
 
 extension UpdateProgress: Wire {
     public init(from reader: inout WireReader) throws {
-        receivedBytes = try Double(from: &reader)
-        totalBytes = try Double(from: &reader)
+        bytes = try Double(from: &reader)
+        total = try Double(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
-        receivedBytes.write(to: &writer)
-        totalBytes.write(to: &writer)
+        bytes.write(to: &writer)
+        total.write(to: &writer)
     }
 }
 
@@ -245,7 +245,7 @@ public protocol UpdatesSpec: AnyObject {
     ///
     /// Called when the first listener subscribes. The stream ends when the
     /// last one leaves; stop the source in the stream's `onTermination`.
-    func progress() -> AsyncStream<UpdateProgress>
+    func progressed() -> AsyncStream<UpdateProgress>
 
     /// An update is ready to run, also one that the app got by itself. One
     /// that came before anyone listens is not sent again; `check` has it.

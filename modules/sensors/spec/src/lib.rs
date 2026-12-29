@@ -11,7 +11,7 @@ pub trait Sensors {
     /// Whether the device has a sensor and the platform offers it. A
     /// browser cannot tell until a reading arrives, and answers for its
     /// API.
-    async fn available(&self, sensor: Sensor) -> bool;
+    async fn is_available(&self, sensor: Sensor) -> bool;
 
     /// Asks the user where the platform wants permission, and returns the
     /// answer: `Granted` where it wants none. It wants one for the step
@@ -22,18 +22,18 @@ pub trait Sensors {
         ios = "NSMotionUsageDescription",
         android = "android.permission.ACTIVITY_RECOGNITION"
     )]
-    async fn request_permission(&self, sensor: Sensor) -> Result<SensorAccess, SensorsError>;
+    async fn request_permission(&self, sensor: Sensor) -> Result<SensorPermission, SensorsError>;
 
     /// Whether the app may read the sensor, without asking. `Granted` where
     /// the platform wants no permission.
-    async fn permission(&self, sensor: Sensor) -> Result<SensorAccess, SensorsError>;
+    async fn permission(&self, sensor: Sensor) -> Result<SensorPermission, SensorsError>;
 
     /// Sets how many milliseconds pass between two readings of a sensor,
     /// from `10`. `100` unless set. The system may send them more slowly,
     /// and a browser chooses its own pace, of which every reading that
     /// comes too early is left out. The steps and the proximity have no
     /// interval.
-    fn set_interval(&self, sensor: Sensor, milliseconds: u32) -> Result<(), SensorsError>;
+    fn set_interval(&self, sensor: Sensor, interval_ms: u32) -> Result<(), SensorsError>;
 
     /// Acceleration of the device with gravity, in units of gravity: a
     /// device flat on a table reads `z` = `-1`.
@@ -113,14 +113,14 @@ pub enum Sensor {
 #[crosstive::record]
 pub struct Proximity {
     /// Whether it is, within a few centimeters.
-    pub is_near: bool,
+    pub near: bool,
     /// When it changed, in milliseconds since 1970.
     pub at: f64,
 }
 
 /// Whether the app may read a sensor.
 #[crosstive::enumeration]
-pub enum SensorAccess {
+pub enum SensorPermission {
     /// It may.
     Granted,
     /// The user said no.
@@ -197,7 +197,10 @@ pub enum SensorsError {
     /// The app is not on screen. Return to it, and try again.
     Busy,
     /// Use an interval of 10 milliseconds or more, and a start before the end.
-    InvalidInput,
+    InvalidInput {
+        /// Which value, and why.
+        message: String,
+    },
     /// The sensor could not be read. Try again.
     Failed {
         /// What it reported.

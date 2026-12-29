@@ -139,9 +139,9 @@ struct ImageManipulatorErrorCodec {
         crosstive::throwError(rt, module, "ImageManipulatorError", "unreadable", std::move(fields));
       case 1:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
-        crosstive::throwError(rt, module, "ImageManipulatorError", "invalid-step", std::move(fields));
+        crosstive::throwError(rt, module, "ImageManipulatorError", "invalid-input", std::move(fields));
       case 2:
-        crosstive::throwError(rt, module, "ImageManipulatorError", "unsupported-format", std::move(fields));
+        crosstive::throwError(rt, module, "ImageManipulatorError", "unavailable", std::move(fields));
       case 3:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "ImageManipulatorError", "failed", std::move(fields));

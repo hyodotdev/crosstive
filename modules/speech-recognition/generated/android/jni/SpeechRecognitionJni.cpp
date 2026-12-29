@@ -15,8 +15,8 @@ namespace jni = crosstive::jni;
 struct Bridge {
   jclass cls;
   jmethodID javaScriptStopped;
-  jmethodID available_;
-  jmethodID locales_;
+  jmethodID isAvailable_;
+  jmethodID languages_;
   jmethodID requestPermission_;
   jmethodID permission_;
   jmethodID listen_;
@@ -34,8 +34,8 @@ const Bridge &bridge(JNIEnv *env) {
     Bridge found{
         cls,
         env->GetStaticMethodID(cls, "javaScriptStopped", "()V"),
-        env->GetStaticMethodID(cls, "available", "(JJ)V"),
-        env->GetStaticMethodID(cls, "locales", "(JJ)V"),
+        env->GetStaticMethodID(cls, "isAvailable", "(JJ)V"),
+        env->GetStaticMethodID(cls, "languages", "(JJ)V"),
         env->GetStaticMethodID(cls, "requestPermission", "(JJ)V"),
         env->GetStaticMethodID(cls, "permission", "(JJ)V"),
         env->GetStaticMethodID(cls, "listen", "([BJJ)V"),
@@ -63,11 +63,11 @@ void cts_speech_recognition_javascript_stopped(void) {
   env->ExceptionClear();
 }
 
-void cts_speech_recognition_available(void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
+void cts_speech_recognition_is_available(void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  env->CallStaticVoidMethod(b.cls, b.available_, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  env->CallStaticVoidMethod(b.cls, b.isAvailable_, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
   // The call only starts the member; a failure here means it never started.
   uint8_t *error = nullptr;
   size_t error_len = 0;
@@ -76,11 +76,11 @@ void cts_speech_recognition_available(void *cts_context, void (*cts_done)(void *
   }
 }
 
-void cts_speech_recognition_locales(void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
+void cts_speech_recognition_languages(void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  env->CallStaticVoidMethod(b.cls, b.locales_, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  env->CallStaticVoidMethod(b.cls, b.languages_, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
   // The call only starts the member; a failure here means it never started.
   uint8_t *error = nullptr;
   size_t error_len = 0;

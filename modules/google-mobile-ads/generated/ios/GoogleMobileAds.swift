@@ -398,13 +398,13 @@ public struct NativeAdContent: Equatable, Sendable {
     public var advertiser: String?
     /// Whether the ad has a video.
     public var hasVideo: Bool
-    /// Width of the picture or video divided by its height, or `0` when
-    /// the ad has none.
-    public var mediaAspectRatio: Double
+    /// Width of the picture or video divided by its height, or `None`
+    /// when the ad has none.
+    public var mediaAspectRatio: Double?
     /// The height the view needs at its width, in points.
     public var height: Double
 
-    public init(headline: String, advertiser: String?, hasVideo: Bool, mediaAspectRatio: Double, height: Double) {
+    public init(headline: String, advertiser: String?, hasVideo: Bool, mediaAspectRatio: Double?, height: Double) {
         self.headline = headline
         self.advertiser = advertiser
         self.hasVideo = hasVideo
@@ -418,7 +418,7 @@ extension NativeAdContent: Wire {
         headline = try String(from: &reader)
         advertiser = try Optional<String>(from: &reader)
         hasVideo = try Bool(from: &reader)
-        mediaAspectRatio = try Double(from: &reader)
+        mediaAspectRatio = try Optional<Double>(from: &reader)
         height = try Double(from: &reader)
     }
 
@@ -728,7 +728,7 @@ extension NativeAdLayout: Wire {
 }
 
 /// Why a GoogleMobileAds operation failed.
-public enum AdsError: Error, Equatable, Sendable {
+public enum GoogleMobileAdsError: Error, Equatable, Sendable {
     /// The app sets no AdMob app id.
     case notConfigured
     /// The app is not on screen, or another full-screen ad or form shows.
@@ -742,6 +742,10 @@ public enum AdsError: Error, Equatable, Sendable {
     ///
     /// - `message`: What Google reported.
     case loadFailed(errorCode: Int32, message: String)
+    /// The volume is not from `0` to `1`.
+    ///
+    /// - `message`: Which one, and why.
+    case invalidInput(message: String)
     /// The ad or the form could not be shown, or consent could not be
     /// updated.
     ///
@@ -749,7 +753,7 @@ public enum AdsError: Error, Equatable, Sendable {
     case failed(message: String)
 }
 
-extension AdsError: Wire {
+extension GoogleMobileAdsError: Wire {
     public init(from reader: inout WireReader) throws {
         switch try UInt32(from: &reader) {
         case 0: self = .notConfigured
@@ -761,10 +765,14 @@ extension AdsError: Wire {
                 message: try String(from: &reader)
             )
         case 4:
+            self = .invalidInput(
+                message: try String(from: &reader)
+            )
+        case 5:
             self = .failed(
                 message: try String(from: &reader)
             )
-        default: throw WireError("unknown `AdsError` variant")
+        default: throw WireError("unknown `GoogleMobileAdsError` variant")
         }
     }
 
@@ -780,8 +788,11 @@ extension AdsError: Wire {
             UInt32(3).write(to: &writer)
             errorCode.write(to: &writer)
             message.write(to: &writer)
-        case let .failed(message):
+        case let .invalidInput(message):
             UInt32(4).write(to: &writer)
+            message.write(to: &writer)
+        case let .failed(message):
+            UInt32(5).write(to: &writer)
             message.write(to: &writer)
         }
     }
@@ -831,9 +842,9 @@ public struct BannerAdEvents {
     }
 
     /// The ad was seen.
-    public func impression(_ event: AdUnit) {
+    public func impressionRecorded(_ event: AdUnit) {
         guard let viewId else { return }
-        BannerAdChannels.impression.send(BannerAdImpressionEvent(viewId: viewId, value: event))
+        BannerAdChannels.impressionRecorded.send(BannerAdImpressionRecordedEvent(viewId: viewId, value: event))
     }
 
     /// The user touched the ad.
@@ -853,7 +864,7 @@ public struct BannerAdEvents {
 enum BannerAdChannels {
     static let loaded = Broadcast<BannerAdLoadedEvent>()
     static let failed = Broadcast<BannerAdFailedEvent>()
-    static let impression = Broadcast<BannerAdImpressionEvent>()
+    static let impressionRecorded = Broadcast<BannerAdImpressionRecordedEvent>()
     static let clicked = Broadcast<BannerAdClickedEvent>()
     static let paid = Broadcast<BannerAdPaidEvent>()
 }
@@ -902,7 +913,7 @@ extension BannerAdFailedEvent: Wire {
     }
 }
 
-struct BannerAdImpressionEvent: Equatable, Sendable {
+struct BannerAdImpressionRecordedEvent: Equatable, Sendable {
     var viewId: Int32
     var value: AdUnit
 
@@ -912,7 +923,7 @@ struct BannerAdImpressionEvent: Equatable, Sendable {
     }
 }
 
-extension BannerAdImpressionEvent: Wire {
+extension BannerAdImpressionRecordedEvent: Wire {
     init(from reader: inout WireReader) throws {
         viewId = try Int32(from: &reader)
         value = try AdUnit(from: &reader)
@@ -1013,9 +1024,9 @@ public struct NativeAdEvents {
     }
 
     /// The ad was seen.
-    public func impression(_ event: AdUnit) {
+    public func impressionRecorded(_ event: AdUnit) {
         guard let viewId else { return }
-        NativeAdChannels.impression.send(NativeAdImpressionEvent(viewId: viewId, value: event))
+        NativeAdChannels.impressionRecorded.send(NativeAdImpressionRecordedEvent(viewId: viewId, value: event))
     }
 
     /// The user touched the ad.
@@ -1035,7 +1046,7 @@ public struct NativeAdEvents {
 enum NativeAdChannels {
     static let loaded = Broadcast<NativeAdLoadedEvent>()
     static let failed = Broadcast<NativeAdFailedEvent>()
-    static let impression = Broadcast<NativeAdImpressionEvent>()
+    static let impressionRecorded = Broadcast<NativeAdImpressionRecordedEvent>()
     static let clicked = Broadcast<NativeAdClickedEvent>()
     static let paid = Broadcast<NativeAdPaidEvent>()
 }
@@ -1084,7 +1095,7 @@ extension NativeAdFailedEvent: Wire {
     }
 }
 
-struct NativeAdImpressionEvent: Equatable, Sendable {
+struct NativeAdImpressionRecordedEvent: Equatable, Sendable {
     var viewId: Int32
     var value: AdUnit
 
@@ -1094,7 +1105,7 @@ struct NativeAdImpressionEvent: Equatable, Sendable {
     }
 }
 
-extension NativeAdImpressionEvent: Wire {
+extension NativeAdImpressionRecordedEvent: Wire {
     init(from reader: inout WireReader) throws {
         viewId = try Int32(from: &reader)
         value = try AdUnit(from: &reader)
@@ -1162,23 +1173,23 @@ public protocol GoogleMobileAdsSpec: AnyObject {
 
     /// Starts the SDK. Call it once, after consent is settled, before the
     /// first ad loads. Calling it again does nothing.
-    func start() async throws(AdsError)
+    func start() async throws(GoogleMobileAdsError)
 
     /// Sets what applies to every ad request from now on.
-    func configure(settings: AdSettings) async throws(AdsError)
+    func configure(settings: AdSettings) async throws(GoogleMobileAdsError)
 
     /// Asks Google whether this user must be asked for consent. Call it at
     /// every app start.
-    func updateConsent(options: ConsentOptions) async throws(AdsError) -> ConsentState
+    func updateConsent(options: ConsentOptions) async throws(GoogleMobileAdsError) -> ConsentState
 
     /// Shows the consent form when `update_consent` found one is required,
     /// and waits until the user answers. Returns at once otherwise.
-    func showConsentForm() async throws(AdsError) -> ConsentState
+    func showConsentForm() async throws(GoogleMobileAdsError) -> ConsentState
 
     /// Shows the form where the user changes their answer, for a "Privacy
     /// settings" button. Offer it when `privacy_options_required` is
     /// `true`.
-    func showPrivacyOptions() async throws(AdsError) -> ConsentState
+    func showPrivacyOptions() async throws(GoogleMobileAdsError) -> ConsentState
 
     /// The consent state the device holds, without asking Google.
     func consent() async -> ConsentState
@@ -1188,19 +1199,19 @@ public protocol GoogleMobileAdsSpec: AnyObject {
 
     /// Loads a full-screen ad and keeps it until `show`. Loading the same
     /// unit again replaces what is kept.
-    func load(format: FullScreenFormat, unitId: String, options: AdRequest) async throws(AdsError)
+    func load(format: FullScreenFormat, unitId: String, options: AdRequest) async throws(GoogleMobileAdsError)
 
     /// Whether `load` holds an ad for this unit that can still be shown.
-    func loaded(unitId: String) async -> Bool
+    func isLoaded(unitId: String) async -> Bool
 
     /// Shows the ad `load` holds for this unit over the app and waits
     /// until the user closes it. Returns what a rewarded ad earned, or
     /// `None`.
-    func show(unitId: String) async throws(AdsError) -> AdReward?
+    func show(unitId: String) async throws(GoogleMobileAdsError) -> AdReward?
 
     /// Opens Google's ad inspector, which shows what each ad unit loads,
     /// on a test device.
-    func openAdInspector() async throws(AdsError)
+    func openAdInspector() async throws(GoogleMobileAdsError)
 
     /// An ad earned money. Sent for full-screen ads; a view has its own.
     ///

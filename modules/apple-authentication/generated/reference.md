@@ -41,10 +41,10 @@ Available on Android, iOS, and tvOS only. On other platforms it rejects with a
 #### `credentialState`
 
 ```ts
-AppleAuthentication.credentialState(user: string): Promise<AppleCredentialState>
+AppleAuthentication.credentialState(id: string): Promise<AppleCredentialState>
 ```
 
-Whether a user who signed in still lets the app sign them in. `user` is
+Whether a user who signed in still lets the app sign them in. `id` is
 the one of their credential. Ask when the app starts, and sign the
 user out unless the answer is `"authorized"`.
 
@@ -91,8 +91,8 @@ What Apple returns for a signed-in user.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `user` | `string` | Identifies the user to every app of the same team. |
-| `identityToken` | `string \| null` | Signed token a server verifies. |
+| `id` | `string` | Identifies the user to every app of the same team. |
+| `idToken` | `string \| null` | Signed token a server verifies. |
 | `authorizationCode` | `string \| null` | One-time code a server exchanges for tokens. |
 | `email` | `string \| null` | Email address, only the first time the user signs in. |
 | `givenName` | `string \| null` | Given name, only the first time the user signs in. |
@@ -107,7 +107,7 @@ What a user's Apple account says about the app.
 | `authorized` | The user signed in and has not changed their mind. |
 | `revoked` | The user took the access away in the settings of their account. |
 | `not-found` | This device's Apple account never signed in to the app. |
-| `transferred` | The app moved to another team, and the user has a new `user` there. |
+| `transferred` | The app moved to another team, and the user has a new `id` there. |
 
 #### `AppleButtonTitle`
 

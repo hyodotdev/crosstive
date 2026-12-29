@@ -32,11 +32,12 @@ Available on Android only. On other platforms it does nothing.
 #### `read`
 
 ```ts
-Nfc.read(options?: NfcOptions | null): Promise<NfcTag>
+Nfc.read(options?: NfcOptions | null): Promise<NfcTag | null>
 ```
 
 Waits for a tag and returns what is on it. iOS shows its own sheet
 meanwhile, on the other platforms the app tells the user what to do.
+Returns nothing when the user closed the sheet or `close` ended the wait.
 
 Throws [`NfcError`](#nfcerror).
 
@@ -48,12 +49,12 @@ Requires `NFCReaderUsageDescription` on iOS.
 #### `write`
 
 ```ts
-Nfc.write(records: NewRecord[], options?: WriteOptions | null): Promise<NfcTag>
+Nfc.write(records: NewRecord[], options?: WriteOptions | null): Promise<NfcTag | null>
 ```
 
 Waits for a tag and puts these records on it, in place of what was
-there. Returns the tag as it was before; in a browser, without its
-records.
+there. Returns the tag as it was before, in a browser without its
+records, or nothing as `read` does.
 
 Throws [`NfcError`](#nfcerror).
 
@@ -65,11 +66,11 @@ Requires `NFCReaderUsageDescription` on iOS.
 #### `open`
 
 ```ts
-Nfc.open(options?: NfcOptions | null): Promise<NfcTag>
+Nfc.open(options?: NfcOptions | null): Promise<NfcTag | null>
 ```
 
 Waits for a tag and keeps the connection to it, for `send`, until
-`close`.
+`close`. Returns nothing as `read` does.
 
 Throws [`NfcError`](#nfcerror).
 
@@ -99,7 +100,7 @@ Nfc.close(options?: CloseOptions | null): Promise<void>
 ```
 
 Ends `open`, and also a `read` or `write` that waits for a tag, which
-then fails with `"cancelled"`. Without one, nothing happens.
+then returns nothing. Without one, nothing happens.
 
 Throws [`NfcError`](#nfcerror).
 
@@ -114,8 +115,8 @@ What to show while waiting for a tag.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `message` | `string \| null` | The text in the sheet of iOS. A plain one unless set. |
-| `doneMessage` | `string \| null` | The text in the sheet of iOS once the tag was read. The first text stays unless set. |
+| `messageIOS` | `string \| null` | The text in the sheet of iOS. A plain one unless set. |
+| `doneMessageIOS` | `string \| null` | The text in the sheet of iOS once the tag was read. The first text stays unless set. |
 
 #### `WriteOptions`
 
@@ -123,8 +124,8 @@ How to write.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `message` | `string \| null` | The text in the sheet of iOS. A plain one unless set. |
-| `doneMessage` | `string \| null` | The text in the sheet of iOS once the tag was written. The first text stays unless set. |
+| `messageIOS` | `string \| null` | The text in the sheet of iOS. A plain one unless set. |
+| `doneMessageIOS` | `string \| null` | The text in the sheet of iOS once the tag was written. The first text stays unless set. |
 | `locks` | `boolean \| null` | Locks the tag, so nobody can ever write it again. This cannot be undone. `false` unless set. |
 
 #### `CloseOptions`
@@ -133,7 +134,7 @@ How to end.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `message` | `string \| null` | The text in the sheet of iOS as it closes. |
+| `messageIOS` | `string \| null` | The text in the sheet of iOS as it closes. |
 | `failed` | `boolean \| null` | Shows the text as a failure. `false` unless set. |
 
 #### `NfcTag`
@@ -146,7 +147,7 @@ A tag.
 | `technologies` | `NfcTechnology[]` | The languages it speaks, for `send`. |
 | `records` | `NfcRecord[]` | What is on it. Empty for a tag without records. |
 | `writable` | `boolean` | Whether records can be put on it. |
-| `capacity` | `number` | How many bytes of records it holds. `0` when the tag does not tell. |
+| `capacity` | `number \| null` | How many bytes of records it holds. `null` when the tag does not tell. |
 
 #### `NfcRecord`
 
@@ -203,13 +204,13 @@ Why an NFC operation failed.
 | `code` | Fields | Description |
 | --- | --- | --- |
 | `off` |  | NFC is off. |
-| `unsupported` |  | The device or browser cannot read tags. |
+| `unavailable` |  | The device or browser cannot read tags. |
 | `permission-denied` |  | The user did not allow it to the page. |
-| `cancelled` |  | The user closed the sheet, or `close` ended the wait. |
-| `busy` |  | Another call waits for a tag, or holds one. |
+| `busy` |  | Another call waits for a tag or holds one, or the app is not on screen. |
 | `not-open` |  | No tag is open. |
 | `tag-lost` |  | The tag was taken away too early. |
 | `read-only` |  | The tag cannot be written. |
-| `too-long` |  | The records do not fit on the tag. |
+| `too-large` |  | The records do not fit on the tag. |
 | `timed-out` |  | The user held no tag to the phone in the time that iOS gives. |
+| `invalid-input` | `message: string` | There is no record to write, or one lacks a text, a url, and a kind. |
 | `failed` | `message: string` | The system reported a failure. |

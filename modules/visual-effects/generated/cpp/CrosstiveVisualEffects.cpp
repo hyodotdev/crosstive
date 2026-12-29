@@ -83,7 +83,7 @@ void MeshGradientViewPropsCodec::write(jsi::Runtime &rt, const jsi::Value &value
   crosstive::U32::write(rt, object.getProperty(rt, "columns"), w, "columns");
   crosstive::List<crosstive::Str>::write(rt, object.getProperty(rt, "colors"), w, "colors");
   crosstive::Opt<crosstive::List<MeshPointCodec>>::write(rt, object.getProperty(rt, "points"), w, "points");
-  crosstive::Opt<crosstive::U32>::write(rt, object.getProperty(rt, "transition"), w, "transition");
+  crosstive::Opt<crosstive::U32>::write(rt, object.getProperty(rt, "transitionMs"), w, "transitionMs");
 }
 
 jsi::Value MeshGradientViewPropsCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
@@ -91,7 +91,7 @@ jsi::Value MeshGradientViewPropsCodec::read(jsi::Runtime &rt, crosstive::Reader 
   object.setProperty(rt, "columns", crosstive::U32::read(rt, r));
   object.setProperty(rt, "colors", crosstive::List<crosstive::Str>::read(rt, r));
   object.setProperty(rt, "points", crosstive::Opt<crosstive::List<MeshPointCodec>>::read(rt, r));
-  object.setProperty(rt, "transition", crosstive::Opt<crosstive::U32>::read(rt, r));
+  object.setProperty(rt, "transitionMs", crosstive::Opt<crosstive::U32>::read(rt, r));
   return object;
 }
 
@@ -112,22 +112,22 @@ jsi::Value MeshPointCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
 
 namespace crosstive::generated::visual_effects {
 
-jsi::Value glassAvailable_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
-  crosstive::requireArgs(rt, count, 0, "VisualEffects.glassAvailable");
+jsi::Value isGlassAvailable_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+  crosstive::requireArgs(rt, count, 0, "VisualEffects.isGlassAvailable");
   bool out{};
   crosstive::Owned error(Abi::free);
-  int32_t status = cts_visual_effects_glass_available(&out, error.ptr(), error.len());
+  int32_t status = cts_visual_effects_is_glass_available(&out, error.ptr(), error.len());
   if (status != crosstive::kOk) {
     crosstive::fail<Abi, crosstive::NoError>(rt, status, error);
   }
   return crosstive::Bool::toJs(rt, out);
 }
 
-jsi::Value blurAvailable_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
-  crosstive::requireArgs(rt, count, 0, "VisualEffects.blurAvailable");
+jsi::Value isBlurAvailable_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+  crosstive::requireArgs(rt, count, 0, "VisualEffects.isBlurAvailable");
   bool out{};
   crosstive::Owned error(Abi::free);
-  int32_t status = cts_visual_effects_blur_available(&out, error.ptr(), error.len());
+  int32_t status = cts_visual_effects_is_blur_available(&out, error.ptr(), error.len());
   if (status != crosstive::kOk) {
     crosstive::fail<Abi, crosstive::NoError>(rt, status, error);
   }
@@ -211,8 +211,8 @@ jsi::Value meshGradientViewViewDrop_(jsi::Runtime &rt, react::TurboModule &turbo
 CrosstiveVisualEffects::CrosstiveVisualEffects(std::shared_ptr<facebook::react::CallInvoker> jsInvoker)
     : crosstive::Module(kModuleName, std::move(jsInvoker)) {
   session = std::make_shared<crosstive::Session<&cts_visual_effects_javascript_stopped>>();
-  methodMap_["glassAvailable"] = MethodMetadata{0, crosstive::generated::visual_effects::glassAvailable_};
-  methodMap_["blurAvailable"] = MethodMetadata{0, crosstive::generated::visual_effects::blurAvailable_};
+  methodMap_["isGlassAvailable"] = MethodMetadata{0, crosstive::generated::visual_effects::isGlassAvailable_};
+  methodMap_["isBlurAvailable"] = MethodMetadata{0, crosstive::generated::visual_effects::isBlurAvailable_};
   methodMap_["blurViewViewProps"] = MethodMetadata{2, crosstive::generated::visual_effects::blurViewViewProps_};
   methodMap_["blurViewViewDrop"] = MethodMetadata{1, crosstive::generated::visual_effects::blurViewViewDrop_};
   methodMap_["glassViewViewProps"] = MethodMetadata{2, crosstive::generated::visual_effects::glassViewViewProps_};

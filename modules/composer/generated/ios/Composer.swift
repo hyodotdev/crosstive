@@ -129,7 +129,7 @@ public enum ComposerError: Error, Equatable, Sendable {
     /// An attachment is not a `file://` URI of a file the app can read.
     ///
     /// - `message`: Which one, and why.
-    case invalidAttachment(message: String)
+    case invalidInput(message: String)
     /// The operating system reported a failure.
     ///
     /// - `message`: What it reported.
@@ -142,7 +142,7 @@ extension ComposerError: Wire {
         case 0: self = .unavailable
         case 1: self = .busy
         case 2:
-            self = .invalidAttachment(
+            self = .invalidInput(
                 message: try String(from: &reader)
             )
         case 3:
@@ -159,7 +159,7 @@ extension ComposerError: Wire {
             UInt32(0).write(to: &writer)
         case .busy:
             UInt32(1).write(to: &writer)
-        case let .invalidAttachment(message):
+        case let .invalidInput(message):
             UInt32(2).write(to: &writer)
             message.write(to: &writer)
         case let .failed(message):

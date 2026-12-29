@@ -15,15 +15,15 @@ data class LiveActivityContent(
     val text: String?,
     /**
      * The state in a few characters, such as "8 min", for the Dynamic Island
-     * and Android's status bar. Up to 7 always fit. The time of `ends_at_ms`
-     * or `started_at_ms` when missing.
+     * and Android's status bar. Up to 7 always fit. The time of `ends_at`
+     * or `started_at` when missing.
      */
     val shortText: String?,
     /**
      * The SF Symbol on iOS, such as `bicycle`. Android shows the app's
      * notification icon.
      */
-    val symbol: String?,
+    val symbolIOS: String?,
     /** `file://` or `https://` URI of a picture beside the text. */
     val imageUri: String?,
     /** How much is done, from 0 to 1. Draws a bar. */
@@ -31,13 +31,13 @@ data class LiveActivityContent(
     /** Divides the bar into this many parts, from 2 to 12. */
     val steps: UInt?,
     /** Counts up from this time, in milliseconds since 1970. */
-    val startedAtMs: Double?,
+    val startedAt: Double?,
     /**
      * Counts down to this time, in milliseconds since 1970. Wins over
-     * `started_at_ms`; with both and without `progress`, iOS fills the bar
+     * `started_at`; with both and without `progress`, iOS fills the bar
      * as time passes.
      */
-    val endsAtMs: Double?,
+    val endsAt: Double?,
     /** Color of the bar, the symbol, and the time, as `#RRGGBB`. */
     val color: String?,
     /** The link a tap opens the app with. Only opens the app when missing. */
@@ -62,10 +62,10 @@ data class StartOptions(
      */
     val id: String?,
     /**
-     * iOS: gets a token for a server to update it, in `push_token_ios`.
+     * Gets a token for a server to update it, in `push_token_changed_ios`.
      * `false` when missing.
      */
-    val push: Boolean?,
+    val pushIOS: Boolean?,
 )
 
 /** How a live activity changes. */
@@ -82,10 +82,10 @@ data class EndOptions(
      */
     val content: LiveActivityContent?,
     /**
-     * How long `content` stays, in seconds. The system decides when missing.
+     * How long `content` stays, in milliseconds. The system decides when missing.
      * iOS removes it after four hours at the latest.
      */
-    val keepSeconds: Double?,
+    val keepMs: Double?,
 )
 
 /** A live activity that went away without a call of `end`. */
@@ -115,19 +115,21 @@ enum class LiveActivityPermission {
 /** Why a call failed. */
 sealed class LiveActivitiesError : Exception() {
     /** The system is too old: before iOS 16.2. */
-    class Unsupported : LiveActivitiesError()
+    class Unavailable : LiveActivitiesError()
     /** The user does not allow them. */
-    class NotPermitted : LiveActivitiesError()
+    class PermissionDenied : LiveActivitiesError()
     /** iOS starts one only while the app is in front. */
-    class NotInFront : LiveActivitiesError()
-    /** Too many run already, or the content is larger than 4 KB. */
-    class TooMuch : LiveActivitiesError()
+    class Busy : LiveActivitiesError()
+    /** As many run already as the system allows. */
+    class TooMany : LiveActivitiesError()
+    /** The content is larger than 4 KB. */
+    class TooLarge : LiveActivitiesError()
     /** No live activity with this id runs. */
-    class NotRunning : LiveActivitiesError()
+    class NotFound : LiveActivitiesError()
     /** The picture could not be read. */
-    class ImageUnreadable : LiveActivitiesError()
+    class Unreadable : LiveActivitiesError()
     /** The content cannot be shown. */
-    class InvalidContent(
+    class InvalidInput(
         /** What is wrong with it. */
         override val message: String,
     ) : LiveActivitiesError()
@@ -211,12 +213,12 @@ internal fun WireWriter.liveActivityContent(value: LiveActivityContent) {
     string(value.title)
     option(value.text) { string(it) }
     option(value.shortText) { string(it) }
-    option(value.symbol) { string(it) }
+    option(value.symbolIOS) { string(it) }
     option(value.imageUri) { string(it) }
     option(value.progress) { f64(it) }
     option(value.steps) { u32(it) }
-    option(value.startedAtMs) { f64(it) }
-    option(value.endsAtMs) { f64(it) }
+    option(value.startedAt) { f64(it) }
+    option(value.endsAt) { f64(it) }
     option(value.color) { string(it) }
     option(value.url) { string(it) }
     option(value.buttons) { list(it) { liveActivityButton(it) } }
@@ -226,12 +228,12 @@ internal fun WireReader.liveActivityContent(): LiveActivityContent = LiveActivit
     title = string(),
     text = option { string() },
     shortText = option { string() },
-    symbol = option { string() },
+    symbolIOS = option { string() },
     imageUri = option { string() },
     progress = option { f64() },
     steps = option { u32() },
-    startedAtMs = option { f64() },
-    endsAtMs = option { f64() },
+    startedAt = option { f64() },
+    endsAt = option { f64() },
     color = option { string() },
     url = option { string() },
     buttons = option { list { liveActivityButton() } },
@@ -249,12 +251,12 @@ internal fun WireReader.liveActivityButton(): LiveActivityButton = LiveActivityB
 
 internal fun WireWriter.startOptions(value: StartOptions) {
     option(value.id) { string(it) }
-    option(value.push) { bool(it) }
+    option(value.pushIOS) { bool(it) }
 }
 
 internal fun WireReader.startOptions(): StartOptions = StartOptions(
     id = option { string() },
-    push = option { bool() },
+    pushIOS = option { bool() },
 )
 
 internal fun WireWriter.updateOptions(value: UpdateOptions) {
@@ -267,12 +269,12 @@ internal fun WireReader.updateOptions(): UpdateOptions = UpdateOptions(
 
 internal fun WireWriter.endOptions(value: EndOptions) {
     option(value.content) { liveActivityContent(it) }
-    option(value.keepSeconds) { f64(it) }
+    option(value.keepMs) { f64(it) }
 }
 
 internal fun WireReader.endOptions(): EndOptions = EndOptions(
     content = option { liveActivityContent() },
-    keepSeconds = option { f64() },
+    keepMs = option { f64() },
 )
 
 internal fun WireWriter.removedLiveActivity(value: RemovedLiveActivity) {
@@ -300,46 +302,50 @@ internal fun WireReader.liveActivityPermission(): LiveActivityPermission =
 
 internal fun WireWriter.liveActivitiesError(value: LiveActivitiesError) {
     when (value) {
-        is LiveActivitiesError.Unsupported -> {
+        is LiveActivitiesError.Unavailable -> {
             i32(0)
         }
-        is LiveActivitiesError.NotPermitted -> {
+        is LiveActivitiesError.PermissionDenied -> {
             i32(1)
         }
-        is LiveActivitiesError.NotInFront -> {
+        is LiveActivitiesError.Busy -> {
             i32(2)
         }
-        is LiveActivitiesError.TooMuch -> {
+        is LiveActivitiesError.TooMany -> {
             i32(3)
         }
-        is LiveActivitiesError.NotRunning -> {
+        is LiveActivitiesError.TooLarge -> {
             i32(4)
         }
-        is LiveActivitiesError.ImageUnreadable -> {
+        is LiveActivitiesError.NotFound -> {
             i32(5)
         }
-        is LiveActivitiesError.InvalidContent -> {
+        is LiveActivitiesError.Unreadable -> {
             i32(6)
+        }
+        is LiveActivitiesError.InvalidInput -> {
+            i32(7)
             string(value.message)
         }
         is LiveActivitiesError.Failed -> {
-            i32(7)
+            i32(8)
             string(value.message)
         }
     }
 }
 
 internal fun WireReader.liveActivitiesError(): LiveActivitiesError = when (i32()) {
-    0 -> LiveActivitiesError.Unsupported()
-    1 -> LiveActivitiesError.NotPermitted()
-    2 -> LiveActivitiesError.NotInFront()
-    3 -> LiveActivitiesError.TooMuch()
-    4 -> LiveActivitiesError.NotRunning()
-    5 -> LiveActivitiesError.ImageUnreadable()
-    6 -> LiveActivitiesError.InvalidContent(
+    0 -> LiveActivitiesError.Unavailable()
+    1 -> LiveActivitiesError.PermissionDenied()
+    2 -> LiveActivitiesError.Busy()
+    3 -> LiveActivitiesError.TooMany()
+    4 -> LiveActivitiesError.TooLarge()
+    5 -> LiveActivitiesError.NotFound()
+    6 -> LiveActivitiesError.Unreadable()
+    7 -> LiveActivitiesError.InvalidInput(
         message = string(),
     )
-    7 -> LiveActivitiesError.Failed(
+    8 -> LiveActivitiesError.Failed(
         message = string(),
     )
     else -> throw WireException("unknown `LiveActivitiesError` variant")

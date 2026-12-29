@@ -43,7 +43,7 @@ export interface PaymentRequest {
   /** Asks for the user's email address. */
   needsEmail?: boolean | null;
   /** Asks for the user's phone number. */
-  needsPhone?: boolean | null;
+  needsPhoneNumber?: boolean | null;
   /** Asks for the address the card belongs to. */
   needsBillingAddress?: boolean | null;
   /** Asks where to send the goods. */
@@ -98,7 +98,7 @@ export interface Payment {
   /** The email address, if the request asked for it. */
   email: string | null;
   /** The phone number, if the request asked for it. */
-  phone: string | null;
+  phoneNumber: string | null;
   /** The address the card belongs to, if the request asked for it. */
   billingAddress: PostalAddress | null;
   /** Where to send the goods, if the request asked for it. */

@@ -84,5 +84,5 @@ Why a Kv operation failed.
 
 | `code` | Fields | Description |
 | --- | --- | --- |
-| `io` | `message: string` | Reading or writing the storage file failed. |
-| `corrupted` |  | The storage file exists but cannot be read as Kv data. |
+| `failed` | `message: string` | Reading or writing the storage file failed. |
+| `unreadable` |  | The storage file exists but cannot be read as Kv data. |

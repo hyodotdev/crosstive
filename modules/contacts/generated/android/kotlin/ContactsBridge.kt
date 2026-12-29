@@ -42,12 +42,12 @@ internal object ContactsBridge {
 
     @JvmStatic
     fun requestPermission(context: Long, done: Long) = calls.launch(context, done) {
-        contactsErrorOr { val value = module.requestPermission(); encode { contactAccess(value) } }
+        contactsErrorOr { val value = module.requestPermission(); encode { contactsPermission(value) } }
     }
 
     @JvmStatic
     fun permission(context: Long, done: Long) = calls.launch(context, done) {
-        val value = module.permission(); encode { contactAccess(value) }
+        val value = module.permission(); encode { contactsPermission(value) }
     }
 
     @JvmStatic
@@ -61,8 +61,8 @@ internal object ContactsBridge {
     }
 
     @JvmStatic
-    fun picture(a0: ByteArray, context: Long, done: Long) = calls.launch(context, done) {
-        contactsErrorOr { val value = module.picture(a0.decodeToString()); encode { option(value) { string(it) } } }
+    fun image(a0: ByteArray, context: Long, done: Long) = calls.launch(context, done) {
+        contactsErrorOr { val value = module.image(a0.decodeToString()); encode { option(value) { string(it) } } }
     }
 
     @JvmStatic

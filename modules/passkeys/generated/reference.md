@@ -4,10 +4,10 @@
 
 ### Methods
 
-#### `supported`
+#### `isAvailable`
 
 ```ts
-Passkeys.supported(): boolean | null
+Passkeys.isAvailable(): boolean | null
 ```
 
 Whether the system has passkeys at all. The user may still have none.
@@ -56,5 +56,5 @@ Why there is no passkey.
 | `exists` |  | The user has a passkey of this account already. |
 | `not-found` |  | The device has no passkey for this website. iOS and browsers tell the user themselves. |
 | `busy` |  | The app is not on screen, or a sheet is already open. |
-| `invalid-options` | `message: string` | The options lack something or hold a wrong value. |
+| `invalid-input` | `message: string` | The options lack something or hold a wrong value. |
 | `failed` | `message: string` | The system reported a failure, such as an app the website does not name. |

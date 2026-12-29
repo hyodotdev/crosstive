@@ -61,17 +61,17 @@ public func cts_video_compressor_cancel(_ errorOut: Abi.Out, _ errorLen: Abi.Out
     return Abi.ok
 }
 
-private let progressSources = EventSources()
+private let progressedSources = EventSources()
 
-@_cdecl("cts_video_compressor_progress_subscribe")
-public func cts_video_compressor_progress_subscribe(_ context: UnsafeMutableRawPointer?, _ emit: Abi.Emit, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
+@_cdecl("cts_video_compressor_progressed_subscribe")
+public func cts_video_compressor_progressed_subscribe(_ context: UnsafeMutableRawPointer?, _ emit: Abi.Emit, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
     guard let module = Abi.module(instance, errorOut, errorLen) else { return Abi.internalError }
-    progressSources.subscribe(context, emit, module.progress())
+    progressedSources.subscribe(context, emit, module.progressed())
     return Abi.ok
 }
 
-@_cdecl("cts_video_compressor_progress_unsubscribe")
-public func cts_video_compressor_progress_unsubscribe(_ context: UnsafeMutableRawPointer?) {
-    progressSources.unsubscribe(context)
+@_cdecl("cts_video_compressor_progressed_unsubscribe")
+public func cts_video_compressor_progressed_unsubscribe(_ context: UnsafeMutableRawPointer?) {
+    progressedSources.unsubscribe(context)
 }
 

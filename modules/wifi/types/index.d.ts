@@ -17,7 +17,7 @@ export interface WifiCredentials {
    * Whether the network does not send its name. Android ignores it with
    * `isPrefix`.
    */
-  isHidden?: boolean | null;
+  hidden?: boolean | null;
   /**
    * Whether `name` is only the beginning, such as `Camera-` for a device
    * that ends its name with a number. For `join`: with `save`, Android
@@ -52,7 +52,7 @@ export type WifiSecurity =
 /** Code of a {@link WifiError}. */
 export type WifiErrorCode =
   /** This system does not let apps do this. */
-  | 'unsupported'
+  | 'unavailable'
   /** The name or the password cannot be right. */
   | 'invalid-input'
   /** The user refused, or no such network is near. */

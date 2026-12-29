@@ -33,12 +33,12 @@ internal object VisualEffectsBridge {
     }
 
     @JvmStatic
-    fun glassAvailable(): Boolean =
-        module.glassAvailable()
+    fun isGlassAvailable(): Boolean =
+        module.isGlassAvailable()
 
     @JvmStatic
-    fun blurAvailable(): Boolean =
-        module.blurAvailable()
+    fun isBlurAvailable(): Boolean =
+        module.isBlurAvailable()
 
     private val blurViewViews = ViewHost<BlurView, BlurViewProps>(
         { context, id ->

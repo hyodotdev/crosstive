@@ -14,12 +14,11 @@ const ImportOptions: c.Codec = c.record([['replace', () => c.option(c.bool)]]);
 const RunResult: c.Codec = c.record([['changes', () => c.u32], ['lastInsertId', () => c.f64]]);
 
 const SqliteError = c.error('SqliteError', [
-  ['invalid-name', []],
-  ['invalid-parameter', [['message', () => c.string]]],
+  ['invalid-input', [['message', () => c.string]]],
   ['constraint', [['message', () => c.string]]],
   ['newer-database', []],
   ['exists', []],
-  ['invalid-file', [['message', () => c.string]]],
+  ['unreadable', [['message', () => c.string]]],
   ['failed', [['message', () => c.string]]],
   ['unavailable', []],
 ]);

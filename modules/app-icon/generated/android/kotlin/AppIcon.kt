@@ -11,7 +11,7 @@ sealed class AppIconError : Exception() {
     /** The app came with no icon of this name. */
     class NotFound : AppIconError()
     /** The app is not on screen. */
-    class NotVisible : AppIconError()
+    class Busy : AppIconError()
     /** The system reported a failure. */
     class Failed(
         /** What the system reported. */
@@ -54,7 +54,7 @@ internal fun WireWriter.appIconError(value: AppIconError) {
         is AppIconError.NotFound -> {
             i32(0)
         }
-        is AppIconError.NotVisible -> {
+        is AppIconError.Busy -> {
             i32(1)
         }
         is AppIconError.Failed -> {
@@ -66,7 +66,7 @@ internal fun WireWriter.appIconError(value: AppIconError) {
 
 internal fun WireReader.appIconError(): AppIconError = when (i32()) {
     0 -> AppIconError.NotFound()
-    1 -> AppIconError.NotVisible()
+    1 -> AppIconError.Busy()
     2 -> AppIconError.Failed(
         message = string(),
     )

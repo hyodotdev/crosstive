@@ -47,23 +47,23 @@ It also takes the props of React Native's `View`, and its size comes from
 | `columns` | `number` | How many colors are in a row of the grid, from `2`. |
 | `colors` | `string[]` | The colors of the grid as `#RRGGBB` or `#RRGGBBAA`, row by row from the top left. At least two full rows; anything else draws nothing. |
 | `points?` | `MeshPoint[] \| null` | Where each color is, in the same order. Evenly spread unless set. |
-| `transition?` | `number \| null` | Milliseconds in which new colors and points of the same grid move in. They change at once unless set, on iOS 17 and older, and when the user asked for less motion. |
+| `transitionMs?` | `number \| null` | Milliseconds in which new colors and points of the same grid move in. They change at once unless set, on iOS 17 and older, and when the user asked for less motion. |
 
 ### Methods
 
-#### `glassAvailable`
+#### `isGlassAvailable`
 
 ```ts
-VisualEffects.glassAvailable(): boolean
+VisualEffects.isGlassAvailable(): boolean
 ```
 
 Whether `GlassView` draws the system's Liquid Glass here: iOS and
 Apple TV from version 26. Elsewhere it draws a blur.
 
-#### `blurAvailable`
+#### `isBlurAvailable`
 
 ```ts
-VisualEffects.blurAvailable(): boolean
+VisualEffects.isBlurAvailable(): boolean
 ```
 
 Whether the views blur what lies behind them here. `false` on
@@ -101,7 +101,7 @@ How a `MeshGradientView` looks.
 | `columns` | `number` | How many colors are in a row of the grid, from `2`. |
 | `colors` | `string[]` | The colors of the grid as `#RRGGBB` or `#RRGGBBAA`, row by row from the top left. At least two full rows; anything else draws nothing. |
 | `points` | `MeshPoint[] \| null` | Where each color is, in the same order. Evenly spread unless set. |
-| `transition` | `number \| null` | Milliseconds in which new colors and points of the same grid move in. They change at once unless set, on iOS 17 and older, and when the user asked for less motion. |
+| `transitionMs` | `number \| null` | Milliseconds in which new colors and points of the same grid move in. They change at once unless set, on iOS 17 and older, and when the user asked for less motion. |
 
 #### `MeshPoint`
 

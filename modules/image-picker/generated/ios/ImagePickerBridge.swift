@@ -26,13 +26,13 @@ public func cts_image_picker_javascript_stopped() {
 }
 
 @_cdecl("cts_image_picker_pick")
-public func cts_image_picker_pick(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _ a1: UInt32, _ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
+public func cts_image_picker_pick(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
-    guard let v0: PickedMedia = completion.decode(a0, a0Len) else { return }
+    guard let v0: PickOptions = completion.decode(a0, a0Len) else { return }
     calls.start {
         guard let module = completion.module(instance) else { return }
         do throws(ImagePickerError) {
-            completion.resolve(try await module.pick(media: v0, limit: a1))
+            completion.resolve(try await module.pick(options: v0))
         } catch {
             completion.reject(error)
         }

@@ -56,8 +56,8 @@ internal object SpeechBridge {
     }
 
     @JvmStatic
-    fun speaking(context: Long, done: Long) = calls.launch(context, done) {
-        val value = module.speaking(); encode { bool(value) }
+    fun isSpeaking(context: Long, done: Long) = calls.launch(context, done) {
+        val value = module.isSpeaking(); encode { bool(value) }
     }
 
     @JvmStatic

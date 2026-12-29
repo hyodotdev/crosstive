@@ -33,7 +33,7 @@ public enum WalletPassesError: Error, Equatable, Sendable {
     /// A pass could not be read, or is not signed as the wallet needs it.
     ///
     /// - `message`: What is wrong with it.
-    case invalidPass(message: String)
+    case invalidInput(message: String)
     /// The operating system reported a failure.
     ///
     /// - `message`: What it reported.
@@ -46,7 +46,7 @@ extension WalletPassesError: Wire {
         case 0: self = .unavailable
         case 1: self = .busy
         case 2:
-            self = .invalidPass(
+            self = .invalidInput(
                 message: try String(from: &reader)
             )
         case 3:
@@ -63,7 +63,7 @@ extension WalletPassesError: Wire {
             UInt32(0).write(to: &writer)
         case .busy:
             UInt32(1).write(to: &writer)
-        case let .invalidPass(message):
+        case let .invalidInput(message):
             UInt32(2).write(to: &writer)
             message.write(to: &writer)
         case let .failed(message):

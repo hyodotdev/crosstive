@@ -32,7 +32,7 @@ export interface VideoMetadata {
 /** How far a compression is. */
 export interface CompressProgress {
   /** From `0` to `1`. */
-  fraction: number;
+  progress: number;
 }
 
 /** Code of a {@link VideoCompressorError}. */
@@ -95,7 +95,7 @@ export interface VideoCompressorModule {
    * Available on Android and iOS only. On other platforms the listener is
    * never called.
    */
-  onProgress(listener: (event: CompressProgress) => void): Subscription;
+  onProgressed(listener: (event: CompressProgress) => void): Subscription;
 }
 
 /**

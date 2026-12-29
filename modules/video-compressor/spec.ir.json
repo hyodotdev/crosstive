@@ -61,7 +61,7 @@
       }
     },
     {
-      "name": "progress",
+      "name": "progressed",
       "kind": "event",
       "docs": "Emits a few times a second while a video is compressed.",
       "params": [],
@@ -154,7 +154,7 @@
       "docs": "How far a compression is.",
       "fields": [
         {
-          "name": "fraction",
+          "name": "progress",
           "type": {
             "kind": "f64"
           },

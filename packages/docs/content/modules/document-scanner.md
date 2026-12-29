@@ -60,7 +60,7 @@ may clear. [File system](/modules/file-system) moves them,
 
 ## Whether a device can scan
 
-`available()` tells it without opening anything, so that a button can stay away. It is
+`isAvailable()` tells it without opening anything, so that a button can stay away. It is
 `false` on the iOS simulator, on an Android device without Google Play services, and
 on one with less than 1.7 GB of memory.
 
@@ -116,7 +116,7 @@ export function Letter() {
 | Code                | When                                                                                      |
 | ------------------- | ----------------------------------------------------------------------------------------- |
 | `permission-denied` | iOS: the user does not allow the app to use the camera                                    |
-| `unavailable`       | This device cannot scan: `available()` is `false`                                         |
+| `unavailable`       | This device cannot scan: `isAvailable()` is `false`                                       |
 | `busy`              | The scanner is already open, or the app is not on screen                                  |
 | `failed`            | The scanner failed, or a page could not be saved; `message` says what the system reported |
 

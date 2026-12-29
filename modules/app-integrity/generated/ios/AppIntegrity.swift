@@ -6,7 +6,7 @@ import Foundation
 /// Why an AppIntegrity operation failed.
 public enum AppIntegrityError: Error, Equatable, Sendable {
     /// The device cannot do it, such as the iOS simulator.
-    case unsupported
+    case unavailable
     /// There is no such key, or Apple attested it before or refuses it.
     /// Create another one.
     case invalidKey
@@ -14,7 +14,7 @@ public enum AppIntegrityError: Error, Equatable, Sendable {
     case notPrepared
     /// Apple or Google cannot be reached now, or gets too many requests. Try
     /// again later, with the same key.
-    case tryLater
+    case network
     /// Google Play is missing, turned off, or too old. Ask the user to update
     /// it.
     case playUnavailable
@@ -27,10 +27,10 @@ public enum AppIntegrityError: Error, Equatable, Sendable {
 extension AppIntegrityError: Wire {
     public init(from reader: inout WireReader) throws {
         switch try UInt32(from: &reader) {
-        case 0: self = .unsupported
+        case 0: self = .unavailable
         case 1: self = .invalidKey
         case 2: self = .notPrepared
-        case 3: self = .tryLater
+        case 3: self = .network
         case 4: self = .playUnavailable
         case 5:
             self = .failed(
@@ -42,13 +42,13 @@ extension AppIntegrityError: Wire {
 
     public func write(to writer: inout WireWriter) {
         switch self {
-        case .unsupported:
+        case .unavailable:
             UInt32(0).write(to: &writer)
         case .invalidKey:
             UInt32(1).write(to: &writer)
         case .notPrepared:
             UInt32(2).write(to: &writer)
-        case .tryLater:
+        case .network:
             UInt32(3).write(to: &writer)
         case .playUnavailable:
             UInt32(4).write(to: &writer)
@@ -72,7 +72,7 @@ public protocol AppIntegritySpec: AnyObject {
 
     /// Returns whether this device can prove anything: App Attest on iOS, and
     /// Google Play on Android. It is `false` in the iOS simulator.
-    func available() -> Bool
+    func isAvailable() -> Bool
 
     /// Creates a key in the Secure Enclave and returns its ID. Keep the ID:
     /// one key serves for as long as the app is installed.

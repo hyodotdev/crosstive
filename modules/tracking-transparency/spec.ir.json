@@ -9,23 +9,23 @@
   "docs": "Apple's permission to track the user across other companies' apps.\nImplemented in Swift; only iOS and tvOS have it.",
   "members": [
     {
-      "name": "status",
+      "name": "permission",
       "kind": "sync",
       "docs": "The user's answer so far, without asking.",
       "params": [],
       "returns": {
         "kind": "enum",
-        "name": "TrackingStatus"
+        "name": "TrackingPermission"
       }
     },
     {
-      "name": "request",
+      "name": "request_permission",
       "kind": "async",
       "docs": "Asks the first time and returns the answer. Later calls return it\nwithout asking.",
       "params": [],
       "returns": {
         "kind": "enum",
-        "name": "TrackingStatus"
+        "name": "TrackingPermission"
       },
       "requires": [
         {
@@ -38,7 +38,7 @@
   "records": [],
   "enums": [
     {
-      "name": "TrackingStatus",
+      "name": "TrackingPermission",
       "docs": "The user's answer about tracking.",
       "variants": [
         {

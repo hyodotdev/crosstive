@@ -90,7 +90,7 @@ export type SpeechErrorCode =
    */
   | 'invalid-input'
   /** The voice or the language is not on the device. */
-  | 'voice-not-found';
+  | 'not-found';
 
 /** Why a Speech operation failed. */
 export class SpeechError extends CrosstiveError {}
@@ -127,7 +127,7 @@ export interface SpeechModule {
   resume(): Promise<boolean>;
 
   /** Whether something is being read or waits to be. */
-  speaking(): Promise<boolean>;
+  isSpeaking(): Promise<boolean>;
 
   /** The voices on the device. */
   voices(): Promise<Voice[]>;
@@ -155,6 +155,6 @@ export interface SpeechModule {
 export const Speech: SpeechModule = requireModule<SpeechModule>('Speech', {SpeechError}, {
   SpeechError: {
     "unavailable": "The device has no speech engine, or the browser none.",
-    "voice-not-found": "The voice or the language is not on the device.",
+    "not-found": "The voice or the language is not on the device.",
   },
 });

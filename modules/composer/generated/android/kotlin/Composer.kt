@@ -53,7 +53,7 @@ sealed class ComposerError : Exception() {
     /** The app is not on screen, or another one is open. */
     class Busy : ComposerError()
     /** An attachment is not a `file://` URI of a file the app can read. */
-    class InvalidAttachment(
+    class InvalidInput(
         /** Which one, and why. */
         override val message: String,
     ) : ComposerError()
@@ -144,7 +144,7 @@ internal fun WireWriter.composerError(value: ComposerError) {
         is ComposerError.Busy -> {
             i32(1)
         }
-        is ComposerError.InvalidAttachment -> {
+        is ComposerError.InvalidInput -> {
             i32(2)
             string(value.message)
         }
@@ -158,7 +158,7 @@ internal fun WireWriter.composerError(value: ComposerError) {
 internal fun WireReader.composerError(): ComposerError = when (i32()) {
     0 -> ComposerError.Unavailable()
     1 -> ComposerError.Busy()
-    2 -> ComposerError.InvalidAttachment(
+    2 -> ComposerError.InvalidInput(
         message = string(),
     )
     3 -> ComposerError.Failed(

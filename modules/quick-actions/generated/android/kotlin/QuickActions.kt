@@ -42,12 +42,20 @@ sealed class QuickActionsError : Exception() {
         val limit: UInt,
     ) : QuickActionsError()
     /** `icon_android` is not a picture the app can read. */
-    class IconUnreadable : QuickActionsError()
+    class Unreadable : QuickActionsError()
+    /** An `id` or a `title` is empty. */
+    class InvalidInput(
+        /** Which one. */
+        override val message: String,
+    ) : QuickActionsError()
     /**
      * The system refused, such as when the app sets them too often in the
-     * background, or an `id` or a `title` is empty.
+     * background.
      */
-    class Refused : QuickActionsError()
+    class Failed(
+        /** What it reported. */
+        override val message: String,
+    ) : QuickActionsError()
 }
 
 /**
@@ -117,11 +125,16 @@ internal fun WireWriter.quickActionsError(value: QuickActionsError) {
             i32(0)
             u32(value.limit)
         }
-        is QuickActionsError.IconUnreadable -> {
+        is QuickActionsError.Unreadable -> {
             i32(1)
         }
-        is QuickActionsError.Refused -> {
+        is QuickActionsError.InvalidInput -> {
             i32(2)
+            string(value.message)
+        }
+        is QuickActionsError.Failed -> {
+            i32(3)
+            string(value.message)
         }
     }
 }
@@ -130,7 +143,12 @@ internal fun WireReader.quickActionsError(): QuickActionsError = when (i32()) {
     0 -> QuickActionsError.TooMany(
         limit = u32(),
     )
-    1 -> QuickActionsError.IconUnreadable()
-    2 -> QuickActionsError.Refused()
+    1 -> QuickActionsError.Unreadable()
+    2 -> QuickActionsError.InvalidInput(
+        message = string(),
+    )
+    3 -> QuickActionsError.Failed(
+        message = string(),
+    )
     else -> throw WireException("unknown `QuickActionsError` variant")
 }

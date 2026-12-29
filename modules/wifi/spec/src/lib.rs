@@ -53,7 +53,7 @@ pub struct WifiCredentials {
     pub security_android: Option<WifiSecurity>,
     /// Whether the network does not send its name. Android ignores it with
     /// `is_prefix`.
-    pub is_hidden: Option<bool>,
+    pub hidden: Option<bool>,
     /// Whether `name` is only the beginning, such as `Camera-` for a device
     /// that ends its name with a number. For `join`: with `save`, Android
     /// fails with `InvalidInput`.
@@ -91,7 +91,7 @@ pub struct LostNetwork {
 #[crosstive::error]
 pub enum WifiError {
     /// This system does not let apps do this.
-    Unsupported,
+    Unavailable,
     /// The name or the password cannot be right.
     InvalidInput {
         /// What is wrong.

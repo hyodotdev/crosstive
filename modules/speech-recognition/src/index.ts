@@ -8,7 +8,7 @@ export interface ListenOptions {
    * The language as a BCP 47 tag, such as `"ko-KR"`. The device's
    * language unless set.
    */
-  locale?: string | null;
+  language?: string | null;
   /** Goes on over pauses, until `stop`. */
   continuous?: boolean | null;
   /**
@@ -23,7 +23,7 @@ export interface ListenOptions {
 /** How to read a file. */
 export interface TranscribeOptions {
   /** The language as a BCP 47 tag. The device's language unless set. */
-  locale?: string | null;
+  language?: string | null;
   /** Words that are likely, such as names. */
   phrases?: string[] | null;
 }
@@ -45,14 +45,14 @@ export interface Transcript {
 export interface TimedText {
   /** What is said. */
   text: string;
-  /** Where it starts, in seconds from the start of the file. */
-  start: number;
-  /** Where it ends, in seconds. */
-  end: number;
+  /** Where it starts, in milliseconds from the start of the file. */
+  startMs: number;
+  /** Where it ends, in milliseconds. */
+  endMs: number;
 }
 
 /** Whether the app may listen. */
-export type SpeechAccess =
+export type SpeechRecognitionPermission =
   /** The app may listen. */
   | 'granted'
   /** The user refused. */
@@ -66,12 +66,14 @@ export type SpeechRecognitionErrorCode =
   | 'permission-denied'
   /** It listens already, or the app is not on screen. */
   | 'busy'
+  /** The device or the browser has no recognizer: see `isAvailable`. */
+  | 'unavailable'
   /** The recognizer does not know this language, or not on the device. */
-  | 'locale-unsupported'
+  | 'unsupported-language'
   /** The recognizer needs a network here, and there is none. */
-  | 'offline'
+  | 'network'
   /** The file is not there, or holds no sound the system can read. */
-  | 'file-unreadable'
+  | 'unreadable'
   /** The system reported a failure. */
   | 'failed';
 
@@ -92,7 +94,7 @@ export interface SpeechRecognitionModule {
    * Available on Android, iOS, and Web only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
    */
-  available(): Promise<boolean>;
+  isAvailable(): Promise<boolean>;
 
   /**
    * Returns the languages it can recognize, as BCP 47 tags such as
@@ -102,7 +104,7 @@ export interface SpeechRecognitionModule {
    * Available on Android, iOS, and Web only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
    */
-  locales(): Promise<string[]>;
+  languages(): Promise<string[]>;
 
   /**
    * Asks for what `listen` needs, and returns the answer: the microphone,
@@ -113,7 +115,7 @@ export interface SpeechRecognitionModule {
    *
    * @throws {SpeechRecognitionError}
    */
-  requestPermission(): Promise<SpeechAccess>;
+  requestPermission(): Promise<SpeechRecognitionPermission>;
 
   /**
    * Returns the access without asking.
@@ -121,7 +123,7 @@ export interface SpeechRecognitionModule {
    * Available on Android, iOS, and Web only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
    */
-  permission(): Promise<SpeechAccess>;
+  permission(): Promise<SpeechRecognitionPermission>;
 
   /**
    * Listens to the microphone, and returns the text when the user stops
@@ -170,8 +172,9 @@ export const SpeechRecognition: SpeechRecognitionModule = requireModule<SpeechRe
   SpeechRecognitionError: {
     "permission-denied": "The app may not use the microphone or speech recognition.",
     "busy": "It listens already, or the app is not on screen.",
-    "locale-unsupported": "The recognizer does not know this language, or not on the device.",
-    "offline": "The recognizer needs a network here, and there is none.",
-    "file-unreadable": "The file is not there, or holds no sound the system can read.",
+    "unavailable": "The device or the browser has no recognizer: see `isAvailable`.",
+    "unsupported-language": "The recognizer does not know this language, or not on the device.",
+    "network": "The recognizer needs a network here, and there is none.",
+    "unreadable": "The file is not there, or holds no sound the system can read.",
   },
 });

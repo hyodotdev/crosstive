@@ -9,7 +9,7 @@ implemented in Swift and Kotlin, and in TypeScript on the web.
 import { Platform } from "react-native";
 import { ImagePicker } from "@crosstive/image-picker";
 
-const photos = await ImagePicker.pick("images", 5); // [] when closed
+const photos = await ImagePicker.pick({ limit: 5 }); // [] when closed
 const avatar = await ImagePicker.pickCropped({ width: 1, height: 1 });
 if (Platform.OS !== "web" && !Platform.isTV) {
   const taken = await ImagePicker.capture(); // null when closed

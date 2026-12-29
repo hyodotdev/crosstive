@@ -36,13 +36,13 @@ internal object AudioBridge {
     fun javaScriptStopped() = module.javaScriptStopped()
 
     @JvmStatic
-    fun requestRecordingPermission(context: Long, done: Long) = calls.launch(context, done) {
-        audioErrorOr { val value = module.requestRecordingPermission(); encode { microphoneAccess(value) } }
+    fun requestPermission(context: Long, done: Long) = calls.launch(context, done) {
+        audioErrorOr { val value = module.requestPermission(); encode { microphonePermission(value) } }
     }
 
     @JvmStatic
-    fun recordingPermission(context: Long, done: Long) = calls.launch(context, done) {
-        audioErrorOr { val value = module.recordingPermission(); encode { microphoneAccess(value) } }
+    fun permission(context: Long, done: Long) = calls.launch(context, done) {
+        audioErrorOr { val value = module.permission(); encode { microphonePermission(value) } }
     }
 
     @JvmStatic
@@ -70,14 +70,14 @@ internal object AudioBridge {
         audioErrorOr { val value = module.stopRecording(); encode { recording(value) } }
     }
 
-    private val recordingProgressSources = EventSources()
+    private val recordingProgressedSources = EventSources()
 
     @JvmStatic
-    fun recordingProgressSubscribe(context: Long, emit: Long) =
-        recordingProgressSources.subscribe(context, emit, module.recordingProgress()) { recordingProgress(it) }
+    fun recordingProgressedSubscribe(context: Long, emit: Long) =
+        recordingProgressedSources.subscribe(context, emit, module.recordingProgressed()) { recordingProgress(it) }
 
     @JvmStatic
-    fun recordingProgressUnsubscribe(context: Long) = recordingProgressSources.unsubscribe(context)
+    fun recordingProgressedUnsubscribe(context: Long) = recordingProgressedSources.unsubscribe(context)
 
     private val recordingInterruptedSources = EventSources()
 
@@ -152,8 +152,8 @@ internal object AudioBridge {
     }
 
     @JvmStatic
-    fun seek(a0: Int, a1: Double) {
-        audioErrorOr { module.seek(a0.toUInt(), a1) }
+    fun seekTo(a0: Int, a1: Double) {
+        audioErrorOr { module.seekTo(a0.toUInt(), a1) }
     }
 
     @JvmStatic

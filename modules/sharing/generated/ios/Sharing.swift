@@ -15,7 +15,7 @@ public struct ShareContent: Equatable, Sendable {
     /// The MIME type of the files, such as `application/pdf`, for a file
     /// whose name does not tell it. Android offers the apps that take this
     /// type. `share` rejects text that is not a MIME type with
-    /// `InvalidContent`.
+    /// `InvalidInput`.
     public var mimeType: String?
     /// The title Android shows above the sheet, and the subject of an
     /// email on both platforms.
@@ -127,7 +127,7 @@ public enum SharingError: Error, Equatable, Sendable {
     /// not in its form.
     ///
     /// - `message`: What is wrong with it.
-    case invalidContent(message: String)
+    case invalidInput(message: String)
     /// The browser cannot share this content.
     case unavailable
     /// The system reported a failure.
@@ -141,7 +141,7 @@ extension SharingError: Wire {
         switch try UInt32(from: &reader) {
         case 0: self = .busy
         case 1:
-            self = .invalidContent(
+            self = .invalidInput(
                 message: try String(from: &reader)
             )
         case 2: self = .unavailable
@@ -157,7 +157,7 @@ extension SharingError: Wire {
         switch self {
         case .busy:
             UInt32(0).write(to: &writer)
-        case let .invalidContent(message):
+        case let .invalidInput(message):
             UInt32(1).write(to: &writer)
             message.write(to: &writer)
         case .unavailable:

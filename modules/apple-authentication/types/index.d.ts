@@ -54,9 +54,9 @@ export interface AppleButtonProps {
 /** What Apple returns for a signed-in user. */
 export interface AppleCredential {
   /** Identifies the user to every app of the same team. */
-  user: string;
+  id: string;
   /** Signed token a server verifies. */
-  identityToken: string | null;
+  idToken: string | null;
   /** One-time code a server exchanges for tokens. */
   authorizationCode: string | null;
   /** Email address, only the first time the user signs in. */
@@ -75,7 +75,7 @@ export type AppleCredentialState =
   | 'revoked'
   /** This device's Apple account never signed in to the app. */
   | 'not-found'
-  /** The app moved to another team, and the user has a new `user` there. */
+  /** The app moved to another team, and the user has a new `id` there. */
   | 'transferred';
 
 /** The texts Apple allows on its button. */
@@ -156,7 +156,7 @@ export interface AppleAuthenticationModule {
   signIn(options?: AppleSignInOptions): Promise<AppleCredential | null>;
 
   /**
-   * Whether a user who signed in still lets the app sign them in. `user` is
+   * Whether a user who signed in still lets the app sign them in. `id` is
    * the one of their credential. Ask when the app starts, and sign the
    * user out unless the answer is `"authorized"`.
    *
@@ -165,7 +165,7 @@ export interface AppleAuthenticationModule {
    *
    * @throws {AppleAuthenticationError}
    */
-  credentialState(user: string): Promise<AppleCredentialState>;
+  credentialState(id: string): Promise<AppleCredentialState>;
 }
 
 /**

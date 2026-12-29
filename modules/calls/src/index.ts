@@ -95,7 +95,7 @@ export type CallsErrorCode =
   /** The `id` is no UUID, or a text is empty. */
   | 'invalid-input'
   /** No call has this `id`, or it is over. */
-  | 'no-such-call'
+  | 'not-found'
   /**
    * iOS did not let it ring: the user blocked the caller or turned on Do Not
    * Disturb. Android does not tell.
@@ -106,7 +106,7 @@ export type CallsErrorCode =
    * `voip`, on Android the permission `MANAGE_OWN_CALLS`, which the module
    * brings.
    */
-  | 'not-allowed'
+  | 'not-configured'
   /** The operating system reported a failure. */
   | 'failed';
 
@@ -275,9 +275,8 @@ export interface CallsModule {
 export const Calls: CallsModule = requireModule<CallsModule>('Calls', {CallsError}, {
   CallsError: {
     "unavailable": "This device cannot show calls: a browser, or Android before 8.",
-    "invalid-input": "The `id` is no UUID, or a text is empty.",
-    "no-such-call": "No call has this `id`, or it is over.",
+    "not-found": "No call has this `id`, or it is over.",
     "filtered": "iOS did not let it ring: the user blocked the caller or turned on Do Not Disturb. Android does not tell.",
-    "not-allowed": "The app is not set up for calls. On iOS it lacks the background mode `voip`, on Android the permission `MANAGE_OWN_CALLS`, which the module brings.",
+    "not-configured": "The app is not set up for calls. On iOS it lacks the background mode `voip`, on Android the permission `MANAGE_OWN_CALLS`, which the module brings.",
   },
 });

@@ -12,7 +12,8 @@ const MapDestination: c.Codec = c.record([['latitude', () => c.f64], ['longitude
 const TravelMode: c.Codec = c.plainEnum(['driving', 'walking', 'transit']);
 
 const MapsError = c.error('MapsError', [
-  ['invalid-place', []],
+  ['invalid-input', [['message', () => c.string]]],
+  ['busy', []],
   ['unavailable', []],
 ]);
 

@@ -129,10 +129,10 @@
     {
       "name": "set_session_timeout",
       "kind": "async",
-      "docs": "Sets how long the app may stay away before a new session starts,\nin seconds. 30 minutes unless set.",
+      "docs": "Sets how long the app may stay away before a new session starts,\nin milliseconds. 30 minutes unless set.",
       "params": [
         {
-          "name": "seconds",
+          "name": "timeout_ms",
           "type": {
             "kind": "f64"
           }

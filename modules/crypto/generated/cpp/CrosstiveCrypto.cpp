@@ -41,14 +41,15 @@ struct CryptoErrorCodec {
     switch (r.take<uint32_t>()) {
       case 0:
         fields.setProperty(rt, "max", crosstive::U32::read(rt, r));
-        crosstive::throwError(rt, module, "CryptoError", "length-too-large", std::move(fields));
+        crosstive::throwError(rt, module, "CryptoError", "too-large", std::move(fields));
       case 1:
-        crosstive::throwError(rt, module, "CryptoError", "invalid-key", std::move(fields));
+        fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
+        crosstive::throwError(rt, module, "CryptoError", "invalid-input", std::move(fields));
       case 2:
         crosstive::throwError(rt, module, "CryptoError", "decryption-failed", std::move(fields));
       case 3:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
-        crosstive::throwError(rt, module, "CryptoError", "random-unavailable", std::move(fields));
+        crosstive::throwError(rt, module, "CryptoError", "failed", std::move(fields));
       default:
         crosstive::malformed();
     }

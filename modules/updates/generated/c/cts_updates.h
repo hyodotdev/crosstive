@@ -35,8 +35,8 @@ void cts_updates_reload(void *cts_context, void (*cts_done)(void *context, int32
 
 void cts_updates_set_channel(const uint8_t *channel, size_t channel_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
-int32_t cts_updates_progress_subscribe(void *cts_context, void (*cts_emit)(void *context, uint8_t *data, size_t size), uint8_t **cts_error, size_t *cts_error_len);
-void cts_updates_progress_unsubscribe(void *cts_context);
+int32_t cts_updates_progressed_subscribe(void *cts_context, void (*cts_emit)(void *context, uint8_t *data, size_t size), uint8_t **cts_error, size_t *cts_error_len);
+void cts_updates_progressed_unsubscribe(void *cts_context);
 
 int32_t cts_updates_downloaded_subscribe(void *cts_context, void (*cts_emit)(void *context, uint8_t *data, size_t size), uint8_t **cts_error, size_t *cts_error_len);
 void cts_updates_downloaded_unsubscribe(void *cts_context);

@@ -121,7 +121,7 @@ export interface WebPage {
   /** Its title, or empty. */
   title: string;
   /** Whether it is loading. */
-  isLoading: boolean;
+  loading: boolean;
   /** How much of it is loaded, from `0` to `1`. */
   progress: number;
   /** Whether `goBack` has a page to go to. */
@@ -179,7 +179,7 @@ export interface WebDownload {
   /** Its MIME type, when the server says so. */
   mimeType: string | null;
   /** Its size, when the server says so. */
-  bytes: number | null;
+  size: number | null;
   /** The browser's name to send when the app gets the file. */
   userAgent: string | null;
 }
@@ -244,11 +244,11 @@ export interface WebCookie {
 /** Why a page is not there. */
 export type WebFailureReason =
   /** The device has no connection. */
-  | 'offline'
+  | 'network'
   /** No server has this name, or it does not answer. */
   | 'not-found'
   /** The server took too long. */
-  | 'timeout'
+  | 'timed-out'
   /**
    * The connection is not safe: its certificate is wrong, or the system
    * does not allow `http://`.
@@ -262,7 +262,7 @@ export type WebFailureReason =
    */
   | 'stopped'
   /** Something else. */
-  | 'other';
+  | 'failed';
 
 /** Why a view does not go to a link. */
 export type WebLinkReason =
@@ -306,14 +306,10 @@ export type WebData =
 export type WebViewsErrorCode =
   /**
    * It is not an address, or for a cookie not an `https://` or `http://`
-   * one.
-   */
-  | 'invalid-url'
-  /**
-   * The name, the value, or the domain is not one a cookie of this address
+   * one, or its name, value, or domain is not one a cookie of this address
    * can have.
    */
-  | 'invalid-cookie'
+  | 'invalid-input'
   /** The device has no web view, such as while Android updates it. */
   | 'unavailable';
 
@@ -339,7 +335,7 @@ export interface WebViewEvents {
    */
   onFailed?: (event: WebFailure) => void;
   /** The page called `crosstive.postMessage(value)`. */
-  onMessage?: (event: WebMessage) => void;
+  onMessageReceived?: (event: WebMessage) => void;
   /**
    * The page wants to go somewhere the view does not: another app, a site
    * that is not in `opens`, or a window of its own. The app decides what
@@ -350,7 +346,7 @@ export interface WebViewEvents {
    * The page offers a file. Save it with `@crosstive/transfer`. Not sent on
    * the web, where the browser saves it.
    */
-  onDownload?: (event: WebDownload) => void;
+  onDownloadStarted?: (event: WebDownload) => void;
   /**
    * How high the page is, in points, once it is known and whenever it
    * changes. Give the view this height to show the whole page without its
@@ -379,8 +375,8 @@ export interface WebViewHandle {
    */
   runScript(script: string): void;
   /**
-   * Sends `data` to the page, once it is loaded, where it arrives as a `message` event of
-   * `window` with the value in `event.data`. Dropped when the page is not
+   * Sends `data` to the page, once it is loaded, where it arrives as a
+   * message event of `window` with the value in `event.data`. Dropped when the page is not
    * of `messageOrigins`.
    */
   postMessage(data: Json): void;
@@ -400,7 +396,7 @@ export const WebView: ViewComponent<WebViewProps, WebViewEvents, WebViewHandle> 
   update: 'webViewViewProps',
   drop: 'webViewViewDrop',
   commands: {reload: 'webViewViewCallReload', stop: 'webViewViewCallStop', goBack: 'webViewViewCallGoBack', goForward: 'webViewViewCallGoForward', runScript: 'webViewViewCallRunScript', postMessage: 'webViewViewCallPostMessage'},
-  events: {onChanged: 'onWebViewViewEventChanged', onLoaded: 'onWebViewViewEventLoaded', onFailed: 'onWebViewViewEventFailed', onMessage: 'onWebViewViewEventMessage', onLinkLeft: 'onWebViewViewEventLinkLeft', onDownload: 'onWebViewViewEventDownload', onSized: 'onWebViewViewEventSized'},
+  events: {onChanged: 'onWebViewViewEventChanged', onLoaded: 'onWebViewViewEventLoaded', onFailed: 'onWebViewViewEventFailed', onMessageReceived: 'onWebViewViewEventMessageReceived', onLinkLeft: 'onWebViewViewEventLinkLeft', onDownloadStarted: 'onWebViewViewEventDownloadStarted', onSized: 'onWebViewViewEventSized'},
   platforms: ['android', 'ios', 'web'],
 });
 
@@ -461,8 +457,6 @@ export interface WebViewsModule {
  */
 export const WebViews: WebViewsModule = requireModule<WebViewsModule>('WebViews', {WebViewsError}, {
   WebViewsError: {
-    "invalid-url": "It is not an address, or for a cookie not an `https://` or `http://` one.",
-    "invalid-cookie": "The name, the value, or the domain is not one a cookie of this address can have.",
     "unavailable": "The device has no web view, such as while Android updates it.",
   },
 });

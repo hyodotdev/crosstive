@@ -25,10 +25,10 @@ public func cts_app_integrity_javascript_stopped() {
     instance.module?.javaScriptStopped()
 }
 
-@_cdecl("cts_app_integrity_available")
-public func cts_app_integrity_available(_ out: UnsafeMutablePointer<Bool>, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
+@_cdecl("cts_app_integrity_is_available")
+public func cts_app_integrity_is_available(_ out: UnsafeMutablePointer<Bool>, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
     guard let module = Abi.module(instance, errorOut, errorLen) else { return Abi.internalError }
-    out.pointee = module.available()
+    out.pointee = module.isAvailable()
     return Abi.ok
 }
 

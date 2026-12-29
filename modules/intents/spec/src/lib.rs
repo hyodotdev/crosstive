@@ -30,14 +30,14 @@ pub struct Intent {
     /// Android chooses unless set.
     pub package_name: Option<String>,
     /// The full name of the screen's class in that app. Without
-    /// `package_name` the call fails with the code `internal`.
+    /// `package_name` the call fails with `InvalidInput`.
     pub class_name: Option<String>,
     /// Further categories, such as `"android.intent.category.HOME"`.
     pub categories: Option<Vec<String>>,
     /// More values, by their full names. A whole number goes as an `int`, or
     /// as a `long` when it is too large for one, and a list of texts as a
     /// `String[]`. A list of numbers goes as an `ArrayList<Integer>`, a `long[]`,
-    /// or a `double[]`. Any other list fails with the code `internal`.
+    /// or a `double[]`. Any other list fails with `InvalidInput`.
     pub extras: Option<HashMap<String, crosstive::Json>>,
     /// Flags of `android.content.Intent`, added up. With `0x10000000`, a new
     /// task, there is no answer to wait for.
@@ -62,15 +62,20 @@ pub struct IntentResult {
 #[crosstive::error]
 pub enum IntentsError {
     /// No app opens this.
-    NoApp,
+    Unavailable,
     /// The screen is not open to other apps, or needs a permission this app
     /// does not have.
-    NotAllowed {
+    PermissionDenied {
         /// What Android reported.
         message: String,
     },
     /// The app is not on screen, or a screen that `start` opened still is.
     Busy,
+    /// A value of the intent is wrong.
+    InvalidInput {
+        /// Which one, and why.
+        message: String,
+    },
     /// `data` names a file that is not there or cannot be read.
-    FileUnreadable,
+    Unreadable,
 }

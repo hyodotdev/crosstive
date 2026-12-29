@@ -16,11 +16,16 @@ struct Abi {
   static constexpr crosstive::FreeFn free = &cts_media_library_free;
 };
 
-struct PhotoAccessNames {
-  static constexpr const char *names[] = {"granted", "limited", "denied"};
-  static constexpr const char *expected = "'granted', 'limited', or 'denied'";
+struct MediaLibraryPermissionNames {
+  static constexpr const char *names[] = {"granted", "limited", "denied", "not-asked"};
+  static constexpr const char *expected = "'granted', 'limited', 'denied', or 'not-asked'";
 };
-using PhotoAccessCodec = crosstive::PlainEnum<PhotoAccessNames>;
+using MediaLibraryPermissionCodec = crosstive::PlainEnum<MediaLibraryPermissionNames>;
+
+struct PageOptionsCodec {
+  static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
+  static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
+};
 
 struct SaveOptionsCodec {
   static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
@@ -36,6 +41,19 @@ struct LibraryVideoCodec {
   static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
   static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
 };
+
+void PageOptionsCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
+  auto object = crosstive::asObject(rt, value, what);
+  crosstive::Opt<crosstive::U32>::write(rt, object.getProperty(rt, "offset"), w, "offset");
+  crosstive::Opt<crosstive::U32>::write(rt, object.getProperty(rt, "limit"), w, "limit");
+}
+
+jsi::Value PageOptionsCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
+  jsi::Object object(rt);
+  object.setProperty(rt, "offset", crosstive::Opt<crosstive::U32>::read(rt, r));
+  object.setProperty(rt, "limit", crosstive::Opt<crosstive::U32>::read(rt, r));
+  return object;
+}
 
 void SaveOptionsCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
   auto object = crosstive::asObject(rt, value, what);
@@ -53,7 +71,7 @@ void PhotoCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Wri
   crosstive::Str::write(rt, object.getProperty(rt, "id"), w, "id");
   crosstive::U32::write(rt, object.getProperty(rt, "width"), w, "width");
   crosstive::U32::write(rt, object.getProperty(rt, "height"), w, "height");
-  crosstive::F64::write(rt, object.getProperty(rt, "created"), w, "created");
+  crosstive::F64::write(rt, object.getProperty(rt, "createdAt"), w, "createdAt");
 }
 
 jsi::Value PhotoCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
@@ -61,7 +79,7 @@ jsi::Value PhotoCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   object.setProperty(rt, "id", crosstive::Str::read(rt, r));
   object.setProperty(rt, "width", crosstive::U32::read(rt, r));
   object.setProperty(rt, "height", crosstive::U32::read(rt, r));
-  object.setProperty(rt, "created", crosstive::F64::read(rt, r));
+  object.setProperty(rt, "createdAt", crosstive::F64::read(rt, r));
   return object;
 }
 
@@ -70,7 +88,7 @@ void LibraryVideoCodec::write(jsi::Runtime &rt, const jsi::Value &value, crossti
   crosstive::Str::write(rt, object.getProperty(rt, "id"), w, "id");
   crosstive::U32::write(rt, object.getProperty(rt, "width"), w, "width");
   crosstive::U32::write(rt, object.getProperty(rt, "height"), w, "height");
-  crosstive::F64::write(rt, object.getProperty(rt, "created"), w, "created");
+  crosstive::F64::write(rt, object.getProperty(rt, "createdAt"), w, "createdAt");
   crosstive::F64::write(rt, object.getProperty(rt, "durationMs"), w, "durationMs");
 }
 
@@ -79,7 +97,7 @@ jsi::Value LibraryVideoCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   object.setProperty(rt, "id", crosstive::Str::read(rt, r));
   object.setProperty(rt, "width", crosstive::U32::read(rt, r));
   object.setProperty(rt, "height", crosstive::U32::read(rt, r));
-  object.setProperty(rt, "created", crosstive::F64::read(rt, r));
+  object.setProperty(rt, "createdAt", crosstive::F64::read(rt, r));
   object.setProperty(rt, "durationMs", crosstive::F64::read(rt, r));
   return object;
 }
@@ -95,6 +113,8 @@ struct MediaLibraryErrorCodec {
       case 2:
         crosstive::throwError(rt, module, "MediaLibraryError", "unreadable", std::move(fields));
       case 3:
+        crosstive::throwError(rt, module, "MediaLibraryError", "busy", std::move(fields));
+      case 4:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "MediaLibraryError", "failed", std::move(fields));
       default:
@@ -112,21 +132,33 @@ jsi::Value requestPermission_(jsi::Runtime &rt, react::TurboModule &turboModule,
   crosstive::requireArgs(rt, count, 0, "MediaLibrary.requestPermission");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_media_library_request_permission(context, &crosstive::complete<Abi, PhotoAccessCodec, MediaLibraryErrorCodec>);
+    cts_media_library_request_permission(context, &crosstive::complete<Abi, MediaLibraryPermissionCodec, MediaLibraryErrorCodec>);
   });
 #else
   return crosstive::rejectUnavailable(rt, Abi::name, "requestPermission");
 #endif
 }
 
-jsi::Value photos_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+jsi::Value permission_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_TVOS
-  crosstive::requireArgs(rt, count, 2, "MediaLibrary.photos");
-  auto a0 = crosstive::U32::fromJs(rt, args[0], "offset");
-  auto a1 = crosstive::U32::fromJs(rt, args[1], "limit");
+  crosstive::requireArgs(rt, count, 0, "MediaLibrary.permission");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_media_library_photos(a0, a1, context, &crosstive::complete<Abi, crosstive::List<PhotoCodec>, MediaLibraryErrorCodec>);
+    cts_media_library_permission(context, &crosstive::complete<Abi, MediaLibraryPermissionCodec, crosstive::NoError>);
+  });
+#else
+  return crosstive::rejectUnavailable(rt, Abi::name, "permission");
+#endif
+}
+
+jsi::Value photos_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+#if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_TVOS
+  crosstive::requireArgs(rt, count, 0, "MediaLibrary.photos");
+  crosstive::Writer a0;
+  PageOptionsCodec::write(rt, crosstive::optionsArg(rt, args, count, 0), a0, "options");
+  auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
+  return crosstive::promise(rt, invoker, [&](void *context) {
+    cts_media_library_photos(a0.data(), a0.size(), context, &crosstive::complete<Abi, crosstive::List<PhotoCodec>, MediaLibraryErrorCodec>);
   });
 #else
   return crosstive::rejectUnavailable(rt, Abi::name, "photos");
@@ -135,12 +167,12 @@ jsi::Value photos_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi:
 
 jsi::Value videos_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_TVOS
-  crosstive::requireArgs(rt, count, 2, "MediaLibrary.videos");
-  auto a0 = crosstive::U32::fromJs(rt, args[0], "offset");
-  auto a1 = crosstive::U32::fromJs(rt, args[1], "limit");
+  crosstive::requireArgs(rt, count, 0, "MediaLibrary.videos");
+  crosstive::Writer a0;
+  PageOptionsCodec::write(rt, crosstive::optionsArg(rt, args, count, 0), a0, "options");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_media_library_videos(a0, a1, context, &crosstive::complete<Abi, crosstive::List<LibraryVideoCodec>, MediaLibraryErrorCodec>);
+    cts_media_library_videos(a0.data(), a0.size(), context, &crosstive::complete<Abi, crosstive::List<LibraryVideoCodec>, MediaLibraryErrorCodec>);
   });
 #else
   return crosstive::rejectUnavailable(rt, Abi::name, "videos");
@@ -198,8 +230,9 @@ CrosstiveMediaLibrary::CrosstiveMediaLibrary(std::shared_ptr<facebook::react::Ca
   session = std::make_shared<crosstive::Session<&cts_media_library_javascript_stopped>>();
 #endif
   methodMap_["requestPermission"] = MethodMetadata{0, crosstive::generated::media_library::requestPermission_};
-  methodMap_["photos"] = MethodMetadata{2, crosstive::generated::media_library::photos_};
-  methodMap_["videos"] = MethodMetadata{2, crosstive::generated::media_library::videos_};
+  methodMap_["permission"] = MethodMetadata{0, crosstive::generated::media_library::permission_};
+  methodMap_["photos"] = MethodMetadata{1, crosstive::generated::media_library::photos_};
+  methodMap_["videos"] = MethodMetadata{1, crosstive::generated::media_library::videos_};
   methodMap_["thumbnail"] = MethodMetadata{2, crosstive::generated::media_library::thumbnail_};
   methodMap_["save"] = MethodMetadata{2, crosstive::generated::media_library::save_};
   methodMap_["remove"] = MethodMetadata{1, crosstive::generated::media_library::remove_};

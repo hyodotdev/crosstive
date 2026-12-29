@@ -24,23 +24,23 @@ export interface Update {
   /** Names it. No other export has the same. */
   id: string;
   /** When it was made, in milliseconds since 1970. */
-  createdMs: number;
+  createdAt: number;
   /** The text of `--message`. */
   message: string | null;
   /** The size of all its files, of which the app gets only those it lacks. */
-  sizeBytes: number;
+  size: number;
   /** It goes back to the JavaScript in the app: `updates export --built-in`. */
-  isBuiltIn: boolean;
+  builtIn: boolean;
   /** It is on the device: it runs now, or from the next start. */
-  isDownloaded: boolean;
+  downloaded: boolean;
 }
 
 /** How far a download is. */
 export interface UpdateProgress {
   /** What came so far. */
-  receivedBytes: number;
+  bytes: number;
   /** What has to be downloaded, without the files the app already has. */
-  totalBytes: number;
+  total: number;
 }
 
 /** Where the running JavaScript came from. */
@@ -136,7 +136,7 @@ export interface UpdatesModule {
    * Available on Android, iOS, and tvOS only. On other platforms the listener is
    * never called.
    */
-  onProgress(listener: (event: UpdateProgress) => void): Subscription;
+  onProgressed(listener: (event: UpdateProgress) => void): Subscription;
 
   /**
    * An update is ready to run, also one that the app got by itself. One

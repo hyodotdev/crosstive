@@ -56,7 +56,7 @@ Send the ID token to your server and verify its signature there; the module
 does not.
 
 - **There is no refresh token.** Naver's SDK 6 issues none. When
-  `expiresAt` has passed, `profile` and `unlink` fail with `not-signed-in`, and
+  `accessTokenExpiresAt` has passed, `profile` and `unlink` fail with `not-signed-in`, and
   `signIn` opens Naver again. A server that needs Naver's API for longer keeps
   its own session after the first sign-in.
 - **`profile` holds what the user agreed to share**, out of the items you

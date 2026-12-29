@@ -21,13 +21,13 @@ struct AppIntegrityErrorCodec {
     jsi::Object fields(rt);
     switch (r.take<uint32_t>()) {
       case 0:
-        crosstive::throwError(rt, module, "AppIntegrityError", "unsupported", std::move(fields));
+        crosstive::throwError(rt, module, "AppIntegrityError", "unavailable", std::move(fields));
       case 1:
         crosstive::throwError(rt, module, "AppIntegrityError", "invalid-key", std::move(fields));
       case 2:
         crosstive::throwError(rt, module, "AppIntegrityError", "not-prepared", std::move(fields));
       case 3:
-        crosstive::throwError(rt, module, "AppIntegrityError", "try-later", std::move(fields));
+        crosstive::throwError(rt, module, "AppIntegrityError", "network", std::move(fields));
       case 4:
         crosstive::throwError(rt, module, "AppIntegrityError", "play-unavailable", std::move(fields));
       case 5:
@@ -43,12 +43,12 @@ struct AppIntegrityErrorCodec {
 
 namespace crosstive::generated::app_integrity {
 
-jsi::Value available_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+jsi::Value isAvailable_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS
-  crosstive::requireArgs(rt, count, 0, "AppIntegrity.available");
+  crosstive::requireArgs(rt, count, 0, "AppIntegrity.isAvailable");
   bool out{};
   crosstive::Owned error(Abi::free);
-  int32_t status = cts_app_integrity_available(&out, error.ptr(), error.len());
+  int32_t status = cts_app_integrity_is_available(&out, error.ptr(), error.len());
   if (status != crosstive::kOk) {
     crosstive::fail<Abi, crosstive::NoError>(rt, status, error);
   }
@@ -159,7 +159,7 @@ CrosstiveAppIntegrity::CrosstiveAppIntegrity(std::shared_ptr<facebook::react::Ca
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS
   session = std::make_shared<crosstive::Session<&cts_app_integrity_javascript_stopped>>();
 #endif
-  methodMap_["available"] = MethodMetadata{0, crosstive::generated::app_integrity::available_};
+  methodMap_["isAvailable"] = MethodMetadata{0, crosstive::generated::app_integrity::isAvailable_};
   methodMap_["createKeyIOS"] = MethodMetadata{0, crosstive::generated::app_integrity::createKeyIOS_};
   methodMap_["attestKeyIOS"] = MethodMetadata{2, crosstive::generated::app_integrity::attestKeyIOS_};
   methodMap_["signIOS"] = MethodMetadata{2, crosstive::generated::app_integrity::signIOS_};

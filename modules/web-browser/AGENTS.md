@@ -12,7 +12,7 @@ This file holds what is specific to WebBrowser.
 - **iOS tints the bars below iOS 26 only.** `preferredBarTintColor` and
   `preferredControlTintColor` are deprecated in iOS 26, whose bars are glass.
   A color is still checked on every version, so a bad one rejects with
-  `invalid-option` everywhere.
+  `invalid-input` everywhere.
 - **iOS `open` resolves once the page is gone**, not when Safari reports Done:
   Apple documents that the page closes itself upon
   `safariViewControllerDidFinish`, and an `open` right after it would find the
@@ -24,7 +24,7 @@ This file holds what is specific to WebBrowser.
   `busy`.
 - **iOS `https` redirects need iOS 17.4** (`ASWebAuthenticationSession.Callback`).
   The older initializer takes a scheme only, so an `https` redirect fails with
-  `invalid-url` there.
+  `invalid-input` there.
 - **`dismiss` also ends `authenticate`**, which returns `null`: iOS cancels
   the session.
 - **Android has no close event for a Custom Tab.** `open` resolves when an

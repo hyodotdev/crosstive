@@ -23,7 +23,7 @@ This file holds what is specific to Video, a module whose only surface is the
   `Handler`, `setInterval`) and only in state `playing`.
 - **A seek before the video is ready** is kept and applied once it is, and
   only the last of several seeks reports `seeked`. On iOS that includes a seek
-  made while the `startAt` seek is on its way.
+  made while the `startPositionMs` seek is on its way.
 - **`loaded` comes once per source.** Only a new source forgets it, a pending
   seek, and the position to resume at; reloading the same source on Android
   after the view came back to a window does not.
@@ -75,6 +75,6 @@ This file holds what is specific to Video, a module whose only surface is the
 - **Verify:** Swift type-checks for iOS and tvOS 15.1 and the newest SDK,
   Kotlin compiles with `-Werror` against Media3, `tsc` on `web/`, then the
   view checks in [`apps/example`](../../apps/example/README.md) on a device:
-  autoplay, `paused` toggles, a source change, seek before load, `repeat`
+  autoplay, `paused` toggles, a source change, seek before load, `repeats`
   without `ended`, full screen in and out, Picture in Picture, background
   pause, and removal while playing.

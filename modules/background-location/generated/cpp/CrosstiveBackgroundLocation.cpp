@@ -16,11 +16,11 @@ struct Abi {
   static constexpr crosstive::FreeFn free = &cts_background_location_free;
 };
 
-struct BackgroundLocationAccessNames {
+struct BackgroundLocationPermissionNames {
   static constexpr const char *names[] = {"always", "while-in-use", "denied", "not-asked"};
   static constexpr const char *expected = "'always', 'while-in-use', 'denied', or 'not-asked'";
 };
-using BackgroundLocationAccessCodec = crosstive::PlainEnum<BackgroundLocationAccessNames>;
+using BackgroundLocationPermissionCodec = crosstive::PlainEnum<BackgroundLocationPermissionNames>;
 
 struct TrackingAccuracyNames {
   static constexpr const char *names[] = {"low", "balanced", "high"};
@@ -29,6 +29,11 @@ struct TrackingAccuracyNames {
 using TrackingAccuracyCodec = crosstive::PlainEnum<TrackingAccuracyNames>;
 
 struct TrackingOptionsCodec {
+  static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
+  static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
+};
+
+struct TrackingNotificationCodec {
   static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
   static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
 };
@@ -50,18 +55,29 @@ struct AreaCrossingCodec {
 
 void TrackingOptionsCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
   auto object = crosstive::asObject(rt, value, what);
-  crosstive::Str::write(rt, object.getProperty(rt, "notificationTitle"), w, "notificationTitle");
-  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "notificationText"), w, "notificationText");
+  TrackingNotificationCodec::write(rt, object.getProperty(rt, "notificationAndroid"), w, "notificationAndroid");
   crosstive::Opt<TrackingAccuracyCodec>::write(rt, object.getProperty(rt, "accuracy"), w, "accuracy");
   crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "distance"), w, "distance");
 }
 
 jsi::Value TrackingOptionsCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   jsi::Object object(rt);
-  object.setProperty(rt, "notificationTitle", crosstive::Str::read(rt, r));
-  object.setProperty(rt, "notificationText", crosstive::Opt<crosstive::Str>::read(rt, r));
+  object.setProperty(rt, "notificationAndroid", TrackingNotificationCodec::read(rt, r));
   object.setProperty(rt, "accuracy", crosstive::Opt<TrackingAccuracyCodec>::read(rt, r));
   object.setProperty(rt, "distance", crosstive::Opt<crosstive::F64>::read(rt, r));
+  return object;
+}
+
+void TrackingNotificationCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
+  auto object = crosstive::asObject(rt, value, what);
+  crosstive::Str::write(rt, object.getProperty(rt, "title"), w, "title");
+  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "text"), w, "text");
+}
+
+jsi::Value TrackingNotificationCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
+  jsi::Object object(rt);
+  object.setProperty(rt, "title", crosstive::Str::read(rt, r));
+  object.setProperty(rt, "text", crosstive::Opt<crosstive::Str>::read(rt, r));
   return object;
 }
 
@@ -73,7 +89,7 @@ void TrackedPositionCodec::write(jsi::Runtime &rt, const jsi::Value &value, cros
   crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "altitude"), w, "altitude");
   crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "speed"), w, "speed");
   crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "course"), w, "course");
-  crosstive::F64::write(rt, object.getProperty(rt, "time"), w, "time");
+  crosstive::F64::write(rt, object.getProperty(rt, "at"), w, "at");
 }
 
 jsi::Value TrackedPositionCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
@@ -84,7 +100,7 @@ jsi::Value TrackedPositionCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   object.setProperty(rt, "altitude", crosstive::Opt<crosstive::F64>::read(rt, r));
   object.setProperty(rt, "speed", crosstive::Opt<crosstive::F64>::read(rt, r));
   object.setProperty(rt, "course", crosstive::Opt<crosstive::F64>::read(rt, r));
-  object.setProperty(rt, "time", crosstive::F64::read(rt, r));
+  object.setProperty(rt, "at", crosstive::F64::read(rt, r));
   return object;
 }
 
@@ -109,14 +125,14 @@ void AreaCrossingCodec::write(jsi::Runtime &rt, const jsi::Value &value, crossti
   auto object = crosstive::asObject(rt, value, what);
   crosstive::Str::write(rt, object.getProperty(rt, "id"), w, "id");
   crosstive::Bool::write(rt, object.getProperty(rt, "entered"), w, "entered");
-  crosstive::F64::write(rt, object.getProperty(rt, "time"), w, "time");
+  crosstive::F64::write(rt, object.getProperty(rt, "at"), w, "at");
 }
 
 jsi::Value AreaCrossingCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   jsi::Object object(rt);
   object.setProperty(rt, "id", crosstive::Str::read(rt, r));
   object.setProperty(rt, "entered", crosstive::Bool::read(rt, r));
-  object.setProperty(rt, "time", crosstive::F64::read(rt, r));
+  object.setProperty(rt, "at", crosstive::F64::read(rt, r));
   return object;
 }
 
@@ -127,12 +143,12 @@ struct BackgroundLocationErrorCodec {
       case 0:
         crosstive::throwError(rt, module, "BackgroundLocationError", "permission-denied", std::move(fields));
       case 1:
-        crosstive::throwError(rt, module, "BackgroundLocationError", "not-visible", std::move(fields));
+        crosstive::throwError(rt, module, "BackgroundLocationError", "busy", std::move(fields));
       case 2:
         crosstive::throwError(rt, module, "BackgroundLocationError", "unavailable", std::move(fields));
       case 3:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
-        crosstive::throwError(rt, module, "BackgroundLocationError", "invalid-area", std::move(fields));
+        crosstive::throwError(rt, module, "BackgroundLocationError", "invalid-input", std::move(fields));
       case 4:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "BackgroundLocationError", "failed", std::move(fields));
@@ -163,7 +179,7 @@ jsi::Value requestPermission_(jsi::Runtime &rt, react::TurboModule &turboModule,
   crosstive::requireArgs(rt, count, 0, "BackgroundLocation.requestPermission");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_background_location_request_permission(context, &crosstive::complete<Abi, BackgroundLocationAccessCodec, crosstive::NoError>);
+    cts_background_location_request_permission(context, &crosstive::complete<Abi, BackgroundLocationPermissionCodec, crosstive::NoError>);
   });
 #else
   return crosstive::rejectUnavailable(rt, Abi::name, "requestPermission");
@@ -175,7 +191,7 @@ jsi::Value permission_(jsi::Runtime &rt, react::TurboModule &turboModule, const 
   crosstive::requireArgs(rt, count, 0, "BackgroundLocation.permission");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_background_location_permission(context, &crosstive::complete<Abi, BackgroundLocationAccessCodec, crosstive::NoError>);
+    cts_background_location_permission(context, &crosstive::complete<Abi, BackgroundLocationPermissionCodec, crosstive::NoError>);
   });
 #else
   return crosstive::rejectUnavailable(rt, Abi::name, "permission");
@@ -208,15 +224,15 @@ jsi::Value stop_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::V
 #endif
 }
 
-jsi::Value tracking_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+jsi::Value isTracking_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS
-  crosstive::requireArgs(rt, count, 0, "BackgroundLocation.tracking");
+  crosstive::requireArgs(rt, count, 0, "BackgroundLocation.isTracking");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_background_location_tracking(context, &crosstive::complete<Abi, crosstive::Bool, crosstive::NoError>);
+    cts_background_location_is_tracking(context, &crosstive::complete<Abi, crosstive::Bool, crosstive::NoError>);
   });
 #else
-  return crosstive::rejectUnavailable(rt, Abi::name, "tracking");
+  return crosstive::rejectUnavailable(rt, Abi::name, "isTracking");
 #endif
 }
 
@@ -277,7 +293,7 @@ CrosstiveBackgroundLocation::CrosstiveBackgroundLocation(std::shared_ptr<faceboo
   methodMap_["permission"] = MethodMetadata{0, crosstive::generated::background_location::permission_};
   methodMap_["start"] = MethodMetadata{1, crosstive::generated::background_location::start_};
   methodMap_["stop"] = MethodMetadata{0, crosstive::generated::background_location::stop_};
-  methodMap_["tracking"] = MethodMetadata{0, crosstive::generated::background_location::tracking_};
+  methodMap_["isTracking"] = MethodMetadata{0, crosstive::generated::background_location::isTracking_};
   methodMap_["onMoved"] = MethodMetadata{1, crosstive::generated::background_location::onMoved_};
   methodMap_["setAreas"] = MethodMetadata{1, crosstive::generated::background_location::setAreas_};
   methodMap_["areas"] = MethodMetadata{0, crosstive::generated::background_location::areas_};

@@ -24,7 +24,7 @@ pub trait VideoCompressor {
 
     /// Emits a few times a second while a video is compressed.
     #[crosstive::event]
-    fn progress(&self) -> CompressProgress;
+    fn progressed(&self) -> CompressProgress;
 }
 
 /// How small to make a video.
@@ -58,7 +58,7 @@ pub struct VideoMetadata {
 #[crosstive::record]
 pub struct CompressProgress {
     /// From `0` to `1`.
-    pub fraction: f64,
+    pub progress: f64,
 }
 
 /// Why a VideoCompressor operation failed.

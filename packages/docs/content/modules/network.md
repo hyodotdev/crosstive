@@ -138,18 +138,18 @@ import { Network } from "@crosstive/network";
 
 if (Platform.OS !== "web") {
   const mobile = await Network.cellular();
-  // {generation: "fifth", carrier: "SKTelecom", country: "KR", operatorCode: "45005"}
+  // {generation: "fifth", carrierAndroid: "SKTelecom", countryAndroid: "KR", operatorCodeAndroid: "45005"}
   const slow =
     mobile?.generation === "second" || mobile?.generation === "third";
 }
 ```
 
-| Field          | iOS                    | Android                                                                  |
-| -------------- | ---------------------- | ------------------------------------------------------------------------ |
-| `generation`   | `second` to `fifth`    | From Android 13, else `null`. 5G that runs over a 4G network is `fourth` |
-| `carrier`      | `null`: Apple hides it | The name of the network's operator                                       |
-| `country`      | `null`                 | Where the network is, which differs from the SIM's country while roaming |
-| `operatorCode` | `null`                 | The mobile country code and network code together                        |
+| Field                 | iOS                    | Android                                                                  |
+| --------------------- | ---------------------- | ------------------------------------------------------------------------ |
+| `generation`          | `second` to `fifth`    | From Android 13, else `null`. 5G that runs over a 4G network is `fourth` |
+| `carrierAndroid`      | `null`: Apple hides it | The name of the network's operator                                       |
+| `countryAndroid`      | `null`                 | Where the network is, which differs from the SIM's country while roaming |
+| `operatorCodeAndroid` | `null`                 | The mobile country code and network code together                        |
 
 ## The device's IP address
 
@@ -171,7 +171,7 @@ if (Platform.OS !== "web") {
 
 ## Airplane mode on Android
 
-`airplaneModeAndroid()` tells why there is no network, so the app can say
+`isAirplaneModeAndroid()` tells why there is no network, so the app can say
 "Turn off airplane mode" instead of "You are offline". The user can turn Wi-Fi
 back on in airplane mode, so it is not the same as `connected: false`.
 
@@ -181,7 +181,7 @@ import { Network } from "@crosstive/network";
 
 const { connected } = await Network.state();
 if (!connected && Platform.OS === "android") {
-  const airplane = await Network.airplaneModeAndroid();
+  const airplane = await Network.isAirplaneModeAndroid();
   Alert.alert(airplane ? "Turn off airplane mode" : "You are offline");
 }
 ```
@@ -213,6 +213,6 @@ iOS does not let an app read airplane mode.
   resolves with `connected: false` and `kind: "none"`. The only error is
   `unavailable`, from a member the platform does not have.
 
-| Code          | When                                                                                                |
-| ------------- | --------------------------------------------------------------------------------------------------- |
-| `unavailable` | `ipAddress` on the web; `cellular` on tvOS and the web; `airplaneModeAndroid` on iOS, tvOS, the web |
+| Code          | When                                                                                                  |
+| ------------- | ----------------------------------------------------------------------------------------------------- |
+| `unavailable` | `ipAddress` on the web; `cellular` on tvOS and the web; `isAirplaneModeAndroid` on iOS, tvOS, the web |

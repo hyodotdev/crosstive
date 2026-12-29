@@ -47,17 +47,17 @@ data class CellularNetwork(
      * The carrier's name, such as `SKTelecom`. `None` on iOS, which no
      * longer tells it.
      */
-    val carrier: String?,
+    val carrierAndroid: String?,
     /**
      * The country of the network, not of the SIM, as a two-letter ISO 3166
      * code such as `KR`. `None` on iOS.
      */
-    val country: String?,
+    val countryAndroid: String?,
     /**
      * The mobile country code and network code together, such as `45005`.
      * `None` on iOS.
      */
-    val operatorCode: String?,
+    val operatorCodeAndroid: String?,
 )
 
 /** A generation of mobile networks. */
@@ -111,7 +111,7 @@ interface NetworkSpec {
      * Whether airplane mode is on. Wi-Fi can still be connected while it
      * is.
      */
-    suspend fun airplaneModeAndroid(): Boolean
+    suspend fun isAirplaneModeAndroid(): Boolean
 
     /**
      * The mobile network the device is registered in, whether or not the
@@ -155,16 +155,16 @@ internal fun WireReader.networkState(): NetworkState = NetworkState(
 
 internal fun WireWriter.cellularNetwork(value: CellularNetwork) {
     option(value.generation) { cellularGeneration(it) }
-    option(value.carrier) { string(it) }
-    option(value.country) { string(it) }
-    option(value.operatorCode) { string(it) }
+    option(value.carrierAndroid) { string(it) }
+    option(value.countryAndroid) { string(it) }
+    option(value.operatorCodeAndroid) { string(it) }
 }
 
 internal fun WireReader.cellularNetwork(): CellularNetwork = CellularNetwork(
     generation = option { cellularGeneration() },
-    carrier = option { string() },
-    country = option { string() },
-    operatorCode = option { string() },
+    carrierAndroid = option { string() },
+    countryAndroid = option { string() },
+    operatorCodeAndroid = option { string() },
 )
 
 internal fun WireWriter.cellularGeneration(value: CellularGeneration) = i32(value.ordinal)

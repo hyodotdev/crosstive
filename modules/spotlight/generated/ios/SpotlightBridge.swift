@@ -77,13 +77,13 @@ public func cts_spotlight_remove_group(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int
     }
 }
 
-@_cdecl("cts_spotlight_remove_all")
-public func cts_spotlight_remove_all(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
+@_cdecl("cts_spotlight_clear")
+public func cts_spotlight_clear(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
     calls.start {
         guard let module = completion.module(instance) else { return }
         do throws(SpotlightError) {
-            try await module.removeAll()
+            try await module.clear()
             completion.resolve()
         } catch {
             completion.reject(error)

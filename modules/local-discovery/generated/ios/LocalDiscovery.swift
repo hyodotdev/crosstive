@@ -101,10 +101,12 @@ public enum LocalDiscoveryError: Error, Equatable, Sendable {
     /// This platform cannot look for services.
     case unavailable
     /// The type is not one such as `_ipp._tcp`.
-    case invalidType
+    ///
+    /// - `message`: Which value, and why.
+    case invalidInput(message: String)
     /// The app may not do this: the user said no to the local network, or on
     /// iOS the type is missing from `NSBonjourServices`.
-    case notAllowed
+    case permissionDenied
     /// The service does not answer.
     case notFound
     /// The operating system reported a failure.
@@ -117,8 +119,11 @@ extension LocalDiscoveryError: Wire {
     public init(from reader: inout WireReader) throws {
         switch try UInt32(from: &reader) {
         case 0: self = .unavailable
-        case 1: self = .invalidType
-        case 2: self = .notAllowed
+        case 1:
+            self = .invalidInput(
+                message: try String(from: &reader)
+            )
+        case 2: self = .permissionDenied
         case 3: self = .notFound
         case 4:
             self = .failed(
@@ -132,9 +137,10 @@ extension LocalDiscoveryError: Wire {
         switch self {
         case .unavailable:
             UInt32(0).write(to: &writer)
-        case .invalidType:
+        case let .invalidInput(message):
             UInt32(1).write(to: &writer)
-        case .notAllowed:
+            message.write(to: &writer)
+        case .permissionDenied:
             UInt32(2).write(to: &writer)
         case .notFound:
             UInt32(3).write(to: &writer)

@@ -75,7 +75,8 @@ export async function pickRingtone(): Promise<string | null> {
     const uri = extras["android.intent.extra.ringtone.PICKED_URI"];
     return completed && typeof uri === "string" ? uri : null;
   } catch (error) {
-    if (error instanceof IntentsError && error.code === "no-app") return null;
+    if (error instanceof IntentsError && error.code === "unavailable")
+      return null;
     throw error;
   }
 }
@@ -104,20 +105,21 @@ No other list works, such as one that mixes texts and numbers.
 
 ## Errors
 
-| Code              | When                                                                            |
-| ----------------- | ------------------------------------------------------------------------------- |
-| `no-app`          | No app opens this, or the app of `packageName` is not installed                 |
-| `not-allowed`     | The screen is not open to other apps, or needs a permission; `message` names it |
-| `busy`            | Your app is not on screen, or a screen that `start` opened still is             |
-| `file-unreadable` | `data` names a file that is not there                                           |
+| Code                | When                                                                            |
+| ------------------- | ------------------------------------------------------------------------------- |
+| `unavailable`       | No app opens this, or the app of `packageName` is not installed                 |
+| `permission-denied` | The screen is not open to other apps, or needs a permission; `message` names it |
+| `busy`              | Your app is not on screen, or a screen that `start` opened still is             |
+| `invalid-input`     | A value of the intent is wrong; `message` says which                            |
+| `unreadable`        | `data` names a file that is not there                                           |
 
 Android 11 and later hide which apps are installed, so there is no call that
-asks first. Open the intent, and handle `no-app`. On Android 11 and 12 `openApp` can
-fail with `no-app` for an app that is installed but hidden from yours.
+asks first. Open the intent, and handle `unavailable`. On Android 11 and 12 `openApp` can
+fail with `unavailable` for an app that is installed but hidden from yours.
 
 `className` names a screen of the app in `packageName`, so set both. A call with
-`className` alone, or with a list that [extras](#extras) cannot hold, rejects with
-the code `internal`. That error is a `CrosstiveError`, not an `IntentsError`.
+`className` alone, or with a list that [extras](#extras) cannot hold, fails with
+`invalid-input`.
 
 A screen may need a permission of your app: `android.intent.action.SET_ALARM`
 needs `com.android.alarm.permission.SET_ALARM`. Add it under

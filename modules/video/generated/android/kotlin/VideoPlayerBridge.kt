@@ -42,8 +42,8 @@ internal object VideoPlayerBridge {
     }
 
     @JvmStatic
-    fun videoViewCallSeek(a0: Int, a1: Double) {
-        videoViews.command(a0) { it.seek(a1) }
+    fun videoViewCallSeekTo(a0: Int, a1: Double) {
+        videoViews.command(a0) { it.seekTo(a1) }
     }
 
     @JvmStatic

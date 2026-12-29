@@ -43,7 +43,7 @@ Which page to open.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `appStoreId` | `string \| null` | The app's numeric App Store ID, such as `"1234567890"`. iOS needs it: an app cannot read its own ID. Android uses the app's package name and ignores it. |
+| `appStoreIdIOS` | `string \| null` | The app's numeric App Store ID, such as `"1234567890"`. iOS needs it: an app cannot read its own ID. Android uses the app's package name and ignores it. |
 | `writeReview` | `boolean \| null` | Whether to open the form that writes a review. `false` unless set. |
 
 ### Errors
@@ -55,5 +55,5 @@ Why a StoreReview operation failed.
 | `code` | Fields | Description |
 | --- | --- | --- |
 | `busy` |  | The app is not on screen. |
-| `unavailable` |  | The device has no store that can do it: no Google Play, or `appStoreId` is missing or not a number on iOS. |
+| `unavailable` |  | The device has no store that can do it: no Google Play, or `appStoreIdIOS` is missing or not a number on iOS. |
 | `failed` | `message: string` | The store reported a failure. |

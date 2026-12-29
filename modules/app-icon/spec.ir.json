@@ -65,7 +65,7 @@
           "docs": "The app came with no icon of this name."
         },
         {
-          "name": "NotVisible",
+          "name": "Busy",
           "docs": "The app is not on screen."
         },
         {

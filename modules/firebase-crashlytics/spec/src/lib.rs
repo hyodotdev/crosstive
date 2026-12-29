@@ -20,8 +20,8 @@ pub trait FirebaseCrashlytics {
     fn log(&self, message: String);
 
     /// Sets the ID that reports carry, so a user's crashes can be found.
-    /// An empty text removes it. Do not use a name or an email address.
-    async fn set_user_id(&self, id: String) -> Result<(), FirebaseCrashlyticsError>;
+    /// `None` removes it. Do not use a name or an email address.
+    async fn set_user_id(&self, id: Option<String>) -> Result<(), FirebaseCrashlyticsError>;
 
     /// Sets values that reports carry, up to 64 keys.
     async fn set_attributes(
@@ -35,10 +35,10 @@ pub trait FirebaseCrashlytics {
     async fn set_collection_enabled(&self, enabled: bool) -> Result<(), FirebaseCrashlyticsError>;
 
     /// Whether collection is on.
-    async fn collection_enabled(&self) -> Result<bool, FirebaseCrashlyticsError>;
+    async fn is_collection_enabled(&self) -> Result<bool, FirebaseCrashlyticsError>;
 
     /// Whether the app crashed the last time it ran.
-    async fn crashed_last_run(&self) -> Result<bool, FirebaseCrashlyticsError>;
+    async fn did_crash_last_run(&self) -> Result<bool, FirebaseCrashlyticsError>;
 
     /// Whether reports wait on the device because collection is off.
     async fn has_unsent_reports(&self) -> Result<bool, FirebaseCrashlyticsError>;
@@ -47,7 +47,7 @@ pub trait FirebaseCrashlytics {
     async fn send_unsent_reports(&self) -> Result<(), FirebaseCrashlyticsError>;
 
     /// Deletes the waiting reports.
-    async fn delete_unsent_reports(&self) -> Result<(), FirebaseCrashlyticsError>;
+    async fn remove_unsent_reports(&self) -> Result<(), FirebaseCrashlyticsError>;
 
     /// Crashes the app in native code, to test the setup.
     fn crash(&self);

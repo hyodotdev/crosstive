@@ -9,10 +9,8 @@ import kotlinx.coroutines.flow.Flow
 
 /** How to follow the device. */
 data class TrackingOptions(
-    /** The title of the notification that Android shows while it goes on. */
-    val notificationTitle: String,
-    /** Its text. */
-    val notificationText: String?,
+    /** The notification that Android shows while it goes on. */
+    val notificationAndroid: TrackingNotification,
     /** How exact the positions are. `Balanced` unless set. */
     val accuracy: TrackingAccuracy?,
     /**
@@ -20,6 +18,14 @@ data class TrackingOptions(
      * set.
      */
     val distance: Double?,
+)
+
+/** What the user reads while Android tells the app where the device is. */
+data class TrackingNotification(
+    /** The title. */
+    val title: String,
+    /** The text below it. */
+    val text: String?,
 )
 
 /** Where the device was. */
@@ -40,7 +46,7 @@ data class TrackedPosition(
      */
     val course: Double?,
     /** When the device was there, in milliseconds since 1970. */
-    val time: Double,
+    val at: Double,
 )
 
 /** A circle on the map. */
@@ -65,11 +71,11 @@ data class AreaCrossing(
     /** `true` when it entered, `false` when it left. */
     val entered: Boolean,
     /** When, in milliseconds since 1970. */
-    val time: Double,
+    val at: Double,
 )
 
 /** When the app may read the location. */
-enum class BackgroundLocationAccess {
+enum class BackgroundLocationPermission {
     /** Always, also when the app is closed. */
     ALWAYS,
     /** While the app is on screen, and while `start` goes on. */
@@ -95,14 +101,14 @@ sealed class BackgroundLocationError : Exception() {
     /** The user did not allow what the call needs. */
     class PermissionDenied : BackgroundLocationError()
     /** `start` was called while the app is not on screen. */
-    class NotVisible : BackgroundLocationError()
+    class Busy : BackgroundLocationError()
     /** Location is turned off, or the device has no source for it. */
     class Unavailable : BackgroundLocationError()
     /**
      * An area is not valid, or there are more than the system takes: 20 on
      * iOS, 100 on Android.
      */
-    class InvalidArea(
+    class InvalidInput(
         /** Which one, and why. */
         override val message: String,
     ) : BackgroundLocationError()
@@ -130,10 +136,10 @@ interface BackgroundLocationSpec {
      * must have allowed the location while the app is in use before, or is
      * asked for that first. Android 11 and later opens the settings.
      */
-    suspend fun requestPermission(): BackgroundLocationAccess
+    suspend fun requestPermission(): BackgroundLocationPermission
 
     /** Returns the access without asking. */
-    suspend fun permission(): BackgroundLocationAccess
+    suspend fun permission(): BackgroundLocationPermission
 
     /**
      * Follows the device until `stop`, also in the background, and reports it
@@ -147,7 +153,7 @@ interface BackgroundLocationSpec {
     suspend fun stop()
 
     /** Whether `start` still follows the device. */
-    suspend fun tracking(): Boolean
+    suspend fun isTracking(): Boolean
 
     /**
      * The device moved. Listen in a file that `index.js` imports, not in a
@@ -188,17 +194,25 @@ interface BackgroundLocationSpec {
 }
 
 internal fun WireWriter.trackingOptions(value: TrackingOptions) {
-    string(value.notificationTitle)
-    option(value.notificationText) { string(it) }
+    trackingNotification(value.notificationAndroid)
     option(value.accuracy) { trackingAccuracy(it) }
     option(value.distance) { f64(it) }
 }
 
 internal fun WireReader.trackingOptions(): TrackingOptions = TrackingOptions(
-    notificationTitle = string(),
-    notificationText = option { string() },
+    notificationAndroid = trackingNotification(),
     accuracy = option { trackingAccuracy() },
     distance = option { f64() },
+)
+
+internal fun WireWriter.trackingNotification(value: TrackingNotification) {
+    string(value.title)
+    option(value.text) { string(it) }
+}
+
+internal fun WireReader.trackingNotification(): TrackingNotification = TrackingNotification(
+    title = string(),
+    text = option { string() },
 )
 
 internal fun WireWriter.trackedPosition(value: TrackedPosition) {
@@ -208,7 +222,7 @@ internal fun WireWriter.trackedPosition(value: TrackedPosition) {
     option(value.altitude) { f64(it) }
     option(value.speed) { f64(it) }
     option(value.course) { f64(it) }
-    f64(value.time)
+    f64(value.at)
 }
 
 internal fun WireReader.trackedPosition(): TrackedPosition = TrackedPosition(
@@ -218,7 +232,7 @@ internal fun WireReader.trackedPosition(): TrackedPosition = TrackedPosition(
     altitude = option { f64() },
     speed = option { f64() },
     course = option { f64() },
-    time = f64(),
+    at = f64(),
 )
 
 internal fun WireWriter.area(value: Area) {
@@ -238,19 +252,19 @@ internal fun WireReader.area(): Area = Area(
 internal fun WireWriter.areaCrossing(value: AreaCrossing) {
     string(value.id)
     bool(value.entered)
-    f64(value.time)
+    f64(value.at)
 }
 
 internal fun WireReader.areaCrossing(): AreaCrossing = AreaCrossing(
     id = string(),
     entered = bool(),
-    time = f64(),
+    at = f64(),
 )
 
-internal fun WireWriter.backgroundLocationAccess(value: BackgroundLocationAccess) = i32(value.ordinal)
+internal fun WireWriter.backgroundLocationPermission(value: BackgroundLocationPermission) = i32(value.ordinal)
 
-internal fun WireReader.backgroundLocationAccess(): BackgroundLocationAccess =
-    BackgroundLocationAccess.entries.getOrNull(i32()) ?: throw WireException("unknown `BackgroundLocationAccess` variant")
+internal fun WireReader.backgroundLocationPermission(): BackgroundLocationPermission =
+    BackgroundLocationPermission.entries.getOrNull(i32()) ?: throw WireException("unknown `BackgroundLocationPermission` variant")
 
 internal fun WireWriter.trackingAccuracy(value: TrackingAccuracy) = i32(value.ordinal)
 
@@ -262,13 +276,13 @@ internal fun WireWriter.backgroundLocationError(value: BackgroundLocationError) 
         is BackgroundLocationError.PermissionDenied -> {
             i32(0)
         }
-        is BackgroundLocationError.NotVisible -> {
+        is BackgroundLocationError.Busy -> {
             i32(1)
         }
         is BackgroundLocationError.Unavailable -> {
             i32(2)
         }
-        is BackgroundLocationError.InvalidArea -> {
+        is BackgroundLocationError.InvalidInput -> {
             i32(3)
             string(value.message)
         }
@@ -281,9 +295,9 @@ internal fun WireWriter.backgroundLocationError(value: BackgroundLocationError) 
 
 internal fun WireReader.backgroundLocationError(): BackgroundLocationError = when (i32()) {
     0 -> BackgroundLocationError.PermissionDenied()
-    1 -> BackgroundLocationError.NotVisible()
+    1 -> BackgroundLocationError.Busy()
     2 -> BackgroundLocationError.Unavailable()
-    3 -> BackgroundLocationError.InvalidArea(
+    3 -> BackgroundLocationError.InvalidInput(
         message = string(),
     )
     4 -> BackgroundLocationError.Failed(

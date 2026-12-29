@@ -16,7 +16,7 @@
       "returns": {
         "kind": "unit"
       },
-      "error": "AdsError"
+      "error": "GoogleMobileAdsError"
     },
     {
       "name": "configure",
@@ -34,7 +34,7 @@
       "returns": {
         "kind": "unit"
       },
-      "error": "AdsError"
+      "error": "GoogleMobileAdsError"
     },
     {
       "name": "update_consent",
@@ -53,7 +53,7 @@
         "kind": "record",
         "name": "ConsentState"
       },
-      "error": "AdsError"
+      "error": "GoogleMobileAdsError"
     },
     {
       "name": "show_consent_form",
@@ -64,7 +64,7 @@
         "kind": "record",
         "name": "ConsentState"
       },
-      "error": "AdsError"
+      "error": "GoogleMobileAdsError"
     },
     {
       "name": "show_privacy_options",
@@ -75,7 +75,7 @@
         "kind": "record",
         "name": "ConsentState"
       },
-      "error": "AdsError"
+      "error": "GoogleMobileAdsError"
     },
     {
       "name": "consent",
@@ -125,10 +125,10 @@
       "returns": {
         "kind": "unit"
       },
-      "error": "AdsError"
+      "error": "GoogleMobileAdsError"
     },
     {
-      "name": "loaded",
+      "name": "is_loaded",
       "kind": "async",
       "docs": "Whether `load` holds an ad for this unit that can still be shown.",
       "params": [
@@ -162,7 +162,7 @@
           "name": "AdReward"
         }
       },
-      "error": "AdsError"
+      "error": "GoogleMobileAdsError"
     },
     {
       "name": "open_ad_inspector",
@@ -172,7 +172,7 @@
       "returns": {
         "kind": "unit"
       },
-      "error": "AdsError"
+      "error": "GoogleMobileAdsError"
     },
     {
       "name": "paid",
@@ -231,7 +231,7 @@
           }
         },
         {
-          "name": "impression",
+          "name": "impression_recorded",
           "kind": "event",
           "docs": "The ad was seen.",
           "params": [],
@@ -297,7 +297,7 @@
           }
         },
         {
-          "name": "impression",
+          "name": "impression_recorded",
           "kind": "event",
           "docs": "The ad was seen.",
           "params": [],
@@ -849,9 +849,12 @@
         {
           "name": "media_aspect_ratio",
           "type": {
-            "kind": "f64"
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
           },
-          "docs": "Width of the picture or video divided by its height, or `0` when\nthe ad has none."
+          "docs": "Width of the picture or video divided by its height, or `None`\nwhen the ad has none."
         },
         {
           "name": "height",
@@ -1048,7 +1051,7 @@
   ],
   "errors": [
     {
-      "name": "AdsError",
+      "name": "GoogleMobileAdsError",
       "docs": "Why a GoogleMobileAds operation failed.",
       "variants": [
         {
@@ -1080,6 +1083,19 @@
                 "kind": "string"
               },
               "docs": "What Google reported."
+            }
+          ]
+        },
+        {
+          "name": "InvalidInput",
+          "docs": "The volume is not from `0` to `1`.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "Which one, and why."
             }
           ]
         },

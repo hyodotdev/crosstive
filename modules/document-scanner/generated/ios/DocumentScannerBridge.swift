@@ -25,12 +25,12 @@ public func cts_document_scanner_javascript_stopped() {
     instance.module?.javaScriptStopped()
 }
 
-@_cdecl("cts_document_scanner_available")
-public func cts_document_scanner_available(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
+@_cdecl("cts_document_scanner_is_available")
+public func cts_document_scanner_is_available(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
     calls.start {
         guard let module = completion.module(instance) else { return }
-        completion.resolve(await module.available())
+        completion.resolve(await module.isAvailable())
     }
 }
 

@@ -18,16 +18,16 @@ export type DigestAlgorithm =
 /** Code of a {@link CryptoError}. */
 export type CryptoErrorCode =
   /** The requested length is above the limit for one call. */
-  | 'length-too-large'
+  | 'too-large'
   /** The key of `encrypt` or `decrypt` does not have 16 or 32 bytes. */
-  | 'invalid-key'
+  | 'invalid-input'
   /**
    * The data is not what `encrypt` returned with this key, or it was
    * changed.
    */
   | 'decryption-failed'
   /** The operating system could not provide random bytes. */
-  | 'random-unavailable';
+  | 'failed';
 
 /** Why a Crypto operation failed. */
 export class CryptoError extends CrosstiveError {}
@@ -36,7 +36,7 @@ export interface CryptoError {
   /**
    * Largest length one call accepts.
    *
-   * Set when `code` is `length-too-large`.
+   * Set when `code` is `too-large`.
    */
   readonly max?: number;
 }
@@ -94,8 +94,7 @@ export interface CryptoModule {
 /** Hashing, encryption, and secure random values, implemented in Rust. */
 export const Crypto: CryptoModule = requireModule<CryptoModule>('Crypto', {CryptoError}, {
   CryptoError: {
-    "length-too-large": "The requested length is above the limit for one call.",
-    "invalid-key": "The key of `encrypt` or `decrypt` does not have 16 or 32 bytes.",
+    "too-large": "The requested length is above the limit for one call.",
     "decryption-failed": "The data is not what `encrypt` returned with this key, or it was changed.",
   },
 });

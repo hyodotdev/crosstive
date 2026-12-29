@@ -54,7 +54,7 @@ data class MeshGradientViewProps(
      * They change at once unless set, on iOS 17 and older, and when the user
      * asked for less motion.
      */
-    val transition: UInt?,
+    val transitionMs: UInt?,
 )
 
 /** A place in a view. */
@@ -170,14 +170,14 @@ interface VisualEffectsSpec {
      * Whether `GlassView` draws the system's Liquid Glass here: iOS and
      * Apple TV from version 26. Elsewhere it draws a blur.
      */
-    fun glassAvailable(): Boolean
+    fun isGlassAvailable(): Boolean
 
     /**
      * Whether the views blur what lies behind them here. `false` on
      * Android 11 and older and in a browser without `backdrop-filter`,
      * where they draw a denser color instead.
      */
-    fun blurAvailable(): Boolean
+    fun isBlurAvailable(): Boolean
 
     /**
      * Runs when the JavaScript that used the module is gone, such as on a
@@ -215,14 +215,14 @@ internal fun WireWriter.meshGradientViewProps(value: MeshGradientViewProps) {
     u32(value.columns)
     list(value.colors) { string(it) }
     option(value.points) { list(it) { meshPoint(it) } }
-    option(value.transition) { u32(it) }
+    option(value.transitionMs) { u32(it) }
 }
 
 internal fun WireReader.meshGradientViewProps(): MeshGradientViewProps = MeshGradientViewProps(
     columns = u32(),
     colors = list { string() },
     points = option { list { meshPoint() } },
-    transition = option { u32() },
+    transitionMs = option { u32() },
 )
 
 internal fun WireWriter.meshPoint(value: MeshPoint) {

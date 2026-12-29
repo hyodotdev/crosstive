@@ -46,9 +46,9 @@ export interface TextFrame {
 /** Code of a {@link TextRecognitionError}. */
 export type TextRecognitionErrorCode =
   /** There is no picture at the URI, or it cannot be opened. */
-  | 'image-unreadable'
+  | 'unreadable'
   /** None of the languages is one of `languages`. */
-  | 'unknown-language'
+  | 'unsupported-language'
   /**
    * Android could not download the reader: the device is offline, or has
    * no Google Play services.
@@ -96,8 +96,8 @@ export interface TextRecognitionModule {
  */
 export const TextRecognition: TextRecognitionModule = requireModule<TextRecognitionModule>('TextRecognition', {TextRecognitionError}, {
   TextRecognitionError: {
-    "image-unreadable": "There is no picture at the URI, or it cannot be opened.",
-    "unknown-language": "None of the languages is one of `languages`.",
+    "unreadable": "There is no picture at the URI, or it cannot be opened.",
+    "unsupported-language": "None of the languages is one of `languages`.",
     "unavailable": "Android could not download the reader: the device is offline, or has no Google Play services.",
   },
 });

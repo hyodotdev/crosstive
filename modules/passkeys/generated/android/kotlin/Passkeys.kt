@@ -21,7 +21,7 @@ sealed class PasskeysError : Exception() {
     /** The app is not on screen, or a sheet is already open. */
     class Busy : PasskeysError()
     /** The options lack something or hold a wrong value. */
-    class InvalidOptions(
+    class InvalidInput(
         /** What is wrong. */
         override val message: String,
     ) : PasskeysError()
@@ -45,7 +45,7 @@ sealed class PasskeysError : Exception() {
  */
 interface PasskeysSpec {
     /** Whether the system has passkeys at all. The user may still have none. */
-    fun supported(): Boolean
+    fun isAvailable(): Boolean
 
     /**
      * Asks the user to create a passkey, and returns what the server stores, or
@@ -85,7 +85,7 @@ internal fun WireWriter.passkeysError(value: PasskeysError) {
         is PasskeysError.Busy -> {
             i32(3)
         }
-        is PasskeysError.InvalidOptions -> {
+        is PasskeysError.InvalidInput -> {
             i32(4)
             string(value.message)
         }
@@ -101,7 +101,7 @@ internal fun WireReader.passkeysError(): PasskeysError = when (i32()) {
     1 -> PasskeysError.Exists()
     2 -> PasskeysError.NotFound()
     3 -> PasskeysError.Busy()
-    4 -> PasskeysError.InvalidOptions(
+    4 -> PasskeysError.InvalidInput(
         message = string(),
     )
     5 -> PasskeysError.Failed(

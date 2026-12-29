@@ -7,7 +7,7 @@
 #### `DatePickerView`
 
 A picker that sits in the screen. Android shows the calendar or the
-clock, and iOS the style `display` names.
+clock, and iOS the style `displayIOS` names.
 
 Available on Android, iOS, and Web only. On other platforms it draws nothing.
 
@@ -18,14 +18,14 @@ It also takes the props of React Native's `View`, and its size comes from
 | --- | --- | --- |
 | `value` | `string` | The value shown. The view shows what the app passes: pass the value `onChanged` reports to keep the user's choice. |
 | `mode?` | `DateMode \| null` | What the user chooses. `"date"` unless set. Android has no view for `"date-time"` and shows the date. |
-| `display?` | `PickerDisplay \| null` | How iOS draws the picker. `"wheels"` unless set. |
+| `displayIOS?` | `PickerDisplay \| null` | How iOS draws the picker. `"wheels"` unless set. |
 | `minimum?` | `string \| null` | The earliest value the user can choose. |
 | `maximum?` | `string \| null` | The latest value the user can choose. |
 | `locale?` | `string \| null` | A BCP 47 language tag, such as `ko-KR`. The app's language unless set. A browser always uses its own. |
 | `hour24?` | `boolean \| null` | Whether the clock has 24 hours. The user's setting unless set. A browser always follows its own setting. |
-| `minuteInterval?` | `number \| null` | Steps between minutes, a divisor of 60 up to `30`. `1` unless set. Only iOS applies it. |
+| `minuteIntervalIOS?` | `number \| null` | Steps between minutes, a divisor of 60 up to `30`. `1` unless set. Only iOS applies it. |
 | `accentColor?` | `string \| null` | Color of the chosen day and the controls, as `#RRGGBB`. iOS and the web. |
-| `appearance?` | `PickerAppearance \| null` | Light or dark. The app's appearance unless set. |
+| `dark?` | `boolean \| null` | Whether it is dark, light with `false`. The app's appearance unless set. |
 | `enabled?` | `boolean \| null` | Whether the user can change the value. `true` unless set. |
 | `onChanged?` | `(event: DateChange) => void` | The user chose another value. |
 
@@ -61,11 +61,11 @@ What `pick` shows.
 | `maximum` | `string \| null` | The latest value the user can choose. |
 | `locale` | `string \| null` | A BCP 47 language tag for the names and the order of the fields, such as `ko-KR`. The app's language unless set. A browser always uses its own. |
 | `hour24` | `boolean \| null` | Whether the clock has 24 hours. The user's setting unless set. A browser always follows its own setting. |
-| `minuteInterval` | `number \| null` | Steps between minutes the user can choose: a divisor of 60 up to `30`, such as `5` or `15`. `1` unless set. Only iOS applies it; every platform rejects another value with `"invalid-value"`. |
+| `minuteIntervalIOS` | `number \| null` | Steps between minutes the user can choose: a divisor of 60 up to `30`, such as `5` or `15`. `1` unless set. Only iOS applies it; every platform rejects another value with `"invalid-input"`. |
 | `title` | `string \| null` | Text above the picker. A browser shows none. |
 | `confirmText` | `string \| null` | Text of the button that confirms. The system's unless set, and always in a browser. |
 | `cancelText` | `string \| null` | Text of the button that cancels. The system's unless set, and always in a browser. |
-| `appearance` | `PickerAppearance \| null` | Light or dark. The app's appearance unless set. |
+| `dark` | `boolean \| null` | Whether it is dark, light with `false`. The app's appearance unless set. |
 
 #### `DatePickerViewProps`
 
@@ -75,14 +75,14 @@ What a `DatePickerView` shows.
 | --- | --- | --- |
 | `value` | `string` | The value shown. The view shows what the app passes: pass the value `onChanged` reports to keep the user's choice. |
 | `mode` | `DateMode \| null` | What the user chooses. `"date"` unless set. Android has no view for `"date-time"` and shows the date. |
-| `display` | `PickerDisplay \| null` | How iOS draws the picker. `"wheels"` unless set. |
+| `displayIOS` | `PickerDisplay \| null` | How iOS draws the picker. `"wheels"` unless set. |
 | `minimum` | `string \| null` | The earliest value the user can choose. |
 | `maximum` | `string \| null` | The latest value the user can choose. |
 | `locale` | `string \| null` | A BCP 47 language tag, such as `ko-KR`. The app's language unless set. A browser always uses its own. |
 | `hour24` | `boolean \| null` | Whether the clock has 24 hours. The user's setting unless set. A browser always follows its own setting. |
-| `minuteInterval` | `number \| null` | Steps between minutes, a divisor of 60 up to `30`. `1` unless set. Only iOS applies it. |
+| `minuteIntervalIOS` | `number \| null` | Steps between minutes, a divisor of 60 up to `30`. `1` unless set. Only iOS applies it. |
 | `accentColor` | `string \| null` | Color of the chosen day and the controls, as `#RRGGBB`. iOS and the web. |
-| `appearance` | `PickerAppearance \| null` | Light or dark. The app's appearance unless set. |
+| `dark` | `boolean \| null` | Whether it is dark, light with `false`. The app's appearance unless set. |
 | `enabled` | `boolean \| null` | Whether the user can change the value. `true` unless set. |
 
 #### `DateChange`
@@ -113,15 +113,6 @@ How iOS draws a picker in the screen.
 | `inline` | A calendar, and a clock field beside it. |
 | `compact` | A small label that opens the calendar when touched. |
 
-#### `PickerAppearance`
-
-Light or dark.
-
-| Value | Description |
-| --- | --- |
-| `light` | Dark text on a light background. |
-| `dark` | Light text on a dark background. |
-
 ### Errors
 
 #### `DatePickerError`
@@ -131,5 +122,5 @@ Why a DatePicker operation failed.
 | `code` | Fields | Description |
 | --- | --- | --- |
 | `busy` |  | The app is not on screen, or a picker is already open. |
-| `not-allowed` |  | The browser opens a picker only from the user's tap or key press, and `pick` was called outside one. |
-| `invalid-value` | `message: string` | A value is not in the form of its mode, `minimum` is after `maximum`, or `minuteInterval` is not a divisor of 60 up to `30`. |
+| `unavailable` |  | The browser opens a picker only from the user's tap or key press, and `pick` was called outside one. |
+| `invalid-input` | `message: string` | A value is not in the form of its mode, `minimum` is after `maximum`, or `minuteIntervalIOS` is not a divisor of 60 up to `30`. |

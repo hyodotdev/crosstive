@@ -201,11 +201,11 @@ Why a Sockets operation failed.
 | `code` | Fields | Description |
 | --- | --- | --- |
 | `unavailable` |  | This platform has no sockets. |
-| `unreachable` | `message: string` | There is no device with this name or address, or no network. |
+| `network` | `message: string` | There is no device with this name or address, or no network. |
 | `refused` |  | The device is there, but nothing listens on the port. |
 | `timed-out` |  | The other side did not answer in time. |
-| `not-trusted` | `message: string` | The server's certificate is not trusted, or it speaks no TLS. |
+| `untrusted` | `message: string` | The server's certificate is not trusted, or it speaks no TLS. |
 | `port-in-use` |  | Another app, or this one, uses the port. |
-| `not-allowed` | `message: string` | The system or the user does not let the app do this, such as when the user said no to the local network on iOS. |
+| `permission-denied` | `message: string` | The system or the user does not let the app do this, such as when the user said no to the local network on iOS. |
 | `closed` |  | The connection broke, or `close` was called before. |
 | `failed` | `message: string` | The operating system reported another failure. |

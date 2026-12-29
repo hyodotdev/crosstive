@@ -80,11 +80,11 @@ Available on Android and iOS only. On other platforms it rejects with a
 #### `setSessionTimeout`
 
 ```ts
-FirebaseAnalytics.setSessionTimeout(seconds: number): Promise<void>
+FirebaseAnalytics.setSessionTimeout(timeoutMs: number): Promise<void>
 ```
 
 Sets how long the app may stay away before a new session starts,
-in seconds. 30 minutes unless set.
+in milliseconds. 30 minutes unless set.
 
 Throws [`FirebaseAnalyticsError`](#firebaseanalyticserror).
 

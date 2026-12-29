@@ -36,23 +36,23 @@ internal object SpeechRecognitionBridge {
     fun javaScriptStopped() = module.javaScriptStopped()
 
     @JvmStatic
-    fun available(context: Long, done: Long) = calls.launch(context, done) {
-        val value = module.available(); encode { bool(value) }
+    fun isAvailable(context: Long, done: Long) = calls.launch(context, done) {
+        val value = module.isAvailable(); encode { bool(value) }
     }
 
     @JvmStatic
-    fun locales(context: Long, done: Long) = calls.launch(context, done) {
-        val value = module.locales(); encode { list(value) { string(it) } }
+    fun languages(context: Long, done: Long) = calls.launch(context, done) {
+        val value = module.languages(); encode { list(value) { string(it) } }
     }
 
     @JvmStatic
     fun requestPermission(context: Long, done: Long) = calls.launch(context, done) {
-        speechRecognitionErrorOr { val value = module.requestPermission(); encode { speechAccess(value) } }
+        speechRecognitionErrorOr { val value = module.requestPermission(); encode { speechRecognitionPermission(value) } }
     }
 
     @JvmStatic
     fun permission(context: Long, done: Long) = calls.launch(context, done) {
-        val value = module.permission(); encode { speechAccess(value) }
+        val value = module.permission(); encode { speechRecognitionPermission(value) }
     }
 
     @JvmStatic

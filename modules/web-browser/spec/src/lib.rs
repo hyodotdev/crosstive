@@ -41,15 +41,15 @@ pub struct BrowserOptions {
     /// Color of the bars on Android and on iOS before 26, as `#RRGGBB`.
     pub toolbar_color: Option<String>,
     /// Color of the buttons on iOS before 26, as `#RRGGBB`.
-    pub controls_color: Option<String>,
+    pub controls_color_ios: Option<String>,
     /// Whether Reader shows at once when the page has it. iOS only.
-    pub reader_mode: Option<bool>,
+    pub reader_mode_ios: Option<bool>,
     /// Whether the bars shrink while the page scrolls. `true` unless set.
     pub bar_collapsing: Option<bool>,
     /// Whether Android shows the page's title. `true` unless set.
-    pub show_title: Option<bool>,
+    pub show_title_android: Option<bool>,
     /// How iOS shows the page. `Sheet` unless set.
-    pub presentation: Option<BrowserPresentation>,
+    pub presentation_ios: Option<BrowserPresentation>,
 }
 
 /// How iOS shows the page.
@@ -76,12 +76,10 @@ pub enum WebBrowserError {
     /// The app is not on screen, or a page is already open.
     Busy,
     /// The URL is not one the browser opens: `open` takes `https://` and
-    /// `http://`.
-    InvalidUrl,
-    /// An option has a value the module cannot use, such as a color that
-    /// is not `#RRGGBB`.
-    InvalidOption {
-        /// Which option, and why.
+    /// `http://`. Or an option has a value the module cannot use, such as a
+    /// color that is not `#RRGGBB`.
+    InvalidInput {
+        /// Which value, and why.
         message: String,
     },
     /// The device has no browser that can show the page, or the browser

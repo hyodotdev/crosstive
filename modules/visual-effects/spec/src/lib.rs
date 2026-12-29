@@ -6,12 +6,12 @@
 pub trait VisualEffects {
     /// Whether `GlassView` draws the system's Liquid Glass here: iOS and
     /// Apple TV from version 26. Elsewhere it draws a blur.
-    fn glass_available(&self) -> bool;
+    fn is_glass_available(&self) -> bool;
 
     /// Whether the views blur what lies behind them here. `false` on
     /// Android 11 and older and in a browser without `backdrop-filter`,
     /// where they draw a denser color instead.
-    fn blur_available(&self) -> bool;
+    fn is_blur_available(&self) -> bool;
 }
 
 /// Blurs what lies behind it. It has no children: lay it under the content
@@ -70,7 +70,7 @@ pub struct MeshGradientViewProps {
     /// Milliseconds in which new colors and points of the same grid move in.
     /// They change at once unless set, on iOS 17 and older, and when the user
     /// asked for less motion.
-    pub transition: Option<u32>,
+    pub transition_ms: Option<u32>,
 }
 
 /// A place in a view.

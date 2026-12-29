@@ -450,10 +450,19 @@
         },
         {
           "name": "InvalidInput",
-          "docs": "The `id` is no UUID, or a text is empty."
+          "docs": "The `id` is no UUID, or a text is empty.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "Which value, and why."
+            }
+          ]
         },
         {
-          "name": "NoSuchCall",
+          "name": "NotFound",
           "docs": "No call has this `id`, or it is over."
         },
         {
@@ -461,7 +470,7 @@
           "docs": "iOS did not let it ring: the user blocked the caller or turned on Do Not\nDisturb. Android does not tell."
         },
         {
-          "name": "NotAllowed",
+          "name": "NotConfigured",
           "docs": "The app is not set up for calls. On iOS it lacks the background mode\n`voip`, on Android the permission `MANAGE_OWN_CALLS`, which the module\nbrings."
         },
         {

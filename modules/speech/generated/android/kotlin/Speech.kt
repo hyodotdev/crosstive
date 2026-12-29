@@ -99,7 +99,7 @@ sealed class SpeechError : Exception() {
         override val message: String,
     ) : SpeechError()
     /** The voice or the language is not on the device. */
-    class VoiceNotFound : SpeechError()
+    class NotFound : SpeechError()
 }
 
 /**
@@ -134,7 +134,7 @@ interface SpeechSpec {
     suspend fun resume(): Boolean
 
     /** Whether something is being read or waits to be. */
-    suspend fun speaking(): Boolean
+    suspend fun isSpeaking(): Boolean
 
     /** The voices on the device. */
     suspend fun voices(): List<Voice>
@@ -265,7 +265,7 @@ internal fun WireWriter.speechError(value: SpeechError) {
             i32(1)
             string(value.message)
         }
-        is SpeechError.VoiceNotFound -> {
+        is SpeechError.NotFound -> {
             i32(2)
         }
     }
@@ -276,6 +276,6 @@ internal fun WireReader.speechError(): SpeechError = when (i32()) {
     1 -> SpeechError.InvalidInput(
         message = string(),
     )
-    2 -> SpeechError.VoiceNotFound()
+    2 -> SpeechError.NotFound()
     else -> throw WireException("unknown `SpeechError` variant")
 }

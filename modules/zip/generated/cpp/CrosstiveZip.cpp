@@ -65,13 +65,13 @@ jsi::Value PackOptionsCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
 void UnpackOptionsCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
   auto object = crosstive::asObject(rt, value, what);
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "password"), w, "password");
-  crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "maxSize"), w, "maxSize");
+  crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "maxBytes"), w, "maxBytes");
 }
 
 jsi::Value UnpackOptionsCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   jsi::Object object(rt);
   object.setProperty(rt, "password", crosstive::Opt<crosstive::Str>::read(rt, r));
-  object.setProperty(rt, "maxSize", crosstive::Opt<crosstive::F64>::read(rt, r));
+  object.setProperty(rt, "maxBytes", crosstive::Opt<crosstive::F64>::read(rt, r));
   return object;
 }
 
@@ -81,7 +81,7 @@ void ZipEntryCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::
   crosstive::Bool::write(rt, object.getProperty(rt, "isDirectory"), w, "isDirectory");
   crosstive::F64::write(rt, object.getProperty(rt, "size"), w, "size");
   crosstive::F64::write(rt, object.getProperty(rt, "compressedSize"), w, "compressedSize");
-  crosstive::Bool::write(rt, object.getProperty(rt, "isEncrypted"), w, "isEncrypted");
+  crosstive::Bool::write(rt, object.getProperty(rt, "encrypted"), w, "encrypted");
 }
 
 jsi::Value ZipEntryCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
@@ -90,7 +90,7 @@ jsi::Value ZipEntryCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   object.setProperty(rt, "isDirectory", crosstive::Bool::read(rt, r));
   object.setProperty(rt, "size", crosstive::F64::read(rt, r));
   object.setProperty(rt, "compressedSize", crosstive::F64::read(rt, r));
-  object.setProperty(rt, "isEncrypted", crosstive::Bool::read(rt, r));
+  object.setProperty(rt, "encrypted", crosstive::Bool::read(rt, r));
   return object;
 }
 
@@ -114,13 +114,14 @@ struct ZipErrorCodec {
     jsi::Object fields(rt);
     switch (r.take<uint32_t>()) {
       case 0:
-        crosstive::throwError(rt, module, "ZipError", "invalid-uri", std::move(fields));
+        fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
+        crosstive::throwError(rt, module, "ZipError", "invalid-input", std::move(fields));
       case 1:
         crosstive::throwError(rt, module, "ZipError", "not-found", std::move(fields));
       case 2:
         crosstive::throwError(rt, module, "ZipError", "permission-denied", std::move(fields));
       case 3:
-        crosstive::throwError(rt, module, "ZipError", "invalid-zip", std::move(fields));
+        crosstive::throwError(rt, module, "ZipError", "unreadable", std::move(fields));
       case 4:
         crosstive::throwError(rt, module, "ZipError", "wrong-password", std::move(fields));
       case 5:
@@ -134,12 +135,12 @@ struct ZipErrorCodec {
   }
 };
 
-using ProgressEvent = crosstive::Event<Abi, ZipProgressCodec>;
+using ProgressedEvent = crosstive::Event<Abi, ZipProgressCodec>;
 
 } // namespace crosstive::generated::zip
 
 struct CrosstiveZip::Events {
-  crosstive::generated::zip::ProgressEvent progress{&cts_zip_progress_subscribe, &cts_zip_progress_unsubscribe};
+  crosstive::generated::zip::ProgressedEvent progressed{&cts_zip_progressed_subscribe, &cts_zip_progressed_unsubscribe};
 };
 
 namespace crosstive::generated::zip {
@@ -194,11 +195,11 @@ jsi::Value read_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::V
   });
 }
 
-jsi::Value onProgress_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
-  crosstive::requireArgs(rt, count, 1, "Zip.onProgress");
+jsi::Value onProgressed_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+  crosstive::requireArgs(rt, count, 1, "Zip.onProgressed");
   init();
   auto &module = static_cast<CrosstiveZip &>(turboModule);
-  return module.events->progress.add(rt, module.invoker(), args[0]);
+  return module.events->progressed.add(rt, module.invoker(), args[0]);
 }
 
 } // namespace crosstive::generated::zip
@@ -209,5 +210,5 @@ CrosstiveZip::CrosstiveZip(std::shared_ptr<facebook::react::CallInvoker> jsInvok
   methodMap_["unpack"] = MethodMetadata{3, crosstive::generated::zip::unpack_};
   methodMap_["list"] = MethodMetadata{1, crosstive::generated::zip::list_};
   methodMap_["read"] = MethodMetadata{3, crosstive::generated::zip::read_};
-  methodMap_["onProgress"] = MethodMetadata{1, crosstive::generated::zip::onProgress_};
+  methodMap_["onProgressed"] = MethodMetadata{1, crosstive::generated::zip::onProgressed_};
 }

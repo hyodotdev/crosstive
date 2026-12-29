@@ -19,7 +19,7 @@ struct Bridge {
   jmethodID stop_;
   jmethodID pause_;
   jmethodID resume_;
-  jmethodID speaking_;
+  jmethodID isSpeaking_;
   jmethodID voices_;
   jmethodID startedSubscribe;
   jmethodID startedUnsubscribe;
@@ -46,7 +46,7 @@ const Bridge &bridge(JNIEnv *env) {
         env->GetStaticMethodID(cls, "stop", "(JJ)V"),
         env->GetStaticMethodID(cls, "pause", "(JJ)V"),
         env->GetStaticMethodID(cls, "resume", "(JJ)V"),
-        env->GetStaticMethodID(cls, "speaking", "(JJ)V"),
+        env->GetStaticMethodID(cls, "isSpeaking", "(JJ)V"),
         env->GetStaticMethodID(cls, "voices", "(JJ)V"),
         env->GetStaticMethodID(cls, "startedSubscribe", "(JJ)V"),
         env->GetStaticMethodID(cls, "startedUnsubscribe", "(J)V"),
@@ -133,11 +133,11 @@ void cts_speech_resume(void *cts_context, void (*cts_done)(void *, int32_t, uint
   }
 }
 
-void cts_speech_speaking(void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
+void cts_speech_is_speaking(void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  env->CallStaticVoidMethod(b.cls, b.speaking_, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  env->CallStaticVoidMethod(b.cls, b.isSpeaking_, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
   // The call only starts the member; a failure here means it never started.
   uint8_t *error = nullptr;
   size_t error_len = 0;

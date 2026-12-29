@@ -103,9 +103,9 @@ export type TransferErrorCode =
    */
   | 'invalid-input'
   /** The file to upload cannot be read. */
-  | 'file-unreadable'
+  | 'unreadable'
   /** The file to download to cannot be written. */
-  | 'file-unwritable'
+  | 'unwritable'
   /** The server answered the download with a status outside 200 to 299. */
   | 'http-status'
   /** The transfer timed out: no data moved for `timeoutMs`. */

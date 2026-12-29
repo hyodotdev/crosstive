@@ -39,8 +39,8 @@ struct FirebaseRemoteConfigErrorCodec {
       case 0:
         crosstive::throwError(rt, module, "FirebaseRemoteConfigError", "not-configured", std::move(fields));
       case 1:
-        fields.setProperty(rt, "retryAtMs", crosstive::Opt<crosstive::F64>::read(rt, r));
-        crosstive::throwError(rt, module, "FirebaseRemoteConfigError", "throttled", std::move(fields));
+        fields.setProperty(rt, "retryAt", crosstive::Opt<crosstive::F64>::read(rt, r));
+        crosstive::throwError(rt, module, "FirebaseRemoteConfigError", "rate-limited", std::move(fields));
       case 2:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "FirebaseRemoteConfigError", "network", std::move(fields));

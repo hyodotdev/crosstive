@@ -31,7 +31,7 @@ data class Intent(
     val packageName: String?,
     /**
      * The full name of the screen's class in that app. Without
-     * `package_name` the call fails with the code `internal`.
+     * `package_name` the call fails with `InvalidInput`.
      */
     val className: String?,
     /** Further categories, such as `"android.intent.category.HOME"`. */
@@ -40,7 +40,7 @@ data class Intent(
      * More values, by their full names. A whole number goes as an `int`, or
      * as a `long` when it is too large for one, and a list of texts as a
      * `String[]`. A list of numbers goes as an `ArrayList<Integer>`, a `long[]`,
-     * or a `double[]`. Any other list fails with the code `internal`.
+     * or a `double[]`. Any other list fails with `InvalidInput`.
      */
     val extras: Map<String, Json>?,
     /**
@@ -68,19 +68,24 @@ data class IntentResult(
 /** Why an Intents operation failed. */
 sealed class IntentsError : Exception() {
     /** No app opens this. */
-    class NoApp : IntentsError()
+    class Unavailable : IntentsError()
     /**
      * The screen is not open to other apps, or needs a permission this app
      * does not have.
      */
-    class NotAllowed(
+    class PermissionDenied(
         /** What Android reported. */
         override val message: String,
     ) : IntentsError()
     /** The app is not on screen, or a screen that `start` opened still is. */
     class Busy : IntentsError()
+    /** A value of the intent is wrong. */
+    class InvalidInput(
+        /** Which one, and why. */
+        override val message: String,
+    ) : IntentsError()
     /** `data` names a file that is not there or cannot be read. */
-    class FileUnreadable : IntentsError()
+    class Unreadable : IntentsError()
 }
 
 /**
@@ -149,28 +154,35 @@ internal fun WireReader.intentResult(): IntentResult = IntentResult(
 
 internal fun WireWriter.intentsError(value: IntentsError) {
     when (value) {
-        is IntentsError.NoApp -> {
+        is IntentsError.Unavailable -> {
             i32(0)
         }
-        is IntentsError.NotAllowed -> {
+        is IntentsError.PermissionDenied -> {
             i32(1)
             string(value.message)
         }
         is IntentsError.Busy -> {
             i32(2)
         }
-        is IntentsError.FileUnreadable -> {
+        is IntentsError.InvalidInput -> {
             i32(3)
+            string(value.message)
+        }
+        is IntentsError.Unreadable -> {
+            i32(4)
         }
     }
 }
 
 internal fun WireReader.intentsError(): IntentsError = when (i32()) {
-    0 -> IntentsError.NoApp()
-    1 -> IntentsError.NotAllowed(
+    0 -> IntentsError.Unavailable()
+    1 -> IntentsError.PermissionDenied(
         message = string(),
     )
     2 -> IntentsError.Busy()
-    3 -> IntentsError.FileUnreadable()
+    3 -> IntentsError.InvalidInput(
+        message = string(),
+    )
+    4 -> IntentsError.Unreadable()
     else -> throw WireException("unknown `IntentsError` variant")
 }

@@ -17,13 +17,13 @@ pub trait AppleAuthentication {
         options: AppleSignInOptions,
     ) -> Result<Option<AppleCredential>, AppleAuthenticationError>;
 
-    /// Whether a user who signed in still lets the app sign them in. `user` is
+    /// Whether a user who signed in still lets the app sign them in. `id` is
     /// the one of their credential. Ask when the app starts, and sign the
     /// user out unless the answer is `Authorized`.
     #[crosstive::platforms(ios, tvos)]
     async fn credential_state(
         &self,
-        user: String,
+        id: String,
     ) -> Result<AppleCredentialState, AppleAuthenticationError>;
 }
 
@@ -61,7 +61,7 @@ pub enum AppleCredentialState {
     Revoked,
     /// This device's Apple account never signed in to the app.
     NotFound,
-    /// The app moved to another team, and the user has a new `user` there.
+    /// The app moved to another team, and the user has a new `id` there.
     Transferred,
 }
 
@@ -114,9 +114,9 @@ pub enum AppleButtonColor {
 #[crosstive::record]
 pub struct AppleCredential {
     /// Identifies the user to every app of the same team.
-    pub user: String,
+    pub id: String,
     /// Signed token a server verifies.
-    pub identity_token: Option<String>,
+    pub id_token: Option<String>,
     /// One-time code a server exchanges for tokens.
     pub authorization_code: Option<String>,
     /// Email address, only the first time the user signs in.

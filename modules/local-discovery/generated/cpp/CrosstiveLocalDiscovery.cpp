@@ -83,9 +83,10 @@ struct LocalDiscoveryErrorCodec {
       case 0:
         crosstive::throwError(rt, module, "LocalDiscoveryError", "unavailable", std::move(fields));
       case 1:
-        crosstive::throwError(rt, module, "LocalDiscoveryError", "invalid-type", std::move(fields));
+        fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
+        crosstive::throwError(rt, module, "LocalDiscoveryError", "invalid-input", std::move(fields));
       case 2:
-        crosstive::throwError(rt, module, "LocalDiscoveryError", "not-allowed", std::move(fields));
+        crosstive::throwError(rt, module, "LocalDiscoveryError", "permission-denied", std::move(fields));
       case 3:
         crosstive::throwError(rt, module, "LocalDiscoveryError", "not-found", std::move(fields));
       case 4:

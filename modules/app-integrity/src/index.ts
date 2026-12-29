@@ -5,7 +5,7 @@ import {CrosstiveError, requireModule} from 'crosstive';
 /** Code of a {@link AppIntegrityError}. */
 export type AppIntegrityErrorCode =
   /** The device cannot do it, such as the iOS simulator. */
-  | 'unsupported'
+  | 'unavailable'
   /**
    * There is no such key, or Apple attested it before or refuses it.
    * Create another one.
@@ -17,7 +17,7 @@ export type AppIntegrityErrorCode =
    * Apple or Google cannot be reached now, or gets too many requests. Try
    * again later, with the same key.
    */
-  | 'try-later'
+  | 'network'
   /**
    * Google Play is missing, turned off, or too old. Ask the user to update
    * it.
@@ -44,7 +44,7 @@ export interface AppIntegrityModule {
    *
    * Available on Android and iOS only. On other platforms it returns `null`.
    */
-  available(): boolean | null;
+  isAvailable(): boolean | null;
 
   /**
    * Creates a key in the Secure Enclave and returns its ID. Keep the ID:
@@ -135,10 +135,10 @@ export interface AppIntegrityModule {
  */
 export const AppIntegrity: AppIntegrityModule = requireModule<AppIntegrityModule>('AppIntegrity', {AppIntegrityError}, {
   AppIntegrityError: {
-    "unsupported": "The device cannot do it, such as the iOS simulator.",
+    "unavailable": "The device cannot do it, such as the iOS simulator.",
     "invalid-key": "There is no such key, or Apple attested it before or refuses it. Create another one.",
     "not-prepared": "`tokenAndroid` before `prepareAndroid`.",
-    "try-later": "Apple or Google cannot be reached now, or gets too many requests. Try again later, with the same key.",
+    "network": "Apple or Google cannot be reached now, or gets too many requests. Try again later, with the same key.",
     "play-unavailable": "Google Play is missing, turned off, or too old. Ask the user to update it.",
   },
 });

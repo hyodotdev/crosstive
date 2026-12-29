@@ -112,9 +112,9 @@ sealed class TransferError : Exception() {
         override val message: String,
     ) : TransferError()
     /** The file to upload cannot be read. */
-    class FileUnreadable : TransferError()
+    class Unreadable : TransferError()
     /** The file to download to cannot be written. */
-    class FileUnwritable(
+    class Unwritable(
         /** What the operating system reported. */
         override val message: String,
     ) : TransferError()
@@ -276,10 +276,10 @@ internal fun WireWriter.transferError(value: TransferError) {
             i32(2)
             string(value.message)
         }
-        is TransferError.FileUnreadable -> {
+        is TransferError.Unreadable -> {
             i32(3)
         }
-        is TransferError.FileUnwritable -> {
+        is TransferError.Unwritable -> {
             i32(4)
             string(value.message)
         }
@@ -303,8 +303,8 @@ internal fun WireReader.transferError(): TransferError = when (i32()) {
     2 -> TransferError.InvalidInput(
         message = string(),
     )
-    3 -> TransferError.FileUnreadable()
-    4 -> TransferError.FileUnwritable(
+    3 -> TransferError.Unreadable()
+    4 -> TransferError.Unwritable(
         message = string(),
     )
     5 -> TransferError.HttpStatus(

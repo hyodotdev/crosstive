@@ -22,7 +22,7 @@ pub trait Network {
     /// Whether airplane mode is on. Wi-Fi can still be connected while it
     /// is.
     #[crosstive::platforms(android)]
-    async fn airplane_mode_android(&self) -> bool;
+    async fn is_airplane_mode_android(&self) -> bool;
 
     /// The mobile network the device is registered in, whether or not the
     /// app's traffic uses it. `None` without one: no SIM, no signal, or
@@ -68,13 +68,13 @@ pub struct CellularNetwork {
     pub generation: Option<CellularGeneration>,
     /// The carrier's name, such as `SKTelecom`. `None` on iOS, which no
     /// longer tells it.
-    pub carrier: Option<String>,
+    pub carrier_android: Option<String>,
     /// The country of the network, not of the SIM, as a two-letter ISO 3166
     /// code such as `KR`. `None` on iOS.
-    pub country: Option<String>,
+    pub country_android: Option<String>,
     /// The mobile country code and network code together, such as `45005`.
     /// `None` on iOS.
-    pub operator_code: Option<String>,
+    pub operator_code_android: Option<String>,
 }
 
 /// A generation of mobile networks.

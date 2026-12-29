@@ -12,9 +12,9 @@ npx crosstive add tracking-transparency
 import { TrackingTransparency } from "@crosstive/tracking-transparency";
 
 // null where no such permission exists: Android and the web.
-const asked = TrackingTransparency.status() !== null;
+const asked = TrackingTransparency.permission() !== null;
 const personalized =
-  !asked || (await TrackingTransparency.request()) === "granted";
+  !asked || (await TrackingTransparency.requestPermission()) === "granted";
 ```
 
 ## Setup
@@ -34,9 +34,9 @@ const personalized =
 
 ## Platform notes
 
-- **iOS asks once.** Later calls of `request` return the answer. The user
+- **iOS asks once.** Later calls of `requestPermission` return the answer. The user
   changes it in Settings.
-- **The app must be active** for the prompt to show. Asked too early, `request`
+- **The app must be active** for the prompt to show. Asked too early, `requestPermission`
   returns `not-asked`, and the app can ask again.
-- **On Android and the web** `status` returns `null`, and `request` rejects with
+- **On Android and the web** `permission` returns `null`, and `requestPermission` rejects with
   `unavailable`.

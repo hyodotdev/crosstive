@@ -45,7 +45,7 @@ export interface PdfRenderOptions {
 }
 
 /** A page saved as a picture. */
-export interface PdfPicture {
+export interface PdfImage {
   /** `file://` URI of the PNG; a `blob:` URL on the web. */
   uri: string;
   /** Width in pixels. */
@@ -94,7 +94,7 @@ export type PdfErrorCode =
   /** The file is not a PDF, or it is damaged. */
   | 'unreadable'
   /** The file has no page with this number. */
-  | 'no-such-page'
+  | 'invalid-input'
   /** This Android version cannot do it. */
   | 'unavailable'
   /** The operating system reported a failure. */
@@ -186,7 +186,7 @@ export interface PdfModule {
    *
    * @throws {PdfError}
    */
-  render(uri: string, page: number, options?: PdfRenderOptions | null): Promise<PdfPicture>;
+  render(uri: string, page: number, options?: PdfRenderOptions | null): Promise<PdfImage>;
 }
 
 /**
@@ -199,7 +199,6 @@ export const Pdf: PdfModule = requireModule<PdfModule>('Pdf', {PdfError}, {
     "not-found": "There is no such file, or the app cannot read or load it.",
     "wrong-password": "The file needs a password, or another one.",
     "unreadable": "The file is not a PDF, or it is damaged.",
-    "no-such-page": "The file has no page with this number.",
     "unavailable": "This Android version cannot do it.",
   },
 });

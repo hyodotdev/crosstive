@@ -56,12 +56,12 @@ public func cts_screen_capture_prevented_tags(_ context: UnsafeMutableRawPointer
     }
 }
 
-@_cdecl("cts_screen_capture_recording")
-public func cts_screen_capture_recording(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
+@_cdecl("cts_screen_capture_is_recording")
+public func cts_screen_capture_is_recording(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
     calls.start {
         guard let module = completion.module(instance) else { return }
-        completion.resolve(await module.recording())
+        completion.resolve(await module.isRecording())
     }
 }
 

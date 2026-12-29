@@ -57,14 +57,14 @@ export interface FirebaseCrashlyticsModule {
 
   /**
    * Sets the ID that reports carry, so a user's crashes can be found.
-   * An empty text removes it. Do not use a name or an email address.
+   * `null` removes it. Do not use a name or an email address.
    *
    * Available on Android and iOS only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
    *
    * @throws {FirebaseCrashlyticsError}
    */
-  setUserId(id: string): Promise<void>;
+  setUserId(id?: string | null): Promise<void>;
 
   /**
    * Sets values that reports carry, up to 64 keys.
@@ -96,7 +96,7 @@ export interface FirebaseCrashlyticsModule {
    *
    * @throws {FirebaseCrashlyticsError}
    */
-  collectionEnabled(): Promise<boolean>;
+  isCollectionEnabled(): Promise<boolean>;
 
   /**
    * Whether the app crashed the last time it ran.
@@ -106,7 +106,7 @@ export interface FirebaseCrashlyticsModule {
    *
    * @throws {FirebaseCrashlyticsError}
    */
-  crashedLastRun(): Promise<boolean>;
+  didCrashLastRun(): Promise<boolean>;
 
   /**
    * Whether reports wait on the device because collection is off.
@@ -136,7 +136,7 @@ export interface FirebaseCrashlyticsModule {
    *
    * @throws {FirebaseCrashlyticsError}
    */
-  deleteUnsentReports(): Promise<void>;
+  removeUnsentReports(): Promise<void>;
 
   /**
    * Crashes the app in native code, to test the setup.

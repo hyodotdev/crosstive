@@ -72,7 +72,7 @@ Tokens of a signed-in Naver user.
 | --- | --- | --- |
 | `accessToken` | `string` | Calls Naver's API for the user. It lasts an hour, and Naver's SDK issues no refresh token: sign in again after that. |
 | `idToken` | `string \| null` | Signed token a server verifies. Missing when the app does not use OpenID Connect. |
-| `expiresAt` | `number` | When the access token stops working, in milliseconds since 1970. |
+| `accessTokenExpiresAt` | `number` | When the access token stops working, in milliseconds since 1970. |
 
 #### `NaverProfile`
 
@@ -85,7 +85,7 @@ A Naver user. A field is missing when the user did not agree to share it.
 | `nickname` | `string \| null` | Nickname. |
 | `email` | `string \| null` | Email address. |
 | `profileImageUrl` | `string \| null` | URL of the profile image. |
-| `mobile` | `string \| null` | Phone number, such as `010-1234-5678`. |
+| `phoneNumber` | `string \| null` | Phone number, such as `010-1234-5678`. |
 | `gender` | `string \| null` | Gender: `M`, `F`, or `U` when unknown. |
 | `age` | `string \| null` | Age range, such as `20-29`. |
 | `birthyear` | `string \| null` | Year of birth, such as `1990`. |

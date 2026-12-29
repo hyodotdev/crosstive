@@ -45,8 +45,8 @@ pub trait FirebaseAnalytics {
     ) -> Result<(), FirebaseAnalyticsError>;
 
     /// Sets how long the app may stay away before a new session starts,
-    /// in seconds. 30 minutes unless set.
-    async fn set_session_timeout(&self, seconds: f64) -> Result<(), FirebaseAnalyticsError>;
+    /// in milliseconds. 30 minutes unless set.
+    async fn set_session_timeout(&self, timeout_ms: f64) -> Result<(), FirebaseAnalyticsError>;
 
     /// Turns collection on or off. The choice is kept across starts.
     async fn set_collection_enabled(&self, enabled: bool) -> Result<(), FirebaseAnalyticsError>;

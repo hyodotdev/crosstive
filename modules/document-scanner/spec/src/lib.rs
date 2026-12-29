@@ -8,7 +8,7 @@
 pub trait DocumentScanner {
     /// Whether this device can scan. `false` on the iOS simulator, and on
     /// Android without Google Play services or with too little memory.
-    async fn available(&self) -> bool;
+    async fn is_available(&self) -> bool;
 
     /// Opens the scanner and returns the pages, or `None` when the user left
     /// it. Asks for the camera itself. The files are in the app's cache, so
@@ -61,7 +61,7 @@ pub enum DocumentScannerError {
     /// The user does not allow the app to use the camera. iOS only: on
     /// Android the scanner is not part of the app.
     PermissionDenied,
-    /// This device cannot scan: see `available`.
+    /// This device cannot scan: see `is_available`.
     Unavailable,
     /// The scanner failed, or a page could not be saved.
     Failed {

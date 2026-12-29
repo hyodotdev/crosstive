@@ -204,9 +204,9 @@ public enum ImageManipulatorError: Error, Equatable, Sendable {
     /// A step of `edit` cannot be done, such as a part outside of the picture.
     ///
     /// - `message`: Which step, and why.
-    case invalidStep(message: String)
+    case invalidInput(message: String)
     /// This device cannot write the format.
-    case unsupportedFormat
+    case unavailable
     /// The result could not be written.
     ///
     /// - `message`: What the operating system or the browser reported.
@@ -218,10 +218,10 @@ extension ImageManipulatorError: Wire {
         switch try UInt32(from: &reader) {
         case 0: self = .unreadable
         case 1:
-            self = .invalidStep(
+            self = .invalidInput(
                 message: try String(from: &reader)
             )
-        case 2: self = .unsupportedFormat
+        case 2: self = .unavailable
         case 3:
             self = .failed(
                 message: try String(from: &reader)
@@ -234,10 +234,10 @@ extension ImageManipulatorError: Wire {
         switch self {
         case .unreadable:
             UInt32(0).write(to: &writer)
-        case let .invalidStep(message):
+        case let .invalidInput(message):
             UInt32(1).write(to: &writer)
             message.write(to: &writer)
-        case .unsupportedFormat:
+        case .unavailable:
             UInt32(2).write(to: &writer)
         case let .failed(message):
             UInt32(3).write(to: &writer)

@@ -116,7 +116,7 @@ export interface FirebaseMessagingModule {
    * Available on Android and iOS only. On other platforms the listener is
    * never called.
    */
-  onMessage(listener: (event: RemoteMessage) => void): Subscription;
+  onReceived(listener: (event: RemoteMessage) => void): Subscription;
 }
 
 /**

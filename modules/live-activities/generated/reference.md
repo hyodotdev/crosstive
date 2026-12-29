@@ -105,14 +105,14 @@ ended it, as iOS does after eight hours.
 Available on Android and iOS only. On other platforms the listener is
 never called.
 
-#### `onPushTokenIOS`
+#### `onPushTokenChangedIOS`
 
 ```ts
-LiveActivities.onPushTokenIOS(listener: (event: LiveActivityToken) => void): Subscription
+LiveActivities.onPushTokenChangedIOS(listener: (event: LiveActivityToken) => void): Subscription
 ```
 
 A token for Apple's push service, for a server that updates a live
-activity started with `options.push`, or starts one from iOS 17.2. A
+activity started with `options.pushIOS`, or starts one from iOS 17.2. A
 new token replaces the last one.
 
 Available on iOS only. On other platforms the listener is
@@ -128,13 +128,13 @@ What a live activity shows.
 | --- | --- | --- |
 | `title` | `string` | What is going on, such as "Arriving soon". |
 | `text` | `string \| null` | A line below the title. |
-| `shortText` | `string \| null` | The state in a few characters, such as "8 min", for the Dynamic Island and Android's status bar. Up to 7 always fit. The time of `endsAtMs` or `startedAtMs` when missing. |
-| `symbol` | `string \| null` | The SF Symbol on iOS, such as `bicycle`. Android shows the app's notification icon. |
+| `shortText` | `string \| null` | The state in a few characters, such as "8 min", for the Dynamic Island and Android's status bar. Up to 7 always fit. The time of `endsAt` or `startedAt` when missing. |
+| `symbolIOS` | `string \| null` | The SF Symbol on iOS, such as `bicycle`. Android shows the app's notification icon. |
 | `imageUri` | `string \| null` | `file://` or `https://` URI of a picture beside the text. |
 | `progress` | `number \| null` | How much is done, from 0 to 1. Draws a bar. |
 | `steps` | `number \| null` | Divides the bar into this many parts, from 2 to 12. |
-| `startedAtMs` | `number \| null` | Counts up from this time, in milliseconds since 1970. |
-| `endsAtMs` | `number \| null` | Counts down to this time, in milliseconds since 1970. Wins over `startedAtMs`; with both and without `progress`, iOS fills the bar as time passes. |
+| `startedAt` | `number \| null` | Counts up from this time, in milliseconds since 1970. |
+| `endsAt` | `number \| null` | Counts down to this time, in milliseconds since 1970. Wins over `startedAt`; with both and without `progress`, iOS fills the bar as time passes. |
 | `color` | `string \| null` | Color of the bar, the symbol, and the time, as `#RRGGBB`. |
 | `url` | `string \| null` | The link a tap opens the app with. Only opens the app when missing. |
 | `buttons` | `LiveActivityButton[] \| null` | Up to two buttons. |
@@ -155,7 +155,7 @@ How a live activity starts.
 | Field | Type | Description |
 | --- | --- | --- |
 | `id` | `string \| null` | Names the live activity, such as the number of an order. A new id when missing. |
-| `push` | `boolean \| null` | iOS: gets a token for a server to update it, in `onPushTokenIOS`. `false` when missing. |
+| `pushIOS` | `boolean \| null` | Gets a token for a server to update it, in `onPushTokenChangedIOS`. `false` when missing. |
 
 #### `UpdateOptions`
 
@@ -172,7 +172,7 @@ How a live activity ends.
 | Field | Type | Description |
 | --- | --- | --- |
 | `content` | `LiveActivityContent \| null` | What stays on the Lock Screen or in the notifications, such as "Delivered". Nothing stays when missing. |
-| `keepSeconds` | `number \| null` | How long `content` stays, in seconds. The system decides when missing. iOS removes it after four hours at the latest. |
+| `keepMs` | `number \| null` | How long `content` stays, in milliseconds. The system decides when missing. iOS removes it after four hours at the latest. |
 
 #### `RemovedLiveActivity`
 
@@ -209,11 +209,12 @@ Why a call failed.
 
 | `code` | Fields | Description |
 | --- | --- | --- |
-| `unsupported` |  | The system is too old: before iOS 16.2. |
-| `not-permitted` |  | The user does not allow them. |
-| `not-in-front` |  | iOS starts one only while the app is in front. |
-| `too-much` |  | Too many run already, or the content is larger than 4 KB. |
-| `not-running` |  | No live activity with this id runs. |
-| `image-unreadable` |  | The picture could not be read. |
-| `invalid-content` | `message: string` | The content cannot be shown. |
+| `unavailable` |  | The system is too old: before iOS 16.2. |
+| `permission-denied` |  | The user does not allow them. |
+| `busy` |  | iOS starts one only while the app is in front. |
+| `too-many` |  | As many run already as the system allows. |
+| `too-large` |  | The content is larger than 4 KB. |
+| `not-found` |  | No live activity with this id runs. |
+| `unreadable` |  | The picture could not be read. |
+| `invalid-input` | `message: string` | The content cannot be shown. |
 | `failed` | `message: string` | The system reported a failure. |

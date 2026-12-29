@@ -37,7 +37,7 @@ struct PdfRenderOptionsCodec {
   static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
 };
 
-struct PdfPictureCodec {
+struct PdfImageCodec {
   static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
   static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
 };
@@ -128,14 +128,14 @@ jsi::Value PdfRenderOptionsCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   return object;
 }
 
-void PdfPictureCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
+void PdfImageCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
   auto object = crosstive::asObject(rt, value, what);
   crosstive::Str::write(rt, object.getProperty(rt, "uri"), w, "uri");
   crosstive::U32::write(rt, object.getProperty(rt, "width"), w, "width");
   crosstive::U32::write(rt, object.getProperty(rt, "height"), w, "height");
 }
 
-jsi::Value PdfPictureCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
+jsi::Value PdfImageCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   jsi::Object object(rt);
   object.setProperty(rt, "uri", crosstive::Str::read(rt, r));
   object.setProperty(rt, "width", crosstive::U32::read(rt, r));
@@ -241,7 +241,8 @@ struct PdfErrorCodec {
       case 2:
         crosstive::throwError(rt, module, "PdfError", "unreadable", std::move(fields));
       case 3:
-        crosstive::throwError(rt, module, "PdfError", "no-such-page", std::move(fields));
+        fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
+        crosstive::throwError(rt, module, "PdfError", "invalid-input", std::move(fields));
       case 4:
         crosstive::throwError(rt, module, "PdfError", "unavailable", std::move(fields));
       case 5:
@@ -317,7 +318,7 @@ jsi::Value render_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi:
   crosstive::Opt<PdfRenderOptionsCodec>::write(rt, crosstive::optionalArg(rt, args, count, 2), a2, "options");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_pdf_render(crosstive::utf8(a0), a0.size(), a1, a2.data(), a2.size(), context, &crosstive::complete<Abi, PdfPictureCodec, PdfErrorCodec>);
+    cts_pdf_render(crosstive::utf8(a0), a0.size(), a1, a2.data(), a2.size(), context, &crosstive::complete<Abi, PdfImageCodec, PdfErrorCodec>);
   });
 #else
   return crosstive::rejectUnavailable(rt, Abi::name, "render");

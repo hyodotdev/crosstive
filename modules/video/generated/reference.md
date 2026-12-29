@@ -21,7 +21,7 @@ It also takes the props of React Native's `View`, and its size comes from
 | `muted?` | `boolean \| null` | Whether the sound is off. `false` unless set. |
 | `volume?` | `number \| null` | Loudness from `0` to `1`. `1` unless set. |
 | `rate?` | `number \| null` | Speed, where `1` is normal. `1` unless set, and for `0` or less. |
-| `repeat?` | `boolean \| null` | Whether the video starts again when it ends. `false` unless set. |
+| `repeats?` | `boolean \| null` | Whether the video starts again when it ends. `false` unless set. |
 | `controls?` | `boolean \| null` | Whether the system's controls show over the video. `false` unless set. |
 | `contentFit?` | `VideoFit \| null` | How the picture fits the view. `"contain"` unless set. |
 | `progressIntervalMs?` | `number \| null` | Milliseconds between `onProgressed` events. `250` unless set; `0` sends none. |
@@ -30,12 +30,12 @@ It also takes the props of React Native's `View`, and its size comes from
 | `nowPlaying?` | `VideoDetails \| null` | What the system's controls show of the video: on the lock screen, in the notifications, on a headset, and in a car. They belong to the video that started last. Needs `playsInBackground`, and on Android the permission `FOREGROUND_SERVICE_MEDIA_PLAYBACK`. |
 | `audioMix?` | `VideoAudioMix \| null` | How the sound mixes with other apps'. `"solo"` unless set. No effect on the web. |
 | `keepsAwake?` | `boolean \| null` | Whether the screen stays on while the video plays. `true` unless set. |
-| `startAt?` | `number \| null` | Seconds from the start where playback begins. |
+| `startPositionMs?` | `number \| null` | Milliseconds from the start where playback begins. |
 | `onLoaded?` | `(event: VideoLoad) => void` | The video can play: its length and size are known. |
 | `onProgressed?` | `(event: VideoProgress) => void` | Playback moved on. Sent every `progressIntervalMs` while playing. |
 | `onStateChanged?` | `(event: VideoStateChange) => void` | What the player is doing changed. |
-| `onSeeked?` | `(event: VideoPosition) => void` | A `seek` landed. |
-| `onEnded?` | `(event: VideoPosition) => void` | The video reached its end. Not sent while `repeat` is `true`. |
+| `onSeeked?` | `(event: VideoPosition) => void` | A `seekTo` landed. |
+| `onEnded?` | `(event: VideoPosition) => void` | The video reached its end. Not sent while `repeats` is `true`. |
 | `onFullscreenChanged?` | `(event: VideoFullscreen) => void` | The video went to the whole screen or came back. |
 | `onPictureInPictureChanged?` | `(event: VideoPictureInPicture) => void` | Picture in Picture started or stopped. |
 | `onFailed?` | `(event: VideoFailure) => void` | The video could not be played. |
@@ -43,10 +43,10 @@ It also takes the props of React Native's `View`, and its size comes from
 A `ref` to it holds:
 
 ```ts
-ref.current.seek(seconds: number): void
+ref.current.seekTo(positionMs: number): void
 ```
 
-Moves to `seconds` from the start. `onSeeked` follows.
+Moves to `positionMs` milliseconds from the start. `onSeeked` follows.
 
 ```ts
 ref.current.enterFullscreen(): void
@@ -84,7 +84,7 @@ What a video shows and how it plays.
 | `muted` | `boolean \| null` | Whether the sound is off. `false` unless set. |
 | `volume` | `number \| null` | Loudness from `0` to `1`. `1` unless set. |
 | `rate` | `number \| null` | Speed, where `1` is normal. `1` unless set, and for `0` or less. |
-| `repeat` | `boolean \| null` | Whether the video starts again when it ends. `false` unless set. |
+| `repeats` | `boolean \| null` | Whether the video starts again when it ends. `false` unless set. |
 | `controls` | `boolean \| null` | Whether the system's controls show over the video. `false` unless set. |
 | `contentFit` | `VideoFit \| null` | How the picture fits the view. `"contain"` unless set. |
 | `progressIntervalMs` | `number \| null` | Milliseconds between `onProgressed` events. `250` unless set; `0` sends none. |
@@ -93,7 +93,7 @@ What a video shows and how it plays.
 | `nowPlaying` | `VideoDetails \| null` | What the system's controls show of the video: on the lock screen, in the notifications, on a headset, and in a car. They belong to the video that started last. Needs `playsInBackground`, and on Android the permission `FOREGROUND_SERVICE_MEDIA_PLAYBACK`. |
 | `audioMix` | `VideoAudioMix \| null` | How the sound mixes with other apps'. `"solo"` unless set. No effect on the web. |
 | `keepsAwake` | `boolean \| null` | Whether the screen stays on while the video plays. `true` unless set. |
-| `startAt` | `number \| null` | Seconds from the start where playback begins. |
+| `startPositionMs` | `number \| null` | Milliseconds from the start where playback begins. |
 
 #### `VideoDetails`
 
@@ -105,7 +105,7 @@ A video as the system's controls show it.
 | `artist` | `string \| null` | Who made it. |
 | `album` | `string \| null` | What it is part of, such as a show. |
 | `artwork` | `string \| null` | The picture: a `file://` URI or an `https://` URL. |
-| `skipSeconds` | `number \| null` | Shows buttons that go back and ahead by this many seconds. |
+| `skipMs` | `number \| null` | Shows buttons that go back and ahead by this many milliseconds. |
 
 #### `VideoLoad`
 
@@ -113,7 +113,7 @@ A video that can play.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `duration` | `number` | Length in seconds, or `0` for a live stream. |
+| `durationMs` | `number \| null` | Length in milliseconds, or `null` for a live stream. |
 | `width` | `number` | Width of the picture, in pixels, as shown after rotation. |
 | `height` | `number` | Height of the picture, in pixels, as shown after rotation. |
 | `live` | `boolean` | Whether it is a live stream. |
@@ -124,9 +124,9 @@ Where playback is.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `position` | `number` | Seconds from the start. |
-| `buffered` | `number` | Seconds from the start that are loaded and can play without waiting. |
-| `duration` | `number` | Length in seconds, or `0` for a live stream. |
+| `positionMs` | `number` | Milliseconds from the start. |
+| `bufferedMs` | `number` | Milliseconds from the start that are loaded and can play without waiting. |
+| `durationMs` | `number \| null` | Length in milliseconds, or `null` for a live stream. |
 
 #### `VideoStateChange`
 
@@ -142,7 +142,7 @@ A position in a video.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `position` | `number` | Seconds from the start. |
+| `positionMs` | `number` | Milliseconds from the start. |
 
 #### `VideoFullscreen`
 

@@ -15,18 +15,18 @@ pub trait MediaLibrary {
         android = "android.permission.READ_MEDIA_IMAGES",
         android = "android.permission.READ_EXTERNAL_STORAGE"
     )]
-    async fn request_permission(&self) -> Result<PhotoAccess, MediaLibraryError>;
+    async fn request_permission(&self) -> Result<MediaLibraryPermission, MediaLibraryError>;
 
-    /// Up to `limit` photos the app may read, newest first, after skipping
-    /// the first `offset`.
-    async fn photos(&self, offset: u32, limit: u32) -> Result<Vec<Photo>, MediaLibraryError>;
+    /// Returns the access without asking.
+    async fn permission(&self) -> MediaLibraryPermission;
 
-    /// Up to `limit` videos the app may read, newest first, after skipping
-    /// the first `offset`. An Android app declares
+    /// The photos the app may read, newest first.
+    async fn photos(&self, options: PageOptions) -> Result<Vec<Photo>, MediaLibraryError>;
+
+    /// The videos the app may read, newest first. An Android app declares
     /// `android.permission.READ_MEDIA_VIDEO` itself; without it this fails on
     /// Android 13 and later.
-    async fn videos(&self, offset: u32, limit: u32)
-    -> Result<Vec<LibraryVideo>, MediaLibraryError>;
+    async fn videos(&self, options: PageOptions) -> Result<Vec<LibraryVideo>, MediaLibraryError>;
 
     /// A JPEG of the photo, or of a picture in the video, scaled to fit `size`
     /// pixels on its longer side, as a `file://` URI an `Image` shows. The
@@ -53,6 +53,15 @@ pub trait MediaLibrary {
     async fn remove(&self, ids: Vec<String>) -> Result<bool, MediaLibraryError>;
 }
 
+/// Which part of the library to return.
+#[crosstive::record]
+pub struct PageOptions {
+    /// How many of the newest to skip. `0` unless set.
+    pub offset: Option<u32>,
+    /// The most to return. `50` unless set.
+    pub limit: Option<u32>,
+}
+
 /// Where `save` puts a photo or a video.
 #[crosstive::record]
 pub struct SaveOptions {
@@ -62,13 +71,15 @@ pub struct SaveOptions {
 
 /// The access the user gave to the photos and videos.
 #[crosstive::enumeration]
-pub enum PhotoAccess {
+pub enum MediaLibraryPermission {
     /// Every photo.
     Granted,
     /// Only the photos the user chose.
     Limited,
     /// No photo.
     Denied,
+    /// The user was not asked yet.
+    NotAsked,
 }
 
 /// A photo in the library.
@@ -80,9 +91,8 @@ pub struct Photo {
     pub width: u32,
     /// Height in pixels.
     pub height: u32,
-    /// When it was taken or added, in seconds since 1970, not milliseconds:
-    /// `new Date(photo.created * 1000)`.
-    pub created: f64,
+    /// When it was taken or added, in milliseconds since 1970.
+    pub created_at: f64,
 }
 
 /// A video in the library.
@@ -94,8 +104,8 @@ pub struct LibraryVideo {
     pub width: u32,
     /// Height in pixels.
     pub height: u32,
-    /// When it was taken or added, in seconds since 1970, as for a photo.
-    pub created: f64,
+    /// When it was taken or added, in milliseconds since 1970.
+    pub created_at: f64,
     /// Length in milliseconds.
     pub duration_ms: f64,
 }
@@ -109,6 +119,8 @@ pub enum MediaLibraryError {
     NotFound,
     /// The file to save is not a photo or a video that can be read.
     Unreadable,
+    /// The app is not on screen, where the system asks the user.
+    Busy,
     /// The operating system reported a failure.
     Failed {
         /// What it reported.

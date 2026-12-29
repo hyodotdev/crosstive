@@ -95,7 +95,7 @@ export type CallsErrorCode =
   /** The `id` is no UUID, or a text is empty. */
   | 'invalid-input'
   /** No call has this `id`, or it is over. */
-  | 'no-such-call'
+  | 'not-found'
   /**
    * iOS did not let it ring: the user blocked the caller or turned on Do Not
    * Disturb. Android does not tell.
@@ -106,7 +106,7 @@ export type CallsErrorCode =
    * `voip`, on Android the permission `MANAGE_OWN_CALLS`, which the module
    * brings.
    */
-  | 'not-allowed'
+  | 'not-configured'
   /** The operating system reported a failure. */
   | 'failed';
 

@@ -259,7 +259,7 @@
           "docs": "Text while no option is on."
         },
         {
-          "name": "display",
+          "name": "display_ios",
           "type": {
             "kind": "option",
             "of": {
@@ -410,7 +410,7 @@
           "docs": "Whether the item has a check mark. `false` unless set."
         },
         {
-          "name": "destructive",
+          "name": "destructive_ios",
           "type": {
             "kind": "option",
             "of": {

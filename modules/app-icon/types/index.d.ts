@@ -7,7 +7,7 @@ export type AppIconErrorCode =
   /** The app came with no icon of this name. */
   | 'not-found'
   /** The app is not on screen. */
-  | 'not-visible'
+  | 'busy'
   /** The system reported a failure. */
   | 'failed';
 

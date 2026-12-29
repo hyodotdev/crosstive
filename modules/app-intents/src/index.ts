@@ -33,7 +33,7 @@ export interface AskedIntent {
 /** Code of a {@link AppIntentsError}. */
 export type AppIntentsErrorCode =
   /** The device is older than iOS 16. */
-  | 'unsupported'
+  | 'unavailable'
   /**
    * `crosstive.json` has no intent or list with this name, or the app was
    * not built since it does.
@@ -138,7 +138,7 @@ export interface AppIntentsModule {
  */
 export const AppIntents: AppIntentsModule = requireModule<AppIntentsModule>('AppIntents', {AppIntentsError}, {
   AppIntentsError: {
-    "unsupported": "The device is older than iOS 16.",
+    "unavailable": "The device is older than iOS 16.",
     "not-found": "`crosstive.json` has no intent or list with this name, or the app was not built since it does.",
   },
 });

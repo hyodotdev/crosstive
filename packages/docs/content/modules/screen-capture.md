@@ -13,7 +13,7 @@ import { ScreenCapture } from "@crosstive/screen-capture";
 
 await ScreenCapture.prevent("card"); // the screen stays out of captures
 await ScreenCapture.allow("card"); // captures show it again
-const recorded = await ScreenCapture.recording(); // true while recorded or mirrored
+const recorded = await ScreenCapture.isRecording(); // true while recorded or mirrored
 const picture = await ScreenCapture.capture({ view: "receipt" }); // a view as a file
 ```
 
@@ -118,7 +118,7 @@ export function useScreenshotNotice() {
 
 ## Hiding fields while the screen is recorded
 
-`recording()` answers whether the screen is recorded or mirrored now, and
+`isRecording()` answers whether the screen is recorded or mirrored now, and
 `onRecordingChanged` reports `{ recording }` when that starts or stops. Use
 them to hide one field instead of the whole screen.
 
@@ -131,7 +131,7 @@ export function useRecording() {
   const [recording, setRecording] = useState(false);
   useEffect(() => {
     if (Platform.OS === "web" || Platform.isTV) return;
-    ScreenCapture.recording().then(setRecording);
+    ScreenCapture.isRecording().then(setRecording);
     const subscription = ScreenCapture.onRecordingChanged((change) =>
       setRecording(change.recording),
     );
@@ -224,7 +224,7 @@ the events never fire.
   or its screenshot shortcut; Android 13 and earlier send no
   `onScreenshotTaken`. A screenshot that `prevent` blocked may not be
   reported.
-- **Android 15** and later answer `recording()` and send `onRecordingChanged`
+- **Android 15** and later answer `isRecording()` and send `onRecordingChanged`
   for a recording that shows the app's windows. A recording of a single other
   app does not count. Android 14 and earlier answer `false` and send nothing.
 - **iOS** reads the capture state of the app's window scene (iOS 17 and later)

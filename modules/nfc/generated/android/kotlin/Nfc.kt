@@ -9,23 +9,23 @@ import io.github.hyodotdev.crosstive.WireWriter
 /** What to show while waiting for a tag. */
 data class NfcOptions(
     /** The text in the sheet of iOS. A plain one unless set. */
-    val message: String?,
+    val messageIOS: String?,
     /**
      * The text in the sheet of iOS once the tag was read. The first text
      * stays unless set.
      */
-    val doneMessage: String?,
+    val doneMessageIOS: String?,
 )
 
 /** How to write. */
 data class WriteOptions(
     /** The text in the sheet of iOS. A plain one unless set. */
-    val message: String?,
+    val messageIOS: String?,
     /**
      * The text in the sheet of iOS once the tag was written. The first text
      * stays unless set.
      */
-    val doneMessage: String?,
+    val doneMessageIOS: String?,
     /**
      * Locks the tag, so nobody can ever write it again. This cannot be undone.
      * `false` unless set.
@@ -36,7 +36,7 @@ data class WriteOptions(
 /** How to end. */
 data class CloseOptions(
     /** The text in the sheet of iOS as it closes. */
-    val message: String?,
+    val messageIOS: String?,
     /** Shows the text as a failure. `false` unless set. */
     val failed: Boolean?,
 )
@@ -54,8 +54,8 @@ data class NfcTag(
     val records: List<NfcRecord>,
     /** Whether records can be put on it. */
     val writable: Boolean,
-    /** How many bytes of records it holds. `0` when the tag does not tell. */
-    val capacity: UInt,
+    /** How many bytes of records it holds. `None` when the tag does not tell. */
+    val capacity: UInt?,
 )
 
 /** Something on a tag. */
@@ -121,12 +121,10 @@ sealed class NfcError : Exception() {
     /** NFC is off. */
     class Off : NfcError()
     /** The device or browser cannot read tags. */
-    class Unsupported : NfcError()
+    class Unavailable : NfcError()
     /** The user did not allow it to the page. */
     class PermissionDenied : NfcError()
-    /** The user closed the sheet, or `close` ended the wait. */
-    class Cancelled : NfcError()
-    /** Another call waits for a tag, or holds one. */
+    /** Another call waits for a tag or holds one, or the app is not on screen. */
     class Busy : NfcError()
     /** No tag is open. */
     class NotOpen : NfcError()
@@ -135,9 +133,14 @@ sealed class NfcError : Exception() {
     /** The tag cannot be written. */
     class ReadOnly : NfcError()
     /** The records do not fit on the tag. */
-    class TooLong : NfcError()
+    class TooLarge : NfcError()
     /** The user held no tag to the phone in the time that iOS gives. */
     class TimedOut : NfcError()
+    /** There is no record to write, or one lacks a text, a url, and a kind. */
+    class InvalidInput(
+        /** Which one, and why. */
+        override val message: String,
+    ) : NfcError()
     /** The system reported a failure. */
     class Failed(
         /** What it reported. */
@@ -165,24 +168,25 @@ interface NfcSpec {
     /**
      * Waits for a tag and returns what is on it. iOS shows its own sheet
      * meanwhile, on the other platforms the app tells the user what to do.
+     * Returns nothing when the user closed the sheet or `close` ended the wait.
      */
     @Throws(NfcError::class)
-    suspend fun read(options: NfcOptions?): NfcTag
+    suspend fun read(options: NfcOptions?): NfcTag?
 
     /**
      * Waits for a tag and puts these records on it, in place of what was
-     * there. Returns the tag as it was before; in a browser, without its
-     * records.
+     * there. Returns the tag as it was before, in a browser without its
+     * records, or nothing as `read` does.
      */
     @Throws(NfcError::class)
-    suspend fun write(records: List<NewRecord>, options: WriteOptions?): NfcTag
+    suspend fun write(records: List<NewRecord>, options: WriteOptions?): NfcTag?
 
     /**
      * Waits for a tag and keeps the connection to it, for `send`, until
-     * `close`.
+     * `close`. Returns nothing as `read` does.
      */
     @Throws(NfcError::class)
-    suspend fun open(options: NfcOptions?): NfcTag
+    suspend fun open(options: NfcOptions?): NfcTag?
 
     /**
      * Sends a command to the tag of `open` in the tag's own language, and
@@ -193,7 +197,7 @@ interface NfcSpec {
 
     /**
      * Ends `open`, and also a `read` or `write` that waits for a tag, which
-     * then fails with `Cancelled`. Without one, nothing happens.
+     * then returns nothing. Without one, nothing happens.
      */
     @Throws(NfcError::class)
     suspend fun close(options: CloseOptions?)
@@ -207,34 +211,34 @@ interface NfcSpec {
 }
 
 internal fun WireWriter.nfcOptions(value: NfcOptions) {
-    option(value.message) { string(it) }
-    option(value.doneMessage) { string(it) }
+    option(value.messageIOS) { string(it) }
+    option(value.doneMessageIOS) { string(it) }
 }
 
 internal fun WireReader.nfcOptions(): NfcOptions = NfcOptions(
-    message = option { string() },
-    doneMessage = option { string() },
+    messageIOS = option { string() },
+    doneMessageIOS = option { string() },
 )
 
 internal fun WireWriter.writeOptions(value: WriteOptions) {
-    option(value.message) { string(it) }
-    option(value.doneMessage) { string(it) }
+    option(value.messageIOS) { string(it) }
+    option(value.doneMessageIOS) { string(it) }
     option(value.locks) { bool(it) }
 }
 
 internal fun WireReader.writeOptions(): WriteOptions = WriteOptions(
-    message = option { string() },
-    doneMessage = option { string() },
+    messageIOS = option { string() },
+    doneMessageIOS = option { string() },
     locks = option { bool() },
 )
 
 internal fun WireWriter.closeOptions(value: CloseOptions) {
-    option(value.message) { string(it) }
+    option(value.messageIOS) { string(it) }
     option(value.failed) { bool(it) }
 }
 
 internal fun WireReader.closeOptions(): CloseOptions = CloseOptions(
-    message = option { string() },
+    messageIOS = option { string() },
     failed = option { bool() },
 )
 
@@ -243,7 +247,7 @@ internal fun WireWriter.nfcTag(value: NfcTag) {
     list(value.technologies) { nfcTechnology(it) }
     list(value.records) { nfcRecord(it) }
     bool(value.writable)
-    u32(value.capacity)
+    option(value.capacity) { u32(it) }
 }
 
 internal fun WireReader.nfcTag(): NfcTag = NfcTag(
@@ -251,7 +255,7 @@ internal fun WireReader.nfcTag(): NfcTag = NfcTag(
     technologies = list { nfcTechnology() },
     records = list { nfcRecord() },
     writable = bool(),
-    capacity = u32(),
+    capacity = option { u32() },
 )
 
 internal fun WireWriter.nfcRecord(value: NfcRecord) {
@@ -301,32 +305,33 @@ internal fun WireWriter.nfcError(value: NfcError) {
         is NfcError.Off -> {
             i32(0)
         }
-        is NfcError.Unsupported -> {
+        is NfcError.Unavailable -> {
             i32(1)
         }
         is NfcError.PermissionDenied -> {
             i32(2)
         }
-        is NfcError.Cancelled -> {
+        is NfcError.Busy -> {
             i32(3)
         }
-        is NfcError.Busy -> {
+        is NfcError.NotOpen -> {
             i32(4)
         }
-        is NfcError.NotOpen -> {
+        is NfcError.TagLost -> {
             i32(5)
         }
-        is NfcError.TagLost -> {
+        is NfcError.ReadOnly -> {
             i32(6)
         }
-        is NfcError.ReadOnly -> {
+        is NfcError.TooLarge -> {
             i32(7)
         }
-        is NfcError.TooLong -> {
+        is NfcError.TimedOut -> {
             i32(8)
         }
-        is NfcError.TimedOut -> {
+        is NfcError.InvalidInput -> {
             i32(9)
+            string(value.message)
         }
         is NfcError.Failed -> {
             i32(10)
@@ -337,15 +342,17 @@ internal fun WireWriter.nfcError(value: NfcError) {
 
 internal fun WireReader.nfcError(): NfcError = when (i32()) {
     0 -> NfcError.Off()
-    1 -> NfcError.Unsupported()
+    1 -> NfcError.Unavailable()
     2 -> NfcError.PermissionDenied()
-    3 -> NfcError.Cancelled()
-    4 -> NfcError.Busy()
-    5 -> NfcError.NotOpen()
-    6 -> NfcError.TagLost()
-    7 -> NfcError.ReadOnly()
-    8 -> NfcError.TooLong()
-    9 -> NfcError.TimedOut()
+    3 -> NfcError.Busy()
+    4 -> NfcError.NotOpen()
+    5 -> NfcError.TagLost()
+    6 -> NfcError.ReadOnly()
+    7 -> NfcError.TooLarge()
+    8 -> NfcError.TimedOut()
+    9 -> NfcError.InvalidInput(
+        message = string(),
+    )
     10 -> NfcError.Failed(
         message = string(),
     )

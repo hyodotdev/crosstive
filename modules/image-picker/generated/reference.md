@@ -7,13 +7,13 @@
 #### `pick`
 
 ```ts
-ImagePicker.pick(media: PickedMedia, limit: number): Promise<Asset[]>
+ImagePicker.pick(options?: PickOptions): Promise<Asset[]>
 ```
 
 Shows the picker and returns copies of what the user chose, in the
 order they chose it. The list is empty when they closed the picker.
-`limit` is the most they may choose; `0` means no limit. A browser
-lists files in its own order, and only those up to `limit` are returned.
+A browser lists files in its own order, and only those up to `limit`
+are returned.
 
 Throws [`ImagePickerError`](#imagepickererror).
 
@@ -70,6 +70,15 @@ Available on Android only. On other platforms it rejects with a
 
 ### Types
 
+#### `PickOptions`
+
+What the user may choose.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `media` | `PickedMedia \| null` | Photos, videos, or both. `"images"` unless set. |
+| `limit` | `number \| null` | The most they may choose, `1` unless set. `0` means no limit. |
+
 #### `CaptureOptions`
 
 What the camera takes.
@@ -77,8 +86,8 @@ What the camera takes.
 | Field | Type | Description |
 | --- | --- | --- |
 | `kind` | `AssetKind \| null` | A photo or a video. `Image` unless set. |
-| `front` | `boolean \| null` | Whether the front camera opens first. Android apps may ignore it. |
-| `maxSeconds` | `number \| null` | The longest video, in seconds. The system's limit unless set. |
+| `side` | `CameraSide \| null` | The camera that opens first. `"back"` unless set. Android apps may ignore it. |
+| `maxDurationMs` | `number \| null` | The longest video, in milliseconds. The system's limit unless set. |
 
 #### `Aspect`
 
@@ -102,6 +111,15 @@ the page's memory on the web.
 | `height` | `number` | Height in pixels as shown, after rotation. |
 | `durationMs` | `number \| null` | Length of a video in milliseconds. |
 | `videoUri` | `string \| null` | URI of the video of a photo that moves, for `@crosstive/live-photos`. Only `"live-photos"` looks for it. |
+
+#### `CameraSide`
+
+A camera of the device.
+
+| Value | Description |
+| --- | --- |
+| `back` | The one that faces away from the user. |
+| `front` | The one that faces the user. |
 
 #### `PickedMedia`
 

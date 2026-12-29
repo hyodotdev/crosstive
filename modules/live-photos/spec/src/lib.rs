@@ -44,7 +44,7 @@ pub struct LivePhotoViewProps {
     /// both must be the files of one Live Photo, unchanged.
     pub video_uri: String,
     /// How the photo fills the view. `Contain` unless set.
-    pub fit: Option<LivePhotoFit>,
+    pub content_fit: Option<LivePhotoFit>,
     /// Plays without its sound. It has sound unless set.
     pub muted: Option<bool>,
     /// Whether a press plays it. It does unless set to `false`.

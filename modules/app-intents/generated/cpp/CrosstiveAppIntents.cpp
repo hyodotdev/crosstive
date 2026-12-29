@@ -65,7 +65,7 @@ struct AppIntentsErrorCodec {
     jsi::Object fields(rt);
     switch (r.take<uint32_t>()) {
       case 0:
-        crosstive::throwError(rt, module, "AppIntentsError", "unsupported", std::move(fields));
+        crosstive::throwError(rt, module, "AppIntentsError", "unavailable", std::move(fields));
       case 1:
         crosstive::throwError(rt, module, "AppIntentsError", "not-found", std::move(fields));
       case 2:

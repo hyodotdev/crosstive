@@ -77,14 +77,13 @@ extension RunResult: Wire {
 
 /// Why a Sqlite operation failed.
 public enum SqliteError: Error, Equatable, Sendable {
-    /// The database name is empty, starts with `.`, or holds something
-    /// other than letters, digits, `-`, `_`, and `.`.
-    case invalidName
-    /// The number of parameters is not the number of `?`, or a parameter
-    /// is a list or an object without `base64`.
+    /// The database name is empty, starts with `.`, or holds something other
+    /// than letters, digits, `-`, `_`, and `.`; the SQL is not one statement;
+    /// its parameters do not fit its `?`; or the file to export to has no
+    /// directory.
     ///
-    /// - `message`: Which parameter, and why.
-    case invalidParameter(message: String)
+    /// - `message`: Which value, and why.
+    case invalidInput(message: String)
     /// A row broke a constraint of its table, such as `UNIQUE`.
     ///
     /// - `message`: What SQLite reported.
@@ -94,11 +93,10 @@ public enum SqliteError: Error, Equatable, Sendable {
     case newerDatabase
     /// A database with this name is there already.
     case exists
-    /// The file to import is missing, cut short, or no SQLite database,
-    /// or the file to export to has no directory.
+    /// The file to import is missing, cut short, or no SQLite database.
     ///
     /// - `message`: What is wrong with it.
-    case invalidFile(message: String)
+    case unreadable(message: String)
     /// SQLite reported another failure, such as a mistake in the SQL.
     ///
     /// - `message`: What it reported.
@@ -110,52 +108,49 @@ public enum SqliteError: Error, Equatable, Sendable {
 extension SqliteError: Wire {
     public init(from reader: inout WireReader) throws {
         switch try UInt32(from: &reader) {
-        case 0: self = .invalidName
-        case 1:
-            self = .invalidParameter(
+        case 0:
+            self = .invalidInput(
                 message: try String(from: &reader)
             )
-        case 2:
+        case 1:
             self = .constraint(
                 message: try String(from: &reader)
             )
-        case 3: self = .newerDatabase
-        case 4: self = .exists
-        case 5:
-            self = .invalidFile(
+        case 2: self = .newerDatabase
+        case 3: self = .exists
+        case 4:
+            self = .unreadable(
                 message: try String(from: &reader)
             )
-        case 6:
+        case 5:
             self = .failed(
                 message: try String(from: &reader)
             )
-        case 7: self = .unavailable
+        case 6: self = .unavailable
         default: throw WireError("unknown `SqliteError` variant")
         }
     }
 
     public func write(to writer: inout WireWriter) {
         switch self {
-        case .invalidName:
+        case let .invalidInput(message):
             UInt32(0).write(to: &writer)
-        case let .invalidParameter(message):
-            UInt32(1).write(to: &writer)
             message.write(to: &writer)
         case let .constraint(message):
-            UInt32(2).write(to: &writer)
+            UInt32(1).write(to: &writer)
             message.write(to: &writer)
         case .newerDatabase:
-            UInt32(3).write(to: &writer)
+            UInt32(2).write(to: &writer)
         case .exists:
+            UInt32(3).write(to: &writer)
+        case let .unreadable(message):
             UInt32(4).write(to: &writer)
-        case let .invalidFile(message):
-            UInt32(5).write(to: &writer)
             message.write(to: &writer)
         case let .failed(message):
-            UInt32(6).write(to: &writer)
+            UInt32(5).write(to: &writer)
             message.write(to: &writer)
         case .unavailable:
-            UInt32(7).write(to: &writer)
+            UInt32(6).write(to: &writer)
         }
     }
 }

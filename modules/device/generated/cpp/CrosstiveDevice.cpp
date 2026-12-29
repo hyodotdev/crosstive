@@ -57,12 +57,15 @@ struct DeviceErrorCodec {
     jsi::Object fields(rt);
     switch (r.take<uint32_t>()) {
       case 0:
-        crosstive::throwError(rt, module, "DeviceError", "biometrics-unavailable", std::move(fields));
+        crosstive::throwError(rt, module, "DeviceError", "unavailable", std::move(fields));
       case 1:
-        crosstive::throwError(rt, module, "DeviceError", "biometrics-not-enrolled", std::move(fields));
+        crosstive::throwError(rt, module, "DeviceError", "not-enrolled", std::move(fields));
       case 2:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
-        crosstive::throwError(rt, module, "DeviceError", "authentication-failed", std::move(fields));
+        crosstive::throwError(rt, module, "DeviceError", "invalid-input", std::move(fields));
+      case 3:
+        fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
+        crosstive::throwError(rt, module, "DeviceError", "failed", std::move(fields));
       default:
         crosstive::malformed();
     }

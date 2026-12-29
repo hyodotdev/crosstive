@@ -15,7 +15,7 @@ namespace jni = crosstive::jni;
 struct Bridge {
   jclass cls;
   jmethodID javaScriptStopped;
-  jmethodID available_;
+  jmethodID isAvailable_;
   jmethodID prepareAndroid_;
   jmethodID tokenAndroid_;
   jmethodID createKeyAndroid_;
@@ -31,7 +31,7 @@ const Bridge &bridge(JNIEnv *env) {
     Bridge found{
         cls,
         env->GetStaticMethodID(cls, "javaScriptStopped", "()V"),
-        env->GetStaticMethodID(cls, "available", "()Z"),
+        env->GetStaticMethodID(cls, "isAvailable", "()Z"),
         env->GetStaticMethodID(cls, "prepareAndroid", "([BJJ)V"),
         env->GetStaticMethodID(cls, "tokenAndroid", "([BJJ)V"),
         env->GetStaticMethodID(cls, "createKeyAndroid", "([B[BJJ)V"),
@@ -57,11 +57,11 @@ void cts_app_integrity_javascript_stopped(void) {
   env->ExceptionClear();
 }
 
-int32_t cts_app_integrity_available(bool *cts_out, uint8_t **cts_error, size_t *cts_error_len) {
+int32_t cts_app_integrity_is_available(bool *cts_out, uint8_t **cts_error, size_t *cts_error_len) {
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  jboolean value = env->CallStaticBooleanMethod(b.cls, b.available_);
+  jboolean value = env->CallStaticBooleanMethod(b.cls, b.isAvailable_);
   if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
     return status;
   }

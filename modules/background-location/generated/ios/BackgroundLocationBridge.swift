@@ -68,12 +68,12 @@ public func cts_background_location_stop(_ context: UnsafeMutableRawPointer?, _ 
     }
 }
 
-@_cdecl("cts_background_location_tracking")
-public func cts_background_location_tracking(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
+@_cdecl("cts_background_location_is_tracking")
+public func cts_background_location_is_tracking(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
     calls.start {
         guard let module = completion.module(instance) else { return }
-        completion.resolve(await module.tracking())
+        completion.resolve(await module.isTracking())
     }
 }
 

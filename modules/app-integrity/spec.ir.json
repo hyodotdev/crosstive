@@ -9,7 +9,7 @@
   "docs": "Proves to your server that a request comes from your app on a real device.\nImplemented in Swift with App Attest, and in Kotlin with Play Integrity\nand the Android Keystore. Your server checks each proof; the app cannot.",
   "members": [
     {
-      "name": "available",
+      "name": "is_available",
       "kind": "sync",
       "docs": "Returns whether this device can prove anything: App Attest on iOS, and\nGoogle Play on Android. It is `false` in the iOS simulator.",
       "params": [],
@@ -186,7 +186,7 @@
       "docs": "Why an AppIntegrity operation failed.",
       "variants": [
         {
-          "name": "Unsupported",
+          "name": "Unavailable",
           "docs": "The device cannot do it, such as the iOS simulator."
         },
         {
@@ -198,7 +198,7 @@
           "docs": "`token_android` before `prepare_android`."
         },
         {
-          "name": "TryLater",
+          "name": "Network",
           "docs": "Apple or Google cannot be reached now, or gets too many requests. Try\nagain later, with the same key."
         },
         {

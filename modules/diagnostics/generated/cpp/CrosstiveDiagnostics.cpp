@@ -67,7 +67,7 @@ void DiagnosticReportCodec::write(jsi::Runtime &rt, const jsi::Value &value, cro
   auto object = crosstive::asObject(rt, value, what);
   crosstive::Str::write(rt, object.getProperty(rt, "id"), w, "id");
   DiagnosticKindCodec::write(rt, object.getProperty(rt, "kind"), w, "kind");
-  crosstive::F64::write(rt, object.getProperty(rt, "atMs"), w, "atMs");
+  crosstive::F64::write(rt, object.getProperty(rt, "at"), w, "at");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "appVersion"), w, "appVersion");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "message"), w, "message");
   crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "durationMs"), w, "durationMs");
@@ -78,7 +78,7 @@ jsi::Value DiagnosticReportCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   jsi::Object object(rt);
   object.setProperty(rt, "id", crosstive::Str::read(rt, r));
   object.setProperty(rt, "kind", DiagnosticKindCodec::read(rt, r));
-  object.setProperty(rt, "atMs", crosstive::F64::read(rt, r));
+  object.setProperty(rt, "at", crosstive::F64::read(rt, r));
   object.setProperty(rt, "appVersion", crosstive::Opt<crosstive::Str>::read(rt, r));
   object.setProperty(rt, "message", crosstive::Opt<crosstive::Str>::read(rt, r));
   object.setProperty(rt, "durationMs", crosstive::Opt<crosstive::F64>::read(rt, r));

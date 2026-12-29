@@ -30,7 +30,7 @@ pub trait Notifications {
     async fn schedule(
         &self,
         content: NotificationContent,
-        at_ms: f64,
+        at: f64,
     ) -> Result<String, NotificationsError>;
 
     /// Ids of the notifications that are scheduled and not shown yet.
@@ -64,7 +64,7 @@ pub trait Notifications {
 
     /// Deletes a channel. Does nothing for an unknown id.
     #[crosstive::platforms(android)]
-    async fn delete_channel_android(&self, id: String);
+    async fn remove_channel_android(&self, id: String);
 
     /// Registers with Apple's push service and returns the device token as
     /// lowercase hex. A server sends this token to APNs.
@@ -104,9 +104,9 @@ pub struct PermissionOptions {
     pub badge: Option<bool>,
     /// Sounds. `true` when missing.
     pub sound: Option<bool>,
-    /// iOS grants `provisional` without a prompt. `false` when missing.
+    /// iOS grants `Provisional` without a prompt. `false` when missing.
     /// Android ignores it.
-    pub provisional: Option<bool>,
+    pub provisional_ios: Option<bool>,
 }
 
 /// A notification to show.
@@ -132,18 +132,18 @@ pub struct NotificationContent {
     pub group: Option<String>,
     /// The Android channel. `default` when missing, which the module creates
     /// with the name "General".
-    pub channel_id: Option<String>,
+    pub channel_id_android: Option<String>,
 }
 
 /// Which parts of a notification show while the app is in front.
 #[crosstive::record]
 pub struct ForegroundPresentation {
-    /// The banner, and the entry in the notification list.
-    pub banner: bool,
-    /// The sound.
-    pub sound: bool,
-    /// The number on the app's icon.
-    pub badge: bool,
+    /// The banner, and the entry in the notification list. `true` unless set.
+    pub banner: Option<bool>,
+    /// The sound. `true` unless set.
+    pub sound: Option<bool>,
+    /// The number on the app's icon. `true` unless set.
+    pub badge: Option<bool>,
 }
 
 /// How much a channel's notifications interrupt.
@@ -161,7 +161,7 @@ pub enum ChannelImportance {
 /// settings.
 #[crosstive::record]
 pub struct NotificationChannel {
-    /// The id `NotificationContent.channel_id` names.
+    /// The id `NotificationContent.channel_id_android` names.
     pub id: String,
     /// The name the user sees in the settings.
     pub name: String,
@@ -205,12 +205,15 @@ pub struct NotificationResponse {
 #[crosstive::error]
 pub enum NotificationsError {
     /// The user has not allowed notifications.
-    NotPermitted,
+    PermissionDenied,
     /// The picture at `image_uri` could not be read.
-    ImageUnreadable,
+    Unreadable,
+    /// No channel has this `channel_id_android`. Create it with
+    /// `set_channel_android` first.
+    NotFound,
     /// The device has no push service: an iOS simulator without one, or an
     /// app without the push entitlement.
-    PushUnavailable {
+    Unavailable {
         /// What iOS reported.
         message: String,
     },

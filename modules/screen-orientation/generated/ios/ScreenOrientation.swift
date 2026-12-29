@@ -124,7 +124,7 @@ public enum ScreenOrientationError: Error, Equatable, Sendable {
     /// The device or the app's configuration does not allow this lock, as
     /// on an iPad that shows apps side by side, or the browser has no
     /// lock.
-    case unsupported
+    case unavailable
     /// The system reported a failure.
     ///
     /// - `message`: What it reported.
@@ -135,7 +135,7 @@ extension ScreenOrientationError: Wire {
     public init(from reader: inout WireReader) throws {
         switch try UInt32(from: &reader) {
         case 0: self = .busy
-        case 1: self = .unsupported
+        case 1: self = .unavailable
         case 2:
             self = .failed(
                 message: try String(from: &reader)
@@ -148,7 +148,7 @@ extension ScreenOrientationError: Wire {
         switch self {
         case .busy:
             UInt32(0).write(to: &writer)
-        case .unsupported:
+        case .unavailable:
             UInt32(1).write(to: &writer)
         case let .failed(message):
             UInt32(2).write(to: &writer)

@@ -57,7 +57,7 @@ export interface SetAlarm {
    * When it rings next, in milliseconds since 1970. `null` while it is
    * paused or rings, and on iOS after a pause or a snooze.
    */
-  ringsAtMs: number | null;
+  ringsAt: number | null;
 }
 
 /** What became of an alarm. */
@@ -110,15 +110,17 @@ export type AlarmsErrorCode =
   /** This device has no alarms for apps, such as an iPhone before iOS 26. */
   | 'unavailable'
   /** The app may not ring. Call `requestPermission` first. */
-  | 'not-allowed'
+  | 'permission-denied'
   /** A value cannot be used. */
   | 'invalid-input'
   /** There is no alarm with this `id` in a state for this. */
-  | 'no-such-alarm'
+  | 'not-found'
   /** The app has as many alarms as the system allows. */
   | 'too-many'
   /** The sound could not be read. */
-  | 'sound-unreadable'
+  | 'unreadable'
+  /** The app is not on screen, where the system asks the user. */
+  | 'busy'
   /** The operating system reported a failure. */
   | 'failed';
 
@@ -183,7 +185,7 @@ export interface AlarmsModule {
    *
    * @throws {AlarmsError}
    */
-  setAlarmAt(alarm: Alarm, dateMs: number): Promise<void>;
+  setAlarmAt(alarm: Alarm, at: number): Promise<void>;
 
   /**
    * Rings after a while, and shows the time that is left until then on the
@@ -194,7 +196,7 @@ export interface AlarmsModule {
    *
    * @throws {AlarmsError}
    */
-  startTimer(alarm: Alarm, seconds: number): Promise<void>;
+  setTimer(alarm: Alarm, durationMs: number): Promise<void>;
 
   /**
    * Stops the time of a timer, or of an alarm that snoozes.

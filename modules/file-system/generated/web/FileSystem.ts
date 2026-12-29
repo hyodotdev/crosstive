@@ -9,7 +9,7 @@ const FileInfo: c.Codec = c.record([['isDirectory', () => c.bool], ['size', () =
 const FileSystemError = c.error('FileSystemError', [
   ['not-found', []],
   ['permission-denied', []],
-  ['invalid-uri', []],
+  ['invalid-input', [['message', () => c.string]]],
   ['not-text', []],
   ['failed', [['message', () => c.string]]],
 ]);

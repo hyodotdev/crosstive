@@ -56,10 +56,10 @@ Throws [`SpotlightError`](#spotlighterror).
 Available on iOS only. On other platforms it rejects with a
 `CrosstiveError` with code `unavailable`.
 
-#### `removeAll`
+#### `clear`
 
 ```ts
-Spotlight.removeAll(): Promise<void>
+Spotlight.clear(): Promise<void>
 ```
 
 Removes every item of the app, such as when the user signs out. It
@@ -108,9 +108,9 @@ Something people can find.
 | `title` | `string` | The first line. |
 | `text` | `string \| null` | The text below it, which is searched too. |
 | `keywords` | `string[] \| null` | Other words that find it. |
-| `pictureUri` | `string \| null` | A small picture beside it: a file of the app or a web address. |
+| `imageUri` | `string \| null` | A small picture beside it: a file of the app or a web address. |
 | `group` | `string \| null` | The group it belongs to, for `removeGroup`. A dot starts a group below another: `notes.work`. |
-| `expiresAtMs` | `number \| null` | When it goes away on its own, in milliseconds since 1970. Unset, it stays until you remove it. |
+| `expiresAt` | `number \| null` | When it goes away on its own, in milliseconds since 1970. Unset, it stays until you remove it. |
 
 #### `OpenedItem`
 
@@ -138,5 +138,5 @@ Why the search could not be changed.
 | --- | --- | --- |
 | `unavailable` |  | This device has no search for apps. |
 | `invalid-input` | `message: string` | An item cannot be used. |
-| `full` |  | The app has added as much as the system takes. |
+| `too-many` |  | The app has added as much as the system takes. |
 | `failed` | `message: string` | The system refused. |

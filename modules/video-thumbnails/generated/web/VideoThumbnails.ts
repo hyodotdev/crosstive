@@ -7,7 +7,7 @@ import {c, type PlatformModule} from 'crosstive/src/web';
 import type {VideoThumbnailsModule} from '../../src';
 import * as web from '../../web';
 
-const ThumbnailOptions: c.Codec = c.record([['timeMs', () => c.option(c.f64)], ['maxSize', () => c.option(c.u32)], ['quality', () => c.option(c.f64)]]);
+const ThumbnailOptions: c.Codec = c.record([['positionMs', () => c.option(c.f64)], ['maxSize', () => c.option(c.u32)], ['quality', () => c.option(c.f64)]]);
 
 const Thumbnail: c.Codec = c.record([['uri', () => c.string], ['width', () => c.u32], ['height', () => c.u32]]);
 

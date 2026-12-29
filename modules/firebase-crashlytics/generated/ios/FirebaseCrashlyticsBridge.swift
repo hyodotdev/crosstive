@@ -51,7 +51,7 @@ public func cts_firebase_crashlytics_log(_ a0: UnsafePointer<UInt8>?, _ a0Len: I
 @_cdecl("cts_firebase_crashlytics_set_user_id")
 public func cts_firebase_crashlytics_set_user_id(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
-    let v0 = Abi.string(a0, a0Len)
+    guard let v0: String? = completion.decode(a0, a0Len) else { return }
     calls.start {
         guard let module = completion.module(instance) else { return }
         do throws(FirebaseCrashlyticsError) {
@@ -92,26 +92,26 @@ public func cts_firebase_crashlytics_set_collection_enabled(_ a0: Bool, _ contex
     }
 }
 
-@_cdecl("cts_firebase_crashlytics_collection_enabled")
-public func cts_firebase_crashlytics_collection_enabled(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
+@_cdecl("cts_firebase_crashlytics_is_collection_enabled")
+public func cts_firebase_crashlytics_is_collection_enabled(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
     calls.start {
         guard let module = completion.module(instance) else { return }
         do throws(FirebaseCrashlyticsError) {
-            completion.resolve(try await module.collectionEnabled())
+            completion.resolve(try await module.isCollectionEnabled())
         } catch {
             completion.reject(error)
         }
     }
 }
 
-@_cdecl("cts_firebase_crashlytics_crashed_last_run")
-public func cts_firebase_crashlytics_crashed_last_run(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
+@_cdecl("cts_firebase_crashlytics_did_crash_last_run")
+public func cts_firebase_crashlytics_did_crash_last_run(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
     calls.start {
         guard let module = completion.module(instance) else { return }
         do throws(FirebaseCrashlyticsError) {
-            completion.resolve(try await module.crashedLastRun())
+            completion.resolve(try await module.didCrashLastRun())
         } catch {
             completion.reject(error)
         }
@@ -145,13 +145,13 @@ public func cts_firebase_crashlytics_send_unsent_reports(_ context: UnsafeMutabl
     }
 }
 
-@_cdecl("cts_firebase_crashlytics_delete_unsent_reports")
-public func cts_firebase_crashlytics_delete_unsent_reports(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
+@_cdecl("cts_firebase_crashlytics_remove_unsent_reports")
+public func cts_firebase_crashlytics_remove_unsent_reports(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
     calls.start {
         guard let module = completion.module(instance) else { return }
         do throws(FirebaseCrashlyticsError) {
-            try await module.deleteUnsentReports()
+            try await module.removeUnsentReports()
             completion.resolve()
         } catch {
             completion.reject(error)

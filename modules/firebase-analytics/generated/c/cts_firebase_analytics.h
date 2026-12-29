@@ -35,7 +35,7 @@ void cts_firebase_analytics_set_user_properties(const uint8_t *properties, size_
 
 void cts_firebase_analytics_set_default_event_params(const uint8_t *params, size_t params_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
-void cts_firebase_analytics_set_session_timeout(double seconds, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+void cts_firebase_analytics_set_session_timeout(double timeout_ms, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
 void cts_firebase_analytics_set_collection_enabled(bool enabled, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 

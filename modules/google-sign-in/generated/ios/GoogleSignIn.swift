@@ -40,16 +40,16 @@ public struct GoogleUser: Equatable, Sendable {
     /// Family name.
     public var familyName: String?
     /// URL of the profile photo.
-    public var photoUrl: String?
+    public var profileImageUrl: String?
 
-    public init(id: String, idToken: String, email: String?, name: String?, givenName: String?, familyName: String?, photoUrl: String?) {
+    public init(id: String, idToken: String, email: String?, name: String?, givenName: String?, familyName: String?, profileImageUrl: String?) {
         self.id = id
         self.idToken = idToken
         self.email = email
         self.name = name
         self.givenName = givenName
         self.familyName = familyName
-        self.photoUrl = photoUrl
+        self.profileImageUrl = profileImageUrl
     }
 }
 
@@ -61,7 +61,7 @@ extension GoogleUser: Wire {
         name = try Optional<String>(from: &reader)
         givenName = try Optional<String>(from: &reader)
         familyName = try Optional<String>(from: &reader)
-        photoUrl = try Optional<String>(from: &reader)
+        profileImageUrl = try Optional<String>(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
@@ -71,7 +71,7 @@ extension GoogleUser: Wire {
         name.write(to: &writer)
         givenName.write(to: &writer)
         familyName.write(to: &writer)
-        photoUrl.write(to: &writer)
+        profileImageUrl.write(to: &writer)
     }
 }
 
@@ -86,7 +86,7 @@ public enum GoogleSignInError: Error, Equatable, Sendable {
     /// Google account can be added.
     case unavailable
     /// No account is signed in on this device. Sign in first.
-    case signedOut
+    case notSignedIn
     /// The network could not be reached.
     case network
     /// Google reported a failure.
@@ -101,7 +101,7 @@ extension GoogleSignInError: Wire {
         case 0: self = .notConfigured
         case 1: self = .busy
         case 2: self = .unavailable
-        case 3: self = .signedOut
+        case 3: self = .notSignedIn
         case 4: self = .network
         case 5:
             self = .failed(
@@ -119,7 +119,7 @@ extension GoogleSignInError: Wire {
             UInt32(1).write(to: &writer)
         case .unavailable:
             UInt32(2).write(to: &writer)
-        case .signedOut:
+        case .notSignedIn:
             UInt32(3).write(to: &writer)
         case .network:
             UInt32(4).write(to: &writer)
@@ -152,8 +152,8 @@ public protocol GoogleSignInSpec: AnyObject {
     /// Takes back what the user allowed the app, and signs out. Google asks
     /// again at the next sign-in. Call it when the user deletes their account.
     /// It is about the account that signed in last on this device, and fails
-    /// with `SignedOut` when there is none.
-    func revoke() async throws(GoogleSignInError)
+    /// with `NotSignedIn` when there is none.
+    func unlink() async throws(GoogleSignInError)
 
     /// Runs when the JavaScript that used the module is gone, such as on a
     /// reload. Stop what it started; the next JavaScript gets the same instance.

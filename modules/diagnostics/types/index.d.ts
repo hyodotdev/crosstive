@@ -34,7 +34,7 @@ export interface DiagnosticReport {
   /** What went wrong. */
   kind: DiagnosticKind;
   /** When, in milliseconds since 1970. iOS before 27 tells only the day. */
-  atMs: number;
+  at: number;
   /** The version of the app that had the problem, where the system tells it. */
   appVersion: string | null;
   /** What the system says about it, such as the message of an exception. */

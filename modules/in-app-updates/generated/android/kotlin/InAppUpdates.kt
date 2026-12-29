@@ -42,7 +42,7 @@ enum class UpdateProgress {
     /** It is ready to install. */
     DOWNLOADED,
     /** The user canceled it. */
-    CANCELED,
+    CANCELLED,
     /** It could not be downloaded or installed. */
     FAILED,
 }
@@ -50,7 +50,7 @@ enum class UpdateProgress {
 /** Why an InAppUpdates operation failed. */
 sealed class InAppUpdatesError : Exception() {
     /** The app is not on screen, so the question cannot be shown. */
-    class NotVisible : InAppUpdatesError()
+    class Busy : InAppUpdatesError()
     /**
      * Google Play refused, for example because the app was not installed
      * from it.
@@ -95,7 +95,7 @@ interface InAppUpdatesSpec {
      * Collected while at least one listener is subscribed, and cancelled when
      * the last one leaves.
      */
-    fun progress(): Flow<UpdateProgress>
+    fun progressed(): Flow<UpdateProgress>
 
     /**
      * Runs when the JavaScript that used the module is gone, such as on a
@@ -136,7 +136,7 @@ internal fun WireReader.updateProgress(): UpdateProgress =
 
 internal fun WireWriter.inAppUpdatesError(value: InAppUpdatesError) {
     when (value) {
-        is InAppUpdatesError.NotVisible -> {
+        is InAppUpdatesError.Busy -> {
             i32(0)
         }
         is InAppUpdatesError.Failed -> {
@@ -147,7 +147,7 @@ internal fun WireWriter.inAppUpdatesError(value: InAppUpdatesError) {
 }
 
 internal fun WireReader.inAppUpdatesError(): InAppUpdatesError = when (i32()) {
-    0 -> InAppUpdatesError.NotVisible()
+    0 -> InAppUpdatesError.Busy()
     1 -> InAppUpdatesError.Failed(
         message = string(),
     )

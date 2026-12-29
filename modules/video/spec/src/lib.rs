@@ -14,8 +14,8 @@ pub trait VideoPlayer {}
 /// A video. It plays while `paused` is `false`.
 #[crosstive::view(name = "Video", props = VideoProps)]
 pub trait Video {
-    /// Moves to `seconds` from the start. `seeked` follows.
-    fn seek(&self, seconds: f64);
+    /// Moves to `position_ms` milliseconds from the start. `seeked` follows.
+    fn seek_to(&self, position_ms: f64);
 
     /// Shows the video over the whole screen with the system's controls.
     fn enter_fullscreen(&self);
@@ -40,11 +40,11 @@ pub trait Video {
     #[crosstive::event]
     fn state_changed(&self) -> VideoStateChange;
 
-    /// A `seek` landed.
+    /// A `seek_to` landed.
     #[crosstive::event]
     fn seeked(&self) -> VideoPosition;
 
-    /// The video reached its end. Not sent while `repeat` is `true`.
+    /// The video reached its end. Not sent while `repeats` is `true`.
     #[crosstive::event]
     fn ended(&self) -> VideoPosition;
 
@@ -87,7 +87,7 @@ pub struct VideoProps {
     /// Speed, where `1` is normal. `1` unless set, and for `0` or less.
     pub rate: Option<f64>,
     /// Whether the video starts again when it ends. `false` unless set.
-    pub repeat: Option<bool>,
+    pub repeats: Option<bool>,
     /// Whether the system's controls show over the video. `false` unless
     /// set.
     pub controls: Option<bool>,
@@ -114,8 +114,8 @@ pub struct VideoProps {
     /// Whether the screen stays on while the video plays. `true` unless
     /// set.
     pub keeps_awake: Option<bool>,
-    /// Seconds from the start where playback begins.
-    pub start_at: Option<f64>,
+    /// Milliseconds from the start where playback begins.
+    pub start_position_ms: Option<f64>,
 }
 
 /// A video as the system's controls show it.
@@ -129,8 +129,8 @@ pub struct VideoDetails {
     pub album: Option<String>,
     /// The picture: a `file://` URI or an `https://` URL.
     pub artwork: Option<String>,
-    /// Shows buttons that go back and ahead by this many seconds.
-    pub skip_seconds: Option<f64>,
+    /// Shows buttons that go back and ahead by this many milliseconds.
+    pub skip_ms: Option<f64>,
 }
 
 /// What a video source holds.
@@ -170,8 +170,8 @@ pub enum VideoAudioMix {
 /// A video that can play.
 #[crosstive::record]
 pub struct VideoLoad {
-    /// Length in seconds, or `0` for a live stream.
-    pub duration: f64,
+    /// Length in milliseconds, or `None` for a live stream.
+    pub duration_ms: Option<f64>,
     /// Width of the picture, in pixels, as shown after rotation.
     pub width: u32,
     /// Height of the picture, in pixels, as shown after rotation.
@@ -183,13 +183,13 @@ pub struct VideoLoad {
 /// Where playback is.
 #[crosstive::record]
 pub struct VideoProgress {
-    /// Seconds from the start.
-    pub position: f64,
-    /// Seconds from the start that are loaded and can play without
+    /// Milliseconds from the start.
+    pub position_ms: f64,
+    /// Milliseconds from the start that are loaded and can play without
     /// waiting.
-    pub buffered: f64,
-    /// Length in seconds, or `0` for a live stream.
-    pub duration: f64,
+    pub buffered_ms: f64,
+    /// Length in milliseconds, or `None` for a live stream.
+    pub duration_ms: Option<f64>,
 }
 
 /// What the player is doing.
@@ -217,8 +217,8 @@ pub enum VideoState {
 /// A position in a video.
 #[crosstive::record]
 pub struct VideoPosition {
-    /// Seconds from the start.
-    pub position: f64,
+    /// Milliseconds from the start.
+    pub position_ms: f64,
 }
 
 /// Whether a video is on the whole screen.

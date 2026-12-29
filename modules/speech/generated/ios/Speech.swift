@@ -210,7 +210,7 @@ public enum SpeechError: Error, Equatable, Sendable {
     /// - `message`: What is wrong.
     case invalidInput(message: String)
     /// The voice or the language is not on the device.
-    case voiceNotFound
+    case notFound
 }
 
 extension SpeechError: Wire {
@@ -221,7 +221,7 @@ extension SpeechError: Wire {
             self = .invalidInput(
                 message: try String(from: &reader)
             )
-        case 2: self = .voiceNotFound
+        case 2: self = .notFound
         default: throw WireError("unknown `SpeechError` variant")
         }
     }
@@ -233,7 +233,7 @@ extension SpeechError: Wire {
         case let .invalidInput(message):
             UInt32(1).write(to: &writer)
             message.write(to: &writer)
-        case .voiceNotFound:
+        case .notFound:
             UInt32(2).write(to: &writer)
         }
     }
@@ -265,7 +265,7 @@ public protocol SpeechSpec: AnyObject {
     func resume() async -> Bool
 
     /// Whether something is being read or waits to be.
-    func speaking() async -> Bool
+    func isSpeaking() async -> Bool
 
     /// The voices on the device.
     func voices() async -> [Voice]

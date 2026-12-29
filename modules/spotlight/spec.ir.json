@@ -75,7 +75,7 @@
       "error": "SpotlightError"
     },
     {
-      "name": "remove_all",
+      "name": "clear",
       "kind": "async",
       "docs": "Removes every item of the app, such as when the user signs out. It\nreturns when iOS has the request, as `remove_group` does.",
       "params": [],
@@ -148,7 +148,7 @@
           "docs": "Other words that find it."
         },
         {
-          "name": "picture_uri",
+          "name": "image_uri",
           "type": {
             "kind": "option",
             "of": {
@@ -168,7 +168,7 @@
           "docs": "The group it belongs to, for `remove_group`. A dot starts a group\nbelow another: `notes.work`."
         },
         {
-          "name": "expires_at_ms",
+          "name": "expires_at",
           "type": {
             "kind": "option",
             "of": {
@@ -230,7 +230,7 @@
           ]
         },
         {
-          "name": "Full",
+          "name": "TooMany",
           "docs": "The app has added as much as the system takes."
         },
         {

@@ -65,5 +65,6 @@ Why the actions could not be set.
 | `code` | Fields | Description |
 | --- | --- | --- |
 | `too-many` | `limit: number` | The system takes no more than `limit` actions. |
-| `icon-unreadable` |  | `iconAndroid` is not a picture the app can read. |
-| `refused` |  | The system refused, such as when the app sets them too often in the background, or an `id` or a `title` is empty. |
+| `unreadable` |  | `iconAndroid` is not a picture the app can read. |
+| `invalid-input` | `message: string` | An `id` or a `title` is empty. |
+| `failed` | `message: string` | The system refused, such as when the app sets them too often in the background. |

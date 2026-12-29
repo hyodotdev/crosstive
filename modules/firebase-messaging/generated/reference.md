@@ -75,10 +75,10 @@ the ID to the server.
 Available on Android and iOS only. On other platforms the listener is
 never called.
 
-#### `onMessage`
+#### `onReceived`
 
 ```ts
-FirebaseMessaging.onMessage(listener: (event: RemoteMessage) => void): Subscription
+FirebaseMessaging.onReceived(listener: (event: RemoteMessage) => void): Subscription
 ```
 
 A message arrived. Android does not show a notification message that

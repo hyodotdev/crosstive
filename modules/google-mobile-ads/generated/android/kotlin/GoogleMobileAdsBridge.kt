@@ -10,10 +10,10 @@ import io.github.hyodotdev.crosstive.decode
 import io.github.hyodotdev.crosstive.encode
 
 /** Runs [member] and turns its error into the form that crosses to JavaScript. */
-private inline fun <T> adsErrorOr(member: () -> T): T = try {
+private inline fun <T> googleMobileAdsErrorOr(member: () -> T): T = try {
     member()
-} catch (error: AdsError) {
-    throw ModuleFailure(encode { adsError(error) })
+} catch (error: GoogleMobileAdsError) {
+    throw ModuleFailure(encode { googleMobileAdsError(error) })
 }
 
 /**
@@ -42,27 +42,27 @@ internal object GoogleMobileAdsBridge {
 
     @JvmStatic
     fun start(context: Long, done: Long) = calls.launch(context, done) {
-        adsErrorOr { module.start(); ByteArray(0) }
+        googleMobileAdsErrorOr { module.start(); ByteArray(0) }
     }
 
     @JvmStatic
     fun configure(a0: ByteArray, context: Long, done: Long) = calls.launch(context, done) {
-        adsErrorOr { module.configure(decode(a0) { adSettings() }); ByteArray(0) }
+        googleMobileAdsErrorOr { module.configure(decode(a0) { adSettings() }); ByteArray(0) }
     }
 
     @JvmStatic
     fun updateConsent(a0: ByteArray, context: Long, done: Long) = calls.launch(context, done) {
-        adsErrorOr { val value = module.updateConsent(decode(a0) { consentOptions() }); encode { consentState(value) } }
+        googleMobileAdsErrorOr { val value = module.updateConsent(decode(a0) { consentOptions() }); encode { consentState(value) } }
     }
 
     @JvmStatic
     fun showConsentForm(context: Long, done: Long) = calls.launch(context, done) {
-        adsErrorOr { val value = module.showConsentForm(); encode { consentState(value) } }
+        googleMobileAdsErrorOr { val value = module.showConsentForm(); encode { consentState(value) } }
     }
 
     @JvmStatic
     fun showPrivacyOptions(context: Long, done: Long) = calls.launch(context, done) {
-        adsErrorOr { val value = module.showPrivacyOptions(); encode { consentState(value) } }
+        googleMobileAdsErrorOr { val value = module.showPrivacyOptions(); encode { consentState(value) } }
     }
 
     @JvmStatic
@@ -77,22 +77,22 @@ internal object GoogleMobileAdsBridge {
 
     @JvmStatic
     fun load(a0: ByteArray, a1: ByteArray, a2: ByteArray, context: Long, done: Long) = calls.launch(context, done) {
-        adsErrorOr { module.load(decode(a0) { fullScreenFormat() }, a1.decodeToString(), decode(a2) { adRequest() }); ByteArray(0) }
+        googleMobileAdsErrorOr { module.load(decode(a0) { fullScreenFormat() }, a1.decodeToString(), decode(a2) { adRequest() }); ByteArray(0) }
     }
 
     @JvmStatic
-    fun loaded(a0: ByteArray, context: Long, done: Long) = calls.launch(context, done) {
-        val value = module.loaded(a0.decodeToString()); encode { bool(value) }
+    fun isLoaded(a0: ByteArray, context: Long, done: Long) = calls.launch(context, done) {
+        val value = module.isLoaded(a0.decodeToString()); encode { bool(value) }
     }
 
     @JvmStatic
     fun show(a0: ByteArray, context: Long, done: Long) = calls.launch(context, done) {
-        adsErrorOr { val value = module.show(a0.decodeToString()); encode { option(value) { adReward(it) } } }
+        googleMobileAdsErrorOr { val value = module.show(a0.decodeToString()); encode { option(value) { adReward(it) } } }
     }
 
     @JvmStatic
     fun openAdInspector(context: Long, done: Long) = calls.launch(context, done) {
-        adsErrorOr { module.openAdInspector(); ByteArray(0) }
+        googleMobileAdsErrorOr { module.openAdInspector(); ByteArray(0) }
     }
 
     private val paidSources = EventSources()
@@ -156,14 +156,14 @@ internal object GoogleMobileAdsBridge {
     @JvmStatic
     fun bannerAdViewEventFailedUnsubscribe(context: Long) = bannerAdViewEventFailedSources.unsubscribe(context)
 
-    private val bannerAdViewEventImpressionSources = EventSources()
+    private val bannerAdViewEventImpressionRecordedSources = EventSources()
 
     @JvmStatic
-    fun bannerAdViewEventImpressionSubscribe(context: Long, emit: Long) =
-        bannerAdViewEventImpressionSources.subscribe(context, emit, BannerAdChannels.impression.flow) { bannerAdImpressionEvent(it) }
+    fun bannerAdViewEventImpressionRecordedSubscribe(context: Long, emit: Long) =
+        bannerAdViewEventImpressionRecordedSources.subscribe(context, emit, BannerAdChannels.impressionRecorded.flow) { bannerAdImpressionRecordedEvent(it) }
 
     @JvmStatic
-    fun bannerAdViewEventImpressionUnsubscribe(context: Long) = bannerAdViewEventImpressionSources.unsubscribe(context)
+    fun bannerAdViewEventImpressionRecordedUnsubscribe(context: Long) = bannerAdViewEventImpressionRecordedSources.unsubscribe(context)
 
     private val bannerAdViewEventClickedSources = EventSources()
 
@@ -226,14 +226,14 @@ internal object GoogleMobileAdsBridge {
     @JvmStatic
     fun nativeAdViewEventFailedUnsubscribe(context: Long) = nativeAdViewEventFailedSources.unsubscribe(context)
 
-    private val nativeAdViewEventImpressionSources = EventSources()
+    private val nativeAdViewEventImpressionRecordedSources = EventSources()
 
     @JvmStatic
-    fun nativeAdViewEventImpressionSubscribe(context: Long, emit: Long) =
-        nativeAdViewEventImpressionSources.subscribe(context, emit, NativeAdChannels.impression.flow) { nativeAdImpressionEvent(it) }
+    fun nativeAdViewEventImpressionRecordedSubscribe(context: Long, emit: Long) =
+        nativeAdViewEventImpressionRecordedSources.subscribe(context, emit, NativeAdChannels.impressionRecorded.flow) { nativeAdImpressionRecordedEvent(it) }
 
     @JvmStatic
-    fun nativeAdViewEventImpressionUnsubscribe(context: Long) = nativeAdViewEventImpressionSources.unsubscribe(context)
+    fun nativeAdViewEventImpressionRecordedUnsubscribe(context: Long) = nativeAdViewEventImpressionRecordedSources.unsubscribe(context)
 
     private val nativeAdViewEventClickedSources = EventSources()
 

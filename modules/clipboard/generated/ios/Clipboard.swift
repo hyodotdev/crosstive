@@ -10,23 +10,23 @@ public struct CopyOptions: Equatable, Sendable {
     /// devices. `false` unless set.
     public var sensitive: Bool?
     /// Milliseconds after which iOS removes it. Android and the web keep it.
-    public var expiresAfterMs: Double?
+    public var expiresAfterMsIOS: Double?
 
-    public init(sensitive: Bool?, expiresAfterMs: Double?) {
+    public init(sensitive: Bool?, expiresAfterMsIOS: Double?) {
         self.sensitive = sensitive
-        self.expiresAfterMs = expiresAfterMs
+        self.expiresAfterMsIOS = expiresAfterMsIOS
     }
 }
 
 extension CopyOptions: Wire {
     public init(from reader: inout WireReader) throws {
         sensitive = try Optional<Bool>(from: &reader)
-        expiresAfterMs = try Optional<Double>(from: &reader)
+        expiresAfterMsIOS = try Optional<Double>(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
         sensitive.write(to: &writer)
-        expiresAfterMs.write(to: &writer)
+        expiresAfterMsIOS.write(to: &writer)
     }
 }
 
@@ -94,9 +94,15 @@ extension ClipboardImage: Wire {
 public enum ClipboardError: Error, Equatable, Sendable {
     /// The user did not let the app paste, or the app is not in front: Android
     /// and browsers give the clipboard only to the app the user looks at.
-    case notAllowed
+    case permissionDenied
     /// The file is missing or is not a picture.
-    case imageUnreadable
+    case unreadable
+    /// `expires_after_ms` is below `0`.
+    ///
+    /// - `message`: Which one, and why.
+    case invalidInput(message: String)
+    /// This browser has no clipboard for pages.
+    case unavailable
     /// The system reported a failure.
     ///
     /// - `message`: What it reported.
@@ -106,9 +112,14 @@ public enum ClipboardError: Error, Equatable, Sendable {
 extension ClipboardError: Wire {
     public init(from reader: inout WireReader) throws {
         switch try UInt32(from: &reader) {
-        case 0: self = .notAllowed
-        case 1: self = .imageUnreadable
+        case 0: self = .permissionDenied
+        case 1: self = .unreadable
         case 2:
+            self = .invalidInput(
+                message: try String(from: &reader)
+            )
+        case 3: self = .unavailable
+        case 4:
             self = .failed(
                 message: try String(from: &reader)
             )
@@ -118,12 +129,17 @@ extension ClipboardError: Wire {
 
     public func write(to writer: inout WireWriter) {
         switch self {
-        case .notAllowed:
+        case .permissionDenied:
             UInt32(0).write(to: &writer)
-        case .imageUnreadable:
+        case .unreadable:
             UInt32(1).write(to: &writer)
-        case let .failed(message):
+        case let .invalidInput(message):
             UInt32(2).write(to: &writer)
+            message.write(to: &writer)
+        case .unavailable:
+            UInt32(3).write(to: &writer)
+        case let .failed(message):
+            UInt32(4).write(to: &writer)
             message.write(to: &writer)
         }
     }

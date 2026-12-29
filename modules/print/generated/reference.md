@@ -89,5 +89,5 @@ Why a Print operation failed.
 | `unavailable` |  | This device or browser cannot print. Use another one. |
 | `busy` |  | Close the open print screen, or return to the app, and try again. |
 | `unreadable` |  | The file could not be read. Choose a PDF without a password, or a picture. |
-| `invalid-size` |  | The page size does not work. Use smaller margins, and sides of 14,400 points at most. |
+| `invalid-input` | `message: string` | The page size does not work. Use smaller margins, and sides of 14,400 points at most. |
 | `failed` | `message: string` | Printing failed. Try again. |

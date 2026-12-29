@@ -36,7 +36,7 @@
     {
       "name": "read",
       "kind": "async",
-      "docs": "Waits for a tag and returns what is on it. iOS shows its own sheet\nmeanwhile, on the other platforms the app tells the user what to do.",
+      "docs": "Waits for a tag and returns what is on it. iOS shows its own sheet\nmeanwhile, on the other platforms the app tells the user what to do.\nReturns nothing when the user closed the sheet or `close` ended the wait.",
       "params": [
         {
           "name": "options",
@@ -50,8 +50,11 @@
         }
       ],
       "returns": {
-        "kind": "record",
-        "name": "NfcTag"
+        "kind": "option",
+        "of": {
+          "kind": "record",
+          "name": "NfcTag"
+        }
       },
       "error": "NfcError",
       "requires": [
@@ -64,7 +67,7 @@
     {
       "name": "write",
       "kind": "async",
-      "docs": "Waits for a tag and puts these records on it, in place of what was\nthere. Returns the tag as it was before; in a browser, without its\nrecords.",
+      "docs": "Waits for a tag and puts these records on it, in place of what was\nthere. Returns the tag as it was before, in a browser without its\nrecords, or nothing as `read` does.",
       "params": [
         {
           "name": "records",
@@ -88,8 +91,11 @@
         }
       ],
       "returns": {
-        "kind": "record",
-        "name": "NfcTag"
+        "kind": "option",
+        "of": {
+          "kind": "record",
+          "name": "NfcTag"
+        }
       },
       "error": "NfcError",
       "requires": [
@@ -102,7 +108,7 @@
     {
       "name": "open",
       "kind": "async",
-      "docs": "Waits for a tag and keeps the connection to it, for `send`, until\n`close`.",
+      "docs": "Waits for a tag and keeps the connection to it, for `send`, until\n`close`. Returns nothing as `read` does.",
       "params": [
         {
           "name": "options",
@@ -116,8 +122,11 @@
         }
       ],
       "returns": {
-        "kind": "record",
-        "name": "NfcTag"
+        "kind": "option",
+        "of": {
+          "kind": "record",
+          "name": "NfcTag"
+        }
       },
       "error": "NfcError",
       "platforms": [
@@ -155,7 +164,7 @@
     {
       "name": "close",
       "kind": "async",
-      "docs": "Ends `open`, and also a `read` or `write` that waits for a tag, which\nthen fails with `Cancelled`. Without one, nothing happens.",
+      "docs": "Ends `open`, and also a `read` or `write` that waits for a tag, which\nthen returns nothing. Without one, nothing happens.",
       "params": [
         {
           "name": "options",
@@ -180,7 +189,7 @@
       "docs": "What to show while waiting for a tag.",
       "fields": [
         {
-          "name": "message",
+          "name": "message_ios",
           "type": {
             "kind": "option",
             "of": {
@@ -190,7 +199,7 @@
           "docs": "The text in the sheet of iOS. A plain one unless set."
         },
         {
-          "name": "done_message",
+          "name": "done_message_ios",
           "type": {
             "kind": "option",
             "of": {
@@ -206,7 +215,7 @@
       "docs": "How to write.",
       "fields": [
         {
-          "name": "message",
+          "name": "message_ios",
           "type": {
             "kind": "option",
             "of": {
@@ -216,7 +225,7 @@
           "docs": "The text in the sheet of iOS. A plain one unless set."
         },
         {
-          "name": "done_message",
+          "name": "done_message_ios",
           "type": {
             "kind": "option",
             "of": {
@@ -242,7 +251,7 @@
       "docs": "How to end.",
       "fields": [
         {
-          "name": "message",
+          "name": "message_ios",
           "type": {
             "kind": "option",
             "of": {
@@ -309,9 +318,12 @@
         {
           "name": "capacity",
           "type": {
-            "kind": "u32"
+            "kind": "option",
+            "of": {
+              "kind": "u32"
+            }
           },
-          "docs": "How many bytes of records it holds. `0` when the tag does not tell."
+          "docs": "How many bytes of records it holds. `None` when the tag does not tell."
         }
       ]
     },
@@ -478,7 +490,7 @@
           "docs": "NFC is off."
         },
         {
-          "name": "Unsupported",
+          "name": "Unavailable",
           "docs": "The device or browser cannot read tags."
         },
         {
@@ -486,12 +498,8 @@
           "docs": "The user did not allow it to the page."
         },
         {
-          "name": "Cancelled",
-          "docs": "The user closed the sheet, or `close` ended the wait."
-        },
-        {
           "name": "Busy",
-          "docs": "Another call waits for a tag, or holds one."
+          "docs": "Another call waits for a tag or holds one, or the app is not on screen."
         },
         {
           "name": "NotOpen",
@@ -506,12 +514,25 @@
           "docs": "The tag cannot be written."
         },
         {
-          "name": "TooLong",
+          "name": "TooLarge",
           "docs": "The records do not fit on the tag."
         },
         {
           "name": "TimedOut",
           "docs": "The user held no tag to the phone in the time that iOS gives."
+        },
+        {
+          "name": "InvalidInput",
+          "docs": "There is no record to write, or one lacks a text, a url, and a kind.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "Which one, and why."
+            }
+          ]
         },
         {
           "name": "Failed",

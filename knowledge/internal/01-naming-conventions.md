@@ -135,6 +135,62 @@ unclaimed on 2026-12-07; recheck before the first publish.
 A method that waits on I/O, the user, or another thread is `async fn`. A
 synchronous method returns on the JS thread and must not block it.
 
+## One Word For One Meaning
+
+A developer who learned one module knows the words of all of them.
+`bun run audit:parity` refuses the ones on the right.
+
+### Errors
+
+| Code               | Meaning                                                                                                       | Not                                        |
+| ------------------ | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `Unavailable`      | This device, system version, or browser cannot do it. The framework throws the same code for a missing member | `Unsupported`                              |
+| `Busy`             | Not now: the app is not on screen, or another call of the kind is open                                        | `NotVisible`, `NotInFront`, `InBackground` |
+| `PermissionDenied` | The user or the system does not let the app do it                                                             | `NotAllowed`, `NotPermitted`               |
+| `InvalidInput`     | A value of the call is wrong; its `message` says which one                                                    | `Invalid<Something>`                       |
+| `NotFound`         | What the call names is not there                                                                              | `NoSuch<Something>`                        |
+| `Unreadable`       | A file is missing, damaged, or of another kind                                                                | `<Something>Unreadable`                    |
+| `Network`          | A server or a device could not be reached                                                                     | `Offline`, `Unreachable`                   |
+| `NotConfigured`    | `crosstive.json` or the app's setup lacks something                                                           |                                            |
+| `NotSignedIn`      | Nobody is signed in                                                                                           | `SignedOut`                                |
+| `Cancelled`        | The app stopped it with `cancel`                                                                              | `Canceled`                                 |
+| `TimedOut`         | No answer in time                                                                                             | `Timeout`                                  |
+| `TooMany`          | A limit on how many                                                                                           | `Full`                                     |
+| `TooLarge`         | A limit on the size                                                                                           | `TooLong`, `TooMuch`                       |
+| `Failed`           | The system reported something else; its `message` says what                                                   | `Io`, `Other`                              |
+
+Add a code of its own only when an app would react to it differently, such as
+`WrongPassword`. The type is `<Module>Error`. An enum that tells why a view or
+a watch failed uses the same words.
+
+The user who closes a sheet gave an answer, not an error: return `None`,
+`false`, or an empty list.
+
+### Permissions
+
+`permission` tells and `request_permission` asks. Both return
+`<Something>Permission`; its words are in
+[Modules](./04-modules.md#what-the-implementation-must-provide).
+
+### Time And Size
+
+| Value                               | Unit                                  | Name                                                                      |
+| ----------------------------------- | ------------------------------------- | ------------------------------------------------------------------------- |
+| A moment                            | Milliseconds since 1970               | Ends in `_at`, or is `at`, `from`, `to`, `until`, `since`, `start`, `end` |
+| A length, or a place in a recording | Milliseconds                          | Ends in `_ms`: `duration_ms`, `position_ms`                               |
+| A length in whole minutes           | Minutes, where the system counts them | Ends in `_minutes`                                                        |
+| A file                              | Bytes                                 | `size`; a limit is `max_bytes`, because `max_size` is in pixels           |
+| How far something is                | Bytes, or a part from `0` to `1`      | `bytes` and `total`, or `progress`                                        |
+
+Moments and lengths are what `Date.now()` and `setTimeout` take, so no call
+converts them. A value the system does not know is `None`, never `0`.
+
+### Booleans
+
+A member that answers a question starts with `is`, `has`, `can`, `did`, or
+`supports`: `is_available`. A field is the bare word, `writable` or `loading`,
+and takes `is_` only before a noun: `is_directory`.
+
 ## Events
 
 Name an event for what happened, in the past tense, without an `on` prefix:

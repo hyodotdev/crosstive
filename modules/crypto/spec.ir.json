@@ -194,7 +194,7 @@
       "docs": "Why a Crypto operation failed.",
       "variants": [
         {
-          "name": "LengthTooLarge",
+          "name": "TooLarge",
           "docs": "The requested length is above the limit for one call.",
           "fields": [
             {
@@ -207,15 +207,24 @@
           ]
         },
         {
-          "name": "InvalidKey",
-          "docs": "The key of `encrypt` or `decrypt` does not have 16 or 32 bytes."
+          "name": "InvalidInput",
+          "docs": "The key of `encrypt` or `decrypt` does not have 16 or 32 bytes.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "Which value, and why."
+            }
+          ]
         },
         {
           "name": "DecryptionFailed",
           "docs": "The data is not what `encrypt` returned with this key, or it was\nchanged."
         },
         {
-          "name": "RandomUnavailable",
+          "name": "Failed",
           "docs": "The operating system could not provide random bytes.",
           "fields": [
             {

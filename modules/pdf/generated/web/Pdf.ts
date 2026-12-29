@@ -11,13 +11,13 @@ const PdfInfo: c.Codec = c.record([['pageCount', () => c.u32], ['width', () => c
 
 const PdfRenderOptions: c.Codec = c.record([['maxSize', () => c.option(c.u32)], ['password', () => c.option(c.string)]]);
 
-const PdfPicture: c.Codec = c.record([['uri', () => c.string], ['width', () => c.u32], ['height', () => c.u32]]);
+const PdfImage: c.Codec = c.record([['uri', () => c.string], ['width', () => c.u32], ['height', () => c.u32]]);
 
 const PdfError = c.error('PdfError', [
   ['not-found', []],
   ['wrong-password', []],
   ['unreadable', []],
-  ['no-such-page', []],
+  ['invalid-input', [['message', () => c.string]]],
   ['unavailable', []],
   ['failed', [['message', () => c.string]]],
 ]);
@@ -49,7 +49,7 @@ const module: PlatformModule = {
       name: 'render',
       symbol: 'render',
       params: [['uri', c.string], ['page', c.u32], ['options', c.option(PdfRenderOptions)]],
-      returns: PdfPicture,
+      returns: PdfImage,
       error: PdfError,
     },
   ],

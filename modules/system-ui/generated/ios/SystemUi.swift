@@ -33,21 +33,27 @@ extension BarStyle: Wire {
 /// Why a SystemUi operation failed.
 public enum SystemUiError: Error, Equatable, Sendable {
     /// The color is not `#RRGGBB`.
-    case invalidColor
+    ///
+    /// - `message`: Which value, and why.
+    case invalidInput(message: String)
 }
 
 extension SystemUiError: Wire {
     public init(from reader: inout WireReader) throws {
         switch try UInt32(from: &reader) {
-        case 0: self = .invalidColor
+        case 0:
+            self = .invalidInput(
+                message: try String(from: &reader)
+            )
         default: throw WireError("unknown `SystemUiError` variant")
         }
     }
 
     public func write(to writer: inout WireWriter) {
         switch self {
-        case .invalidColor:
+        case let .invalidInput(message):
             UInt32(0).write(to: &writer)
+            message.write(to: &writer)
         }
     }
 }

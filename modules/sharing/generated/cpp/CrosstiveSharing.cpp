@@ -90,7 +90,7 @@ struct SharingErrorCodec {
         crosstive::throwError(rt, module, "SharingError", "busy", std::move(fields));
       case 1:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
-        crosstive::throwError(rt, module, "SharingError", "invalid-content", std::move(fields));
+        crosstive::throwError(rt, module, "SharingError", "invalid-input", std::move(fields));
       case 2:
         crosstive::throwError(rt, module, "SharingError", "unavailable", std::move(fields));
       case 3:

@@ -7,7 +7,7 @@ export type AppIconErrorCode =
   /** The app came with no icon of this name. */
   | 'not-found'
   /** The app is not on screen. */
-  | 'not-visible'
+  | 'busy'
   /** The system reported a failure. */
   | 'failed';
 
@@ -56,6 +56,6 @@ export interface AppIconModule {
 export const AppIcon: AppIconModule = requireModule<AppIconModule>('AppIcon', {AppIconError}, {
   AppIconError: {
     "not-found": "The app came with no icon of this name.",
-    "not-visible": "The app is not on screen.",
+    "busy": "The app is not on screen.",
   },
 });

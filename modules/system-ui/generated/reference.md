@@ -75,6 +75,6 @@ What the navigation bar is drawn over.
 
 Why a SystemUi operation failed.
 
-| `code` | Description |
-| --- | --- |
-| `invalid-color` | The color is not `#RRGGBB`. |
+| `code` | Fields | Description |
+| --- | --- | --- |
+| `invalid-input` | `message: string` | The color is not `#RRGGBB`. |

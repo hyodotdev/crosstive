@@ -36,8 +36,8 @@ internal object PasskeysBridge {
     fun javaScriptStopped() = module.javaScriptStopped()
 
     @JvmStatic
-    fun supported(): Boolean =
-        module.supported()
+    fun isAvailable(): Boolean =
+        module.isAvailable()
 
     @JvmStatic
     fun create(a0: ByteArray, context: Long, done: Long) = calls.launch(context, done) {

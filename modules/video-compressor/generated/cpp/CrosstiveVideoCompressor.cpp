@@ -67,12 +67,12 @@ jsi::Value VideoMetadataCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
 
 void CompressProgressCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
   auto object = crosstive::asObject(rt, value, what);
-  crosstive::F64::write(rt, object.getProperty(rt, "fraction"), w, "fraction");
+  crosstive::F64::write(rt, object.getProperty(rt, "progress"), w, "progress");
 }
 
 jsi::Value CompressProgressCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   jsi::Object object(rt);
-  object.setProperty(rt, "fraction", crosstive::F64::read(rt, r));
+  object.setProperty(rt, "progress", crosstive::F64::read(rt, r));
   return object;
 }
 
@@ -95,13 +95,13 @@ struct VideoCompressorErrorCodec {
   }
 };
 
-using ProgressEvent = crosstive::Event<Abi, CompressProgressCodec>;
+using ProgressedEvent = crosstive::Event<Abi, CompressProgressCodec>;
 
 } // namespace crosstive::generated::video_compressor
 
 struct CrosstiveVideoCompressor::Events {
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS
-  crosstive::generated::video_compressor::ProgressEvent progress{&cts_video_compressor_progress_subscribe, &cts_video_compressor_progress_unsubscribe};
+  crosstive::generated::video_compressor::ProgressedEvent progressed{&cts_video_compressor_progressed_subscribe, &cts_video_compressor_progressed_unsubscribe};
 #endif
 };
 
@@ -149,11 +149,11 @@ jsi::Value cancel_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi:
 #endif
 }
 
-jsi::Value onProgress_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+jsi::Value onProgressed_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS
-  crosstive::requireArgs(rt, count, 1, "VideoCompressor.onProgress");
+  crosstive::requireArgs(rt, count, 1, "VideoCompressor.onProgressed");
   auto &module = static_cast<CrosstiveVideoCompressor &>(turboModule);
-  return module.events->progress.add(rt, module.invoker(), args[0]);
+  return module.events->progressed.add(rt, module.invoker(), args[0]);
 #else
   return crosstive::silentSubscription(rt);
 #endif
@@ -169,5 +169,5 @@ CrosstiveVideoCompressor::CrosstiveVideoCompressor(std::shared_ptr<facebook::rea
   methodMap_["metadata"] = MethodMetadata{1, crosstive::generated::video_compressor::metadata_};
   methodMap_["compress"] = MethodMetadata{2, crosstive::generated::video_compressor::compress_};
   methodMap_["cancel"] = MethodMetadata{0, crosstive::generated::video_compressor::cancel_};
-  methodMap_["onProgress"] = MethodMetadata{1, crosstive::generated::video_compressor::onProgress_};
+  methodMap_["onProgressed"] = MethodMetadata{1, crosstive::generated::video_compressor::onProgressed_};
 }

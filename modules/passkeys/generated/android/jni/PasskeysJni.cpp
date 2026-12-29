@@ -15,7 +15,7 @@ namespace jni = crosstive::jni;
 struct Bridge {
   jclass cls;
   jmethodID javaScriptStopped;
-  jmethodID supported_;
+  jmethodID isAvailable_;
   jmethodID create_;
   jmethodID get_;
 };
@@ -29,7 +29,7 @@ const Bridge &bridge(JNIEnv *env) {
     Bridge found{
         cls,
         env->GetStaticMethodID(cls, "javaScriptStopped", "()V"),
-        env->GetStaticMethodID(cls, "supported", "()Z"),
+        env->GetStaticMethodID(cls, "isAvailable", "()Z"),
         env->GetStaticMethodID(cls, "create", "([BJJ)V"),
         env->GetStaticMethodID(cls, "get", "([BJJ)V"),
     };
@@ -53,11 +53,11 @@ void cts_passkeys_javascript_stopped(void) {
   env->ExceptionClear();
 }
 
-int32_t cts_passkeys_supported(bool *cts_out, uint8_t **cts_error, size_t *cts_error_len) {
+int32_t cts_passkeys_is_available(bool *cts_out, uint8_t **cts_error, size_t *cts_error_len) {
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  jboolean value = env->CallStaticBooleanMethod(b.cls, b.supported_);
+  jboolean value = env->CallStaticBooleanMethod(b.cls, b.isAvailable_);
   if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
     return status;
   }

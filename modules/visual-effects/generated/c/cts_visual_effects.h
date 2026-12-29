@@ -25,9 +25,9 @@ void cts_visual_effects_free(uint8_t *data, size_t size);
 // Tells the module that the JavaScript runtime using it is gone.
 void cts_visual_effects_javascript_stopped(void);
 
-int32_t cts_visual_effects_glass_available(bool *cts_out, uint8_t **cts_error, size_t *cts_error_len);
+int32_t cts_visual_effects_is_glass_available(bool *cts_out, uint8_t **cts_error, size_t *cts_error_len);
 
-int32_t cts_visual_effects_blur_available(bool *cts_out, uint8_t **cts_error, size_t *cts_error_len);
+int32_t cts_visual_effects_is_blur_available(bool *cts_out, uint8_t **cts_error, size_t *cts_error_len);
 
 int32_t cts_visual_effects_blur_view_view_props(int32_t view_id, const uint8_t *props, size_t props_len, uint8_t **cts_error, size_t *cts_error_len);
 

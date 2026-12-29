@@ -120,7 +120,7 @@
           "docs": "Color of the bars on Android and on iOS before 26, as `#RRGGBB`."
         },
         {
-          "name": "controls_color",
+          "name": "controls_color_ios",
           "type": {
             "kind": "option",
             "of": {
@@ -130,7 +130,7 @@
           "docs": "Color of the buttons on iOS before 26, as `#RRGGBB`."
         },
         {
-          "name": "reader_mode",
+          "name": "reader_mode_ios",
           "type": {
             "kind": "option",
             "of": {
@@ -150,7 +150,7 @@
           "docs": "Whether the bars shrink while the page scrolls. `true` unless set."
         },
         {
-          "name": "show_title",
+          "name": "show_title_android",
           "type": {
             "kind": "option",
             "of": {
@@ -160,7 +160,7 @@
           "docs": "Whether Android shows the page's title. `true` unless set."
         },
         {
-          "name": "presentation",
+          "name": "presentation_ios",
           "type": {
             "kind": "option",
             "of": {
@@ -215,19 +215,15 @@
           "docs": "The app is not on screen, or a page is already open."
         },
         {
-          "name": "InvalidUrl",
-          "docs": "The URL is not one the browser opens: `open` takes `https://` and\n`http://`."
-        },
-        {
-          "name": "InvalidOption",
-          "docs": "An option has a value the module cannot use, such as a color that\nis not `#RRGGBB`.",
+          "name": "InvalidInput",
+          "docs": "The URL is not one the browser opens: `open` takes `https://` and\n`http://`. Or an option has a value the module cannot use, such as a\ncolor that is not `#RRGGBB`.",
           "fields": [
             {
               "name": "message",
               "type": {
                 "kind": "string"
               },
-              "docs": "Which option, and why."
+              "docs": "Which value, and why."
             }
           ]
         },

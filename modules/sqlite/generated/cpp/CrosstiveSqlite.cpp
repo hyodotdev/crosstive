@@ -73,24 +73,22 @@ struct SqliteErrorCodec {
     jsi::Object fields(rt);
     switch (r.take<uint32_t>()) {
       case 0:
-        crosstive::throwError(rt, module, "SqliteError", "invalid-name", std::move(fields));
+        fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
+        crosstive::throwError(rt, module, "SqliteError", "invalid-input", std::move(fields));
       case 1:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
-        crosstive::throwError(rt, module, "SqliteError", "invalid-parameter", std::move(fields));
-      case 2:
-        fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "SqliteError", "constraint", std::move(fields));
-      case 3:
+      case 2:
         crosstive::throwError(rt, module, "SqliteError", "newer-database", std::move(fields));
-      case 4:
+      case 3:
         crosstive::throwError(rt, module, "SqliteError", "exists", std::move(fields));
+      case 4:
+        fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
+        crosstive::throwError(rt, module, "SqliteError", "unreadable", std::move(fields));
       case 5:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
-        crosstive::throwError(rt, module, "SqliteError", "invalid-file", std::move(fields));
-      case 6:
-        fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "SqliteError", "failed", std::move(fields));
-      case 7:
+      case 6:
         crosstive::throwError(rt, module, "SqliteError", "unavailable", std::move(fields));
       default:
         crosstive::malformed();

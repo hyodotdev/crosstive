@@ -29,13 +29,13 @@ void cts_on_device_ai_availability(void *cts_context, void (*cts_done)(void *con
 
 void cts_on_device_ai_prepare(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
-int32_t cts_on_device_ai_download_progress_subscribe(void *cts_context, void (*cts_emit)(void *context, uint8_t *data, size_t size), uint8_t **cts_error, size_t *cts_error_len);
-void cts_on_device_ai_download_progress_unsubscribe(void *cts_context);
+int32_t cts_on_device_ai_download_progressed_subscribe(void *cts_context, void (*cts_emit)(void *context, uint8_t *data, size_t size), uint8_t **cts_error, size_t *cts_error_len);
+void cts_on_device_ai_download_progressed_unsubscribe(void *cts_context);
 
 void cts_on_device_ai_generate(const uint8_t *prompt, size_t prompt_len, const uint8_t *options, size_t options_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
-int32_t cts_on_device_ai_text_subscribe(void *cts_context, void (*cts_emit)(void *context, uint8_t *data, size_t size), uint8_t **cts_error, size_t *cts_error_len);
-void cts_on_device_ai_text_unsubscribe(void *cts_context);
+int32_t cts_on_device_ai_text_changed_subscribe(void *cts_context, void (*cts_emit)(void *context, uint8_t *data, size_t size), uint8_t **cts_error, size_t *cts_error_len);
+void cts_on_device_ai_text_changed_unsubscribe(void *cts_context);
 
 void cts_on_device_ai_generate_json(const uint8_t *prompt, size_t prompt_len, const uint8_t *schema, size_t schema_len, const uint8_t *options, size_t options_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 

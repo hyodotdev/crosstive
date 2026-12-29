@@ -34,12 +34,14 @@ export type QuickActionsErrorCode =
   /** The system takes no more than `limit` actions. */
   | 'too-many'
   /** `iconAndroid` is not a picture the app can read. */
-  | 'icon-unreadable'
+  | 'unreadable'
+  /** An `id` or a `title` is empty. */
+  | 'invalid-input'
   /**
    * The system refused, such as when the app sets them too often in the
-   * background, or an `id` or a `title` is empty.
+   * background.
    */
-  | 'refused';
+  | 'failed';
 
 /** Why the actions could not be set. */
 export class QuickActionsError extends CrosstiveError {}
@@ -86,7 +88,6 @@ export interface QuickActionsModule {
 export const QuickActions: QuickActionsModule = requireModule<QuickActionsModule>('QuickActions', {QuickActionsError}, {
   QuickActionsError: {
     "too-many": "The system takes no more than `limit` actions.",
-    "icon-unreadable": "`iconAndroid` is not a picture the app can read.",
-    "refused": "The system refused, such as when the app sets them too often in the background, or an `id` or a `title` is empty.",
+    "unreadable": "`iconAndroid` is not a picture the app can read.",
   },
 });

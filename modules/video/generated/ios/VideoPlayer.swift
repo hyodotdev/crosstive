@@ -29,7 +29,7 @@ public struct VideoProps: Equatable, Sendable {
     /// Speed, where `1` is normal. `1` unless set, and for `0` or less.
     public var rate: Double?
     /// Whether the video starts again when it ends. `false` unless set.
-    public var `repeat`: Bool?
+    public var repeats: Bool?
     /// Whether the system's controls show over the video. `false` unless
     /// set.
     public var controls: Bool?
@@ -56,10 +56,10 @@ public struct VideoProps: Equatable, Sendable {
     /// Whether the screen stays on while the video plays. `true` unless
     /// set.
     public var keepsAwake: Bool?
-    /// Seconds from the start where playback begins.
-    public var startAt: Double?
+    /// Milliseconds from the start where playback begins.
+    public var startPositionMs: Double?
 
-    public init(source: String?, headers: [String: String]?, kind: VideoKind?, poster: String?, paused: Bool?, muted: Bool?, volume: Double?, rate: Double?, `repeat`: Bool?, controls: Bool?, contentFit: VideoFit?, progressIntervalMs: UInt32?, pictureInPicture: Bool?, playsInBackground: Bool?, nowPlaying: VideoDetails?, audioMix: VideoAudioMix?, keepsAwake: Bool?, startAt: Double?) {
+    public init(source: String?, headers: [String: String]?, kind: VideoKind?, poster: String?, paused: Bool?, muted: Bool?, volume: Double?, rate: Double?, repeats: Bool?, controls: Bool?, contentFit: VideoFit?, progressIntervalMs: UInt32?, pictureInPicture: Bool?, playsInBackground: Bool?, nowPlaying: VideoDetails?, audioMix: VideoAudioMix?, keepsAwake: Bool?, startPositionMs: Double?) {
         self.source = source
         self.headers = headers
         self.kind = kind
@@ -68,7 +68,7 @@ public struct VideoProps: Equatable, Sendable {
         self.muted = muted
         self.volume = volume
         self.rate = rate
-        self.`repeat` = `repeat`
+        self.repeats = repeats
         self.controls = controls
         self.contentFit = contentFit
         self.progressIntervalMs = progressIntervalMs
@@ -77,7 +77,7 @@ public struct VideoProps: Equatable, Sendable {
         self.nowPlaying = nowPlaying
         self.audioMix = audioMix
         self.keepsAwake = keepsAwake
-        self.startAt = startAt
+        self.startPositionMs = startPositionMs
     }
 }
 
@@ -91,7 +91,7 @@ extension VideoProps: Wire {
         muted = try Optional<Bool>(from: &reader)
         volume = try Optional<Double>(from: &reader)
         rate = try Optional<Double>(from: &reader)
-        `repeat` = try Optional<Bool>(from: &reader)
+        repeats = try Optional<Bool>(from: &reader)
         controls = try Optional<Bool>(from: &reader)
         contentFit = try Optional<VideoFit>(from: &reader)
         progressIntervalMs = try Optional<UInt32>(from: &reader)
@@ -100,7 +100,7 @@ extension VideoProps: Wire {
         nowPlaying = try Optional<VideoDetails>(from: &reader)
         audioMix = try Optional<VideoAudioMix>(from: &reader)
         keepsAwake = try Optional<Bool>(from: &reader)
-        startAt = try Optional<Double>(from: &reader)
+        startPositionMs = try Optional<Double>(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
@@ -112,7 +112,7 @@ extension VideoProps: Wire {
         muted.write(to: &writer)
         volume.write(to: &writer)
         rate.write(to: &writer)
-        `repeat`.write(to: &writer)
+        repeats.write(to: &writer)
         controls.write(to: &writer)
         contentFit.write(to: &writer)
         progressIntervalMs.write(to: &writer)
@@ -121,7 +121,7 @@ extension VideoProps: Wire {
         nowPlaying.write(to: &writer)
         audioMix.write(to: &writer)
         keepsAwake.write(to: &writer)
-        startAt.write(to: &writer)
+        startPositionMs.write(to: &writer)
     }
 }
 
@@ -135,15 +135,15 @@ public struct VideoDetails: Equatable, Sendable {
     public var album: String?
     /// The picture: a `file://` URI or an `https://` URL.
     public var artwork: String?
-    /// Shows buttons that go back and ahead by this many seconds.
-    public var skipSeconds: Double?
+    /// Shows buttons that go back and ahead by this many milliseconds.
+    public var skipMs: Double?
 
-    public init(title: String, artist: String?, album: String?, artwork: String?, skipSeconds: Double?) {
+    public init(title: String, artist: String?, album: String?, artwork: String?, skipMs: Double?) {
         self.title = title
         self.artist = artist
         self.album = album
         self.artwork = artwork
-        self.skipSeconds = skipSeconds
+        self.skipMs = skipMs
     }
 }
 
@@ -153,7 +153,7 @@ extension VideoDetails: Wire {
         artist = try Optional<String>(from: &reader)
         album = try Optional<String>(from: &reader)
         artwork = try Optional<String>(from: &reader)
-        skipSeconds = try Optional<Double>(from: &reader)
+        skipMs = try Optional<Double>(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
@@ -161,14 +161,14 @@ extension VideoDetails: Wire {
         artist.write(to: &writer)
         album.write(to: &writer)
         artwork.write(to: &writer)
-        skipSeconds.write(to: &writer)
+        skipMs.write(to: &writer)
     }
 }
 
 /// A video that can play.
 public struct VideoLoad: Equatable, Sendable {
-    /// Length in seconds, or `0` for a live stream.
-    public var duration: Double
+    /// Length in milliseconds, or `None` for a live stream.
+    public var durationMs: Double?
     /// Width of the picture, in pixels, as shown after rotation.
     public var width: UInt32
     /// Height of the picture, in pixels, as shown after rotation.
@@ -176,8 +176,8 @@ public struct VideoLoad: Equatable, Sendable {
     /// Whether it is a live stream.
     public var live: Bool
 
-    public init(duration: Double, width: UInt32, height: UInt32, live: Bool) {
-        self.duration = duration
+    public init(durationMs: Double?, width: UInt32, height: UInt32, live: Bool) {
+        self.durationMs = durationMs
         self.width = width
         self.height = height
         self.live = live
@@ -186,14 +186,14 @@ public struct VideoLoad: Equatable, Sendable {
 
 extension VideoLoad: Wire {
     public init(from reader: inout WireReader) throws {
-        duration = try Double(from: &reader)
+        durationMs = try Optional<Double>(from: &reader)
         width = try UInt32(from: &reader)
         height = try UInt32(from: &reader)
         live = try Bool(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
-        duration.write(to: &writer)
+        durationMs.write(to: &writer)
         width.write(to: &writer)
         height.write(to: &writer)
         live.write(to: &writer)
@@ -202,32 +202,32 @@ extension VideoLoad: Wire {
 
 /// Where playback is.
 public struct VideoProgress: Equatable, Sendable {
-    /// Seconds from the start.
-    public var position: Double
-    /// Seconds from the start that are loaded and can play without
+    /// Milliseconds from the start.
+    public var positionMs: Double
+    /// Milliseconds from the start that are loaded and can play without
     /// waiting.
-    public var buffered: Double
-    /// Length in seconds, or `0` for a live stream.
-    public var duration: Double
+    public var bufferedMs: Double
+    /// Length in milliseconds, or `None` for a live stream.
+    public var durationMs: Double?
 
-    public init(position: Double, buffered: Double, duration: Double) {
-        self.position = position
-        self.buffered = buffered
-        self.duration = duration
+    public init(positionMs: Double, bufferedMs: Double, durationMs: Double?) {
+        self.positionMs = positionMs
+        self.bufferedMs = bufferedMs
+        self.durationMs = durationMs
     }
 }
 
 extension VideoProgress: Wire {
     public init(from reader: inout WireReader) throws {
-        position = try Double(from: &reader)
-        buffered = try Double(from: &reader)
-        duration = try Double(from: &reader)
+        positionMs = try Double(from: &reader)
+        bufferedMs = try Double(from: &reader)
+        durationMs = try Optional<Double>(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
-        position.write(to: &writer)
-        buffered.write(to: &writer)
-        duration.write(to: &writer)
+        positionMs.write(to: &writer)
+        bufferedMs.write(to: &writer)
+        durationMs.write(to: &writer)
     }
 }
 
@@ -253,21 +253,21 @@ extension VideoStateChange: Wire {
 
 /// A position in a video.
 public struct VideoPosition: Equatable, Sendable {
-    /// Seconds from the start.
-    public var position: Double
+    /// Milliseconds from the start.
+    public var positionMs: Double
 
-    public init(position: Double) {
-        self.position = position
+    public init(positionMs: Double) {
+        self.positionMs = positionMs
     }
 }
 
 extension VideoPosition: Wire {
     public init(from reader: inout WireReader) throws {
-        position = try Double(from: &reader)
+        positionMs = try Double(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
-        position.write(to: &writer)
+        positionMs.write(to: &writer)
     }
 }
 
@@ -484,8 +484,8 @@ public protocol VideoSpec: UIView {
     /// Shows `props`: the first ones right after `init`, then every change.
     func update(_ props: VideoProps)
 
-    /// Moves to `seconds` from the start. `seeked` follows.
-    func seek(seconds: Double)
+    /// Moves to `position_ms` milliseconds from the start. `seeked` follows.
+    func seekTo(positionMs: Double)
 
     /// Shows the video over the whole screen with the system's controls.
     func enterFullscreen()
@@ -530,13 +530,13 @@ public struct VideoEvents {
         VideoChannels.stateChanged.send(VideoStateChangedEvent(viewId: viewId, value: event))
     }
 
-    /// A `seek` landed.
+    /// A `seek_to` landed.
     public func seeked(_ event: VideoPosition) {
         guard let viewId else { return }
         VideoChannels.seeked.send(VideoSeekedEvent(viewId: viewId, value: event))
     }
 
-    /// The video reached its end. Not sent while `repeat` is `true`.
+    /// The video reached its end. Not sent while `repeats` is `true`.
     public func ended(_ event: VideoPosition) {
         guard let viewId else { return }
         VideoChannels.ended.send(VideoEndedEvent(viewId: viewId, value: event))

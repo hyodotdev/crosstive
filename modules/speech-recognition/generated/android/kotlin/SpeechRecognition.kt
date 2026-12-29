@@ -13,7 +13,7 @@ data class ListenOptions(
      * The language as a BCP 47 tag, such as `"ko-KR"`. The device's
      * language unless set.
      */
-    val locale: String?,
+    val language: String?,
     /** Goes on over pauses, until `stop`. */
     val continuous: Boolean?,
     /**
@@ -28,7 +28,7 @@ data class ListenOptions(
 /** How to read a file. */
 data class TranscribeOptions(
     /** The language as a BCP 47 tag. The device's language unless set. */
-    val locale: String?,
+    val language: String?,
     /** Words that are likely, such as names. */
     val phrases: List<String>?,
 )
@@ -50,14 +50,14 @@ data class Transcript(
 data class TimedText(
     /** What is said. */
     val text: String,
-    /** Where it starts, in seconds from the start of the file. */
-    val start: Double,
-    /** Where it ends, in seconds. */
-    val end: Double,
+    /** Where it starts, in milliseconds from the start of the file. */
+    val startMs: Double,
+    /** Where it ends, in milliseconds. */
+    val endMs: Double,
 )
 
 /** Whether the app may listen. */
-enum class SpeechAccess {
+enum class SpeechRecognitionPermission {
     /** The app may listen. */
     GRANTED,
     /** The user refused. */
@@ -72,12 +72,14 @@ sealed class SpeechRecognitionError : Exception() {
     class PermissionDenied : SpeechRecognitionError()
     /** It listens already, or the app is not on screen. */
     class Busy : SpeechRecognitionError()
+    /** The device or the browser has no recognizer: see `is_available`. */
+    class Unavailable : SpeechRecognitionError()
     /** The recognizer does not know this language, or not on the device. */
-    class LocaleUnsupported : SpeechRecognitionError()
+    class UnsupportedLanguage : SpeechRecognitionError()
     /** The recognizer needs a network here, and there is none. */
-    class Offline : SpeechRecognitionError()
+    class Network : SpeechRecognitionError()
     /** The file is not there, or holds no sound the system can read. */
-    class FileUnreadable : SpeechRecognitionError()
+    class Unreadable : SpeechRecognitionError()
     /** The system reported a failure. */
     class Failed(
         /** What the system reported. */
@@ -95,24 +97,24 @@ sealed class SpeechRecognitionError : Exception() {
  */
 interface SpeechRecognitionSpec {
     /** Returns whether the device can recognize speech. */
-    suspend fun available(): Boolean
+    suspend fun isAvailable(): Boolean
 
     /**
      * Returns the languages it can recognize, as BCP 47 tags such as
      * `"ko-KR"`. The list is empty where the system does not tell: in
      * browsers, and before Android 13.
      */
-    suspend fun locales(): List<String>
+    suspend fun languages(): List<String>
 
     /**
      * Asks for what `listen` needs, and returns the answer: the microphone,
      * and before iOS 26 also speech recognition.
      */
     @Throws(SpeechRecognitionError::class)
-    suspend fun requestPermission(): SpeechAccess
+    suspend fun requestPermission(): SpeechRecognitionPermission
 
     /** Returns the access without asking. */
-    suspend fun permission(): SpeechAccess
+    suspend fun permission(): SpeechRecognitionPermission
 
     /**
      * Listens to the microphone, and returns the text when the user stops
@@ -143,26 +145,26 @@ interface SpeechRecognitionSpec {
 }
 
 internal fun WireWriter.listenOptions(value: ListenOptions) {
-    option(value.locale) { string(it) }
+    option(value.language) { string(it) }
     option(value.continuous) { bool(it) }
     option(value.phrases) { list(it) { string(it) } }
     option(value.onDevice) { bool(it) }
 }
 
 internal fun WireReader.listenOptions(): ListenOptions = ListenOptions(
-    locale = option { string() },
+    language = option { string() },
     continuous = option { bool() },
     phrases = option { list { string() } },
     onDevice = option { bool() },
 )
 
 internal fun WireWriter.transcribeOptions(value: TranscribeOptions) {
-    option(value.locale) { string(it) }
+    option(value.language) { string(it) }
     option(value.phrases) { list(it) { string(it) } }
 }
 
 internal fun WireReader.transcribeOptions(): TranscribeOptions = TranscribeOptions(
-    locale = option { string() },
+    language = option { string() },
     phrases = option { list { string() } },
 )
 
@@ -180,20 +182,20 @@ internal fun WireReader.transcript(): Transcript = Transcript(
 
 internal fun WireWriter.timedText(value: TimedText) {
     string(value.text)
-    f64(value.start)
-    f64(value.end)
+    f64(value.startMs)
+    f64(value.endMs)
 }
 
 internal fun WireReader.timedText(): TimedText = TimedText(
     text = string(),
-    start = f64(),
-    end = f64(),
+    startMs = f64(),
+    endMs = f64(),
 )
 
-internal fun WireWriter.speechAccess(value: SpeechAccess) = i32(value.ordinal)
+internal fun WireWriter.speechRecognitionPermission(value: SpeechRecognitionPermission) = i32(value.ordinal)
 
-internal fun WireReader.speechAccess(): SpeechAccess =
-    SpeechAccess.entries.getOrNull(i32()) ?: throw WireException("unknown `SpeechAccess` variant")
+internal fun WireReader.speechRecognitionPermission(): SpeechRecognitionPermission =
+    SpeechRecognitionPermission.entries.getOrNull(i32()) ?: throw WireException("unknown `SpeechRecognitionPermission` variant")
 
 internal fun WireWriter.speechRecognitionError(value: SpeechRecognitionError) {
     when (value) {
@@ -203,17 +205,20 @@ internal fun WireWriter.speechRecognitionError(value: SpeechRecognitionError) {
         is SpeechRecognitionError.Busy -> {
             i32(1)
         }
-        is SpeechRecognitionError.LocaleUnsupported -> {
+        is SpeechRecognitionError.Unavailable -> {
             i32(2)
         }
-        is SpeechRecognitionError.Offline -> {
+        is SpeechRecognitionError.UnsupportedLanguage -> {
             i32(3)
         }
-        is SpeechRecognitionError.FileUnreadable -> {
+        is SpeechRecognitionError.Network -> {
             i32(4)
         }
-        is SpeechRecognitionError.Failed -> {
+        is SpeechRecognitionError.Unreadable -> {
             i32(5)
+        }
+        is SpeechRecognitionError.Failed -> {
+            i32(6)
             string(value.message)
         }
     }
@@ -222,10 +227,11 @@ internal fun WireWriter.speechRecognitionError(value: SpeechRecognitionError) {
 internal fun WireReader.speechRecognitionError(): SpeechRecognitionError = when (i32()) {
     0 -> SpeechRecognitionError.PermissionDenied()
     1 -> SpeechRecognitionError.Busy()
-    2 -> SpeechRecognitionError.LocaleUnsupported()
-    3 -> SpeechRecognitionError.Offline()
-    4 -> SpeechRecognitionError.FileUnreadable()
-    5 -> SpeechRecognitionError.Failed(
+    2 -> SpeechRecognitionError.Unavailable()
+    3 -> SpeechRecognitionError.UnsupportedLanguage()
+    4 -> SpeechRecognitionError.Network()
+    5 -> SpeechRecognitionError.Unreadable()
+    6 -> SpeechRecognitionError.Failed(
         message = string(),
     )
     else -> throw WireException("unknown `SpeechRecognitionError` variant")

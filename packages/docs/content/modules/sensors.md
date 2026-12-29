@@ -60,9 +60,9 @@ A sensor runs while its event has a listener and stops with the last one, so
 remove the listener when the screen goes away. `at` in a reading is when it was
 measured, in milliseconds since 1970.
 
-`Sensors.available(sensor)` says whether the device has a sensor. A listener
+`Sensors.isAvailable(sensor)` says whether the device has a sensor. A listener
 of a sensor that is missing is never called. A computer's browser has the
-events and no sensor, so there `available` is `true` and no reading arrives.
+events and no sensor, so there `isAvailable` is `true` and no reading arrives.
 
 ## Axes and signs
 
@@ -103,7 +103,7 @@ export function Level() {
   const [missing, setMissing] = useState(false);
 
   useEffect(() => {
-    Sensors.available("accelerometer").then(
+    Sensors.isAvailable("accelerometer").then(
       (has) => setMissing(!has),
       () => setMissing(true), // Apple TV has no sensors.
     );
@@ -238,8 +238,8 @@ export function useAtEar(isPlaying: boolean) {
   const [atEar, setAtEar] = useState(false);
   useEffect(() => {
     if (!isPlaying || Platform.OS === "web") return;
-    const subscription = Sensors.onProximityChanged(({ isNear }) =>
-      setAtEar(isNear),
+    const subscription = Sensors.onProximityChanged(({ near }) =>
+      setAtEar(near),
     );
     return () => {
       subscription.remove();
@@ -251,7 +251,7 @@ export function useAtEar(isPlaying: boolean) {
 ```
 
 iOS turns the screen off while something is near and anyone listens. Android leaves it
-on. An iPad and most tablets have no such sensor: `available("proximity")` is `false`
+on. An iPad and most tablets have no such sensor: `isAvailable("proximity")` is `false`
 there, and no event comes.
 
 ## Permission
@@ -349,7 +349,7 @@ import { Platform } from "react-native";
 if (
   Platform.OS === "ios" &&
   !Platform.isTV &&
-  (await Sensors.available("step-counter")) &&
+  (await Sensors.isAvailable("step-counter")) &&
   (await Sensors.requestPermission("step-counter")) === "granted"
 ) {
   const midnight = new Date().setHours(0, 0, 0, 0);
@@ -397,7 +397,7 @@ counter. Android keeps no history an app can read without Health Connect.
 ## Coming from `expo-sensors`
 
 - One module with one event per sensor, in place of a class for each. There is
-  no `isAvailableAsync` per class: use `available(sensor)`. `permission(sensor)`
+  no `isAvailableAsync` per class: use `isAvailable(sensor)`. `permission(sensor)`
   and `requestPermission(sensor)` replace `getPermissionsAsync` and
   `requestPermissionsAsync`.
 - `setInterval` is per sensor and starts at 100 ms.

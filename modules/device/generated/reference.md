@@ -117,6 +117,7 @@ Why a Device operation failed.
 
 | `code` | Fields | Description |
 | --- | --- | --- |
-| `biometrics-unavailable` |  | The device has no biometric hardware, or it is disabled. |
-| `biometrics-not-enrolled` |  | No fingerprint or face is enrolled. |
-| `authentication-failed` | `message: string` | The system prompt could not be shown or failed. |
+| `unavailable` |  | The device has no biometric hardware, or it is disabled. |
+| `not-enrolled` |  | No fingerprint or face is enrolled. |
+| `invalid-input` | `message: string` | `reason` is empty. |
+| `failed` | `message: string` | The system prompt could not be shown or failed. |

@@ -88,11 +88,12 @@ jsi::Value log_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Va
 
 jsi::Value setUserId_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS
-  crosstive::requireArgs(rt, count, 1, "FirebaseCrashlytics.setUserId");
-  std::string a0 = crosstive::Str::fromJs(rt, args[0], "id");
+  crosstive::requireArgs(rt, count, 0, "FirebaseCrashlytics.setUserId");
+  crosstive::Writer a0;
+  crosstive::Opt<crosstive::Str>::write(rt, crosstive::optionalArg(rt, args, count, 0), a0, "id");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_firebase_crashlytics_set_user_id(crosstive::utf8(a0), a0.size(), context, &crosstive::complete<Abi, crosstive::Unit, FirebaseCrashlyticsErrorCodec>);
+    cts_firebase_crashlytics_set_user_id(a0.data(), a0.size(), context, &crosstive::complete<Abi, crosstive::Unit, FirebaseCrashlyticsErrorCodec>);
   });
 #else
   return crosstive::rejectUnavailable(rt, Abi::name, "setUserId");
@@ -126,27 +127,27 @@ jsi::Value setCollectionEnabled_(jsi::Runtime &rt, react::TurboModule &turboModu
 #endif
 }
 
-jsi::Value collectionEnabled_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+jsi::Value isCollectionEnabled_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS
-  crosstive::requireArgs(rt, count, 0, "FirebaseCrashlytics.collectionEnabled");
+  crosstive::requireArgs(rt, count, 0, "FirebaseCrashlytics.isCollectionEnabled");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_firebase_crashlytics_collection_enabled(context, &crosstive::complete<Abi, crosstive::Bool, FirebaseCrashlyticsErrorCodec>);
+    cts_firebase_crashlytics_is_collection_enabled(context, &crosstive::complete<Abi, crosstive::Bool, FirebaseCrashlyticsErrorCodec>);
   });
 #else
-  return crosstive::rejectUnavailable(rt, Abi::name, "collectionEnabled");
+  return crosstive::rejectUnavailable(rt, Abi::name, "isCollectionEnabled");
 #endif
 }
 
-jsi::Value crashedLastRun_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+jsi::Value didCrashLastRun_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS
-  crosstive::requireArgs(rt, count, 0, "FirebaseCrashlytics.crashedLastRun");
+  crosstive::requireArgs(rt, count, 0, "FirebaseCrashlytics.didCrashLastRun");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_firebase_crashlytics_crashed_last_run(context, &crosstive::complete<Abi, crosstive::Bool, FirebaseCrashlyticsErrorCodec>);
+    cts_firebase_crashlytics_did_crash_last_run(context, &crosstive::complete<Abi, crosstive::Bool, FirebaseCrashlyticsErrorCodec>);
   });
 #else
-  return crosstive::rejectUnavailable(rt, Abi::name, "crashedLastRun");
+  return crosstive::rejectUnavailable(rt, Abi::name, "didCrashLastRun");
 #endif
 }
 
@@ -174,15 +175,15 @@ jsi::Value sendUnsentReports_(jsi::Runtime &rt, react::TurboModule &turboModule,
 #endif
 }
 
-jsi::Value deleteUnsentReports_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+jsi::Value removeUnsentReports_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS
-  crosstive::requireArgs(rt, count, 0, "FirebaseCrashlytics.deleteUnsentReports");
+  crosstive::requireArgs(rt, count, 0, "FirebaseCrashlytics.removeUnsentReports");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_firebase_crashlytics_delete_unsent_reports(context, &crosstive::complete<Abi, crosstive::Unit, FirebaseCrashlyticsErrorCodec>);
+    cts_firebase_crashlytics_remove_unsent_reports(context, &crosstive::complete<Abi, crosstive::Unit, FirebaseCrashlyticsErrorCodec>);
   });
 #else
-  return crosstive::rejectUnavailable(rt, Abi::name, "deleteUnsentReports");
+  return crosstive::rejectUnavailable(rt, Abi::name, "removeUnsentReports");
 #endif
 }
 
@@ -212,10 +213,10 @@ CrosstiveFirebaseCrashlytics::CrosstiveFirebaseCrashlytics(std::shared_ptr<faceb
   methodMap_["setUserId"] = MethodMetadata{1, crosstive::generated::firebase_crashlytics::setUserId_};
   methodMap_["setAttributes"] = MethodMetadata{1, crosstive::generated::firebase_crashlytics::setAttributes_};
   methodMap_["setCollectionEnabled"] = MethodMetadata{1, crosstive::generated::firebase_crashlytics::setCollectionEnabled_};
-  methodMap_["collectionEnabled"] = MethodMetadata{0, crosstive::generated::firebase_crashlytics::collectionEnabled_};
-  methodMap_["crashedLastRun"] = MethodMetadata{0, crosstive::generated::firebase_crashlytics::crashedLastRun_};
+  methodMap_["isCollectionEnabled"] = MethodMetadata{0, crosstive::generated::firebase_crashlytics::isCollectionEnabled_};
+  methodMap_["didCrashLastRun"] = MethodMetadata{0, crosstive::generated::firebase_crashlytics::didCrashLastRun_};
   methodMap_["hasUnsentReports"] = MethodMetadata{0, crosstive::generated::firebase_crashlytics::hasUnsentReports_};
   methodMap_["sendUnsentReports"] = MethodMetadata{0, crosstive::generated::firebase_crashlytics::sendUnsentReports_};
-  methodMap_["deleteUnsentReports"] = MethodMetadata{0, crosstive::generated::firebase_crashlytics::deleteUnsentReports_};
+  methodMap_["removeUnsentReports"] = MethodMetadata{0, crosstive::generated::firebase_crashlytics::removeUnsentReports_};
   methodMap_["crash"] = MethodMetadata{0, crosstive::generated::firebase_crashlytics::crash_};
 }

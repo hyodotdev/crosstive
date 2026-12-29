@@ -19,7 +19,7 @@ struct Bridge {
   jmethodID permission_;
   jmethodID start_;
   jmethodID stop_;
-  jmethodID tracking_;
+  jmethodID isTracking_;
   jmethodID movedSubscribe;
   jmethodID movedUnsubscribe;
   jmethodID setAreas_;
@@ -41,7 +41,7 @@ const Bridge &bridge(JNIEnv *env) {
         env->GetStaticMethodID(cls, "permission", "(JJ)V"),
         env->GetStaticMethodID(cls, "start", "([BJJ)V"),
         env->GetStaticMethodID(cls, "stop", "(JJ)V"),
-        env->GetStaticMethodID(cls, "tracking", "(JJ)V"),
+        env->GetStaticMethodID(cls, "isTracking", "(JJ)V"),
         env->GetStaticMethodID(cls, "movedSubscribe", "(JJ)V"),
         env->GetStaticMethodID(cls, "movedUnsubscribe", "(J)V"),
         env->GetStaticMethodID(cls, "setAreas", "([BJJ)V"),
@@ -122,11 +122,11 @@ void cts_background_location_stop(void *cts_context, void (*cts_done)(void *, in
   }
 }
 
-void cts_background_location_tracking(void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
+void cts_background_location_is_tracking(void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  env->CallStaticVoidMethod(b.cls, b.tracking_, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  env->CallStaticVoidMethod(b.cls, b.isTracking_, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
   // The call only starts the member; a failure here means it never started.
   uint8_t *error = nullptr;
   size_t error_len = 0;

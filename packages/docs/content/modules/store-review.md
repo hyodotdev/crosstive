@@ -16,7 +16,7 @@ await StoreReview.request();
 
 // From a "Rate this app" button: the store page, with the review form on iOS.
 await StoreReview.openStorePage({
-  appStoreId: "1234567890",
+  appStoreIdIOS: "1234567890",
   writeReview: true,
 });
 ```
@@ -32,7 +32,7 @@ Nothing in `crosstive.json`. On Android the module brings Google's
 **General > App Information > Apple ID**, or at the end of the app's App
 Store link (`apps.apple.com/app/id1234567890`). Keep it in your own code, as
 the examples below do. Android opens the page of the app's package name and
-ignores `appStoreId`.
+ignores `appStoreIdIOS`.
 
 ## What `request` does
 
@@ -111,7 +111,7 @@ export function RateThisApp() {
   const rate = async () => {
     try {
       await StoreReview.openStorePage({
-        appStoreId: APP_STORE_ID,
+        appStoreIdIOS: APP_STORE_ID,
         writeReview: true,
       });
     } catch (error) {
@@ -143,11 +143,11 @@ protected by its organization gets no prompt.
 
 ## Errors
 
-| Code          | `request`                                                                                                   | `openStorePage`                                                                                                                                                              |
-| ------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `busy`        | The app is in the background, so there is no screen to show the prompt over.                                | The same.                                                                                                                                                                    |
-| `unavailable` | Android: the device has no Google Play Store. Apple TV and the web: always.                                 | iOS: `appStoreId` is missing or not all digits, or the system opened nothing. Android: neither the Play Store nor a browser can open the page. Apple TV and the web: always. |
-| `failed`      | Android: Google Play failed. The message is Google's error code, such as INVALID_REQUEST or INTERNAL_ERROR. | Not used.                                                                                                                                                                    |
+| Code          | `request`                                                                                                   | `openStorePage`                                                                                                                                                                 |
+| ------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `busy`        | The app is in the background, so there is no screen to show the prompt over.                                | The same.                                                                                                                                                                       |
+| `unavailable` | Android: the device has no Google Play Store. Apple TV and the web: always.                                 | iOS: `appStoreIdIOS` is missing or not all digits, or the system opened nothing. Android: neither the Play Store nor a browser can open the page. Apple TV and the web: always. |
+| `failed`      | Android: Google Play failed. The message is Google's error code, such as INVALID_REQUEST or INTERNAL_ERROR. | Not used.                                                                                                                                                                       |
 
 ## Platform notes
 

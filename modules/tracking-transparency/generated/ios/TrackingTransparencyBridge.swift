@@ -25,18 +25,18 @@ public func cts_tracking_transparency_javascript_stopped() {
     instance.module?.javaScriptStopped()
 }
 
-@_cdecl("cts_tracking_transparency_status")
-public func cts_tracking_transparency_status(_ out: Abi.Out, _ outLen: Abi.OutLen, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
+@_cdecl("cts_tracking_transparency_permission")
+public func cts_tracking_transparency_permission(_ out: Abi.Out, _ outLen: Abi.OutLen, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
     guard let module = Abi.module(instance, errorOut, errorLen) else { return Abi.internalError }
-    Abi.give(wire: module.status(), out, outLen)
+    Abi.give(wire: module.permission(), out, outLen)
     return Abi.ok
 }
 
-@_cdecl("cts_tracking_transparency_request")
-public func cts_tracking_transparency_request(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
+@_cdecl("cts_tracking_transparency_request_permission")
+public func cts_tracking_transparency_request_permission(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
     calls.start {
         guard let module = completion.module(instance) else { return }
-        completion.resolve(await module.request())
+        completion.resolve(await module.requestPermission())
     }
 }

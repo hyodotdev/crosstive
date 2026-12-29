@@ -62,7 +62,7 @@ public enum TranslatorAvailability: Equatable, Sendable {
     /// It is being downloaded.
     case downloading
     /// This device cannot translate the two, or cannot translate at all.
-    case unsupported
+    case unavailable
 }
 
 extension TranslatorAvailability: Wire {
@@ -71,7 +71,7 @@ extension TranslatorAvailability: Wire {
         case 0: self = .available
         case 1: self = .downloadable
         case 2: self = .downloading
-        case 3: self = .unsupported
+        case 3: self = .unavailable
         default: throw WireError("unknown `TranslatorAvailability` variant")
         }
     }
@@ -84,7 +84,7 @@ extension TranslatorAvailability: Wire {
             UInt32(1).write(to: &writer)
         case .downloading:
             UInt32(2).write(to: &writer)
-        case .unsupported:
+        case .unavailable:
             UInt32(3).write(to: &writer)
         }
     }
@@ -95,11 +95,12 @@ public enum TranslatorError: Error, Equatable, Sendable {
     /// The language of the text could not be found. Set `from`.
     case unknownLanguage
     /// The device cannot translate the two languages.
-    case unsupportedLanguages
+    case unsupportedLanguage
     /// What is missing could not be downloaded: the user refused, the device is
-    /// offline, the app is not on screen, or the browser waits for the user to
-    /// press something.
+    /// offline, or the browser waits for the user to press something.
     case notDownloaded
+    /// The app is not on screen, where iOS translates.
+    case busy
     /// This device or browser cannot do it.
     case unavailable
     /// The system failed.
@@ -112,10 +113,11 @@ extension TranslatorError: Wire {
     public init(from reader: inout WireReader) throws {
         switch try UInt32(from: &reader) {
         case 0: self = .unknownLanguage
-        case 1: self = .unsupportedLanguages
+        case 1: self = .unsupportedLanguage
         case 2: self = .notDownloaded
-        case 3: self = .unavailable
-        case 4:
+        case 3: self = .busy
+        case 4: self = .unavailable
+        case 5:
             self = .failed(
                 message: try String(from: &reader)
             )
@@ -127,14 +129,16 @@ extension TranslatorError: Wire {
         switch self {
         case .unknownLanguage:
             UInt32(0).write(to: &writer)
-        case .unsupportedLanguages:
+        case .unsupportedLanguage:
             UInt32(1).write(to: &writer)
         case .notDownloaded:
             UInt32(2).write(to: &writer)
-        case .unavailable:
+        case .busy:
             UInt32(3).write(to: &writer)
-        case let .failed(message):
+        case .unavailable:
             UInt32(4).write(to: &writer)
+        case let .failed(message):
+            UInt32(5).write(to: &writer)
             message.write(to: &writer)
         }
     }

@@ -2,6 +2,14 @@
 
 import {CrosstiveError} from 'crosstive';
 
+/** Which part of the library to return. */
+export interface PageOptions {
+  /** How many of the newest to skip. `0` unless set. */
+  offset?: number | null;
+  /** The most to return. `50` unless set. */
+  limit?: number | null;
+}
+
 /** Where `save` puts a photo or a video. */
 export interface SaveOptions {
   /** Name of the album to add it to. The album is created when it is missing. */
@@ -16,11 +24,8 @@ export interface Photo {
   width: number;
   /** Height in pixels. */
   height: number;
-  /**
-   * When it was taken or added, in seconds since 1970, not milliseconds:
-   * `new Date(photo.created * 1000)`.
-   */
-  created: number;
+  /** When it was taken or added, in milliseconds since 1970. */
+  createdAt: number;
 }
 
 /** A video in the library. */
@@ -31,20 +36,22 @@ export interface LibraryVideo {
   width: number;
   /** Height in pixels. */
   height: number;
-  /** When it was taken or added, in seconds since 1970, as for a photo. */
-  created: number;
+  /** When it was taken or added, in milliseconds since 1970. */
+  createdAt: number;
   /** Length in milliseconds. */
   durationMs: number;
 }
 
 /** The access the user gave to the photos and videos. */
-export type PhotoAccess =
+export type MediaLibraryPermission =
   /** Every photo. */
   | 'granted'
   /** Only the photos the user chose. */
   | 'limited'
   /** No photo. */
-  | 'denied';
+  | 'denied'
+  /** The user was not asked yet. */
+  | 'not-asked';
 
 /** Code of a {@link MediaLibraryError}. */
 export type MediaLibraryErrorCode =
@@ -54,6 +61,8 @@ export type MediaLibraryErrorCode =
   | 'not-found'
   /** The file to save is not a photo or a video that can be read. */
   | 'unreadable'
+  /** The app is not on screen, where the system asks the user. */
+  | 'busy'
   /** The operating system reported a failure. */
   | 'failed';
 
@@ -77,22 +86,28 @@ export interface MediaLibraryModule {
    *
    * @throws {MediaLibraryError}
    */
-  requestPermission(): Promise<PhotoAccess>;
+  requestPermission(): Promise<MediaLibraryPermission>;
 
   /**
-   * Up to `limit` photos the app may read, newest first, after skipping
-   * the first `offset`.
+   * Returns the access without asking.
+   *
+   * Available on Android, iOS, and tvOS only. On other platforms it rejects with a
+   * `CrosstiveError` with code `unavailable`.
+   */
+  permission(): Promise<MediaLibraryPermission>;
+
+  /**
+   * The photos the app may read, newest first.
    *
    * Available on Android, iOS, and tvOS only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
    *
    * @throws {MediaLibraryError}
    */
-  photos(offset: number, limit: number): Promise<Photo[]>;
+  photos(options?: PageOptions): Promise<Photo[]>;
 
   /**
-   * Up to `limit` videos the app may read, newest first, after skipping
-   * the first `offset`. An Android app declares
+   * The videos the app may read, newest first. An Android app declares
    * `android.permission.READ_MEDIA_VIDEO` itself; without it this fails on
    * Android 13 and later.
    *
@@ -101,7 +116,7 @@ export interface MediaLibraryModule {
    *
    * @throws {MediaLibraryError}
    */
-  videos(offset: number, limit: number): Promise<LibraryVideo[]>;
+  videos(options?: PageOptions): Promise<LibraryVideo[]>;
 
   /**
    * A JPEG of the photo, or of a picture in the video, scaled to fit `size`

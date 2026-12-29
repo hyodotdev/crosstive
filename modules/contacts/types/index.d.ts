@@ -35,7 +35,7 @@ export interface Contact {
   /** Birthday as `1990-04-01`, or `--04-01` without a year. */
   birthday: string | null;
   /** Whether it has a picture. */
-  hasPicture: boolean;
+  hasImage: boolean;
 }
 
 /** The fields of a contact to write. */
@@ -119,7 +119,7 @@ export interface ContactsChange {
 }
 
 /** The access the user gave to the contacts. */
-export type ContactAccess =
+export type ContactsPermission =
   /** Every contact. */
   | 'granted'
   /** Only the contacts the user chose. iOS 18 or later. */
@@ -138,7 +138,9 @@ export type ContactsErrorCode =
   /** The app is not on screen, or another screen of this module is open. */
   | 'busy'
   /** A birthday is not in its form, or a contact to add has no field. */
-  | 'invalid-contact'
+  | 'invalid-input'
+  /** The device has no contacts app. */
+  | 'unavailable'
   /** The operating system reported a failure. */
   | 'failed';
 
@@ -178,7 +180,7 @@ export interface ContactsModule {
    *
    * @throws {ContactsError}
    */
-  requestPermission(): Promise<ContactAccess>;
+  requestPermission(): Promise<ContactsPermission>;
 
   /**
    * The access the user gave so far, without asking.
@@ -186,7 +188,7 @@ export interface ContactsModule {
    * Available on Android and iOS only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
    */
-  permission(): Promise<ContactAccess>;
+  permission(): Promise<ContactsPermission>;
 
   /**
    * Shows the system's screen in which the user chooses the contacts the
@@ -231,7 +233,7 @@ export interface ContactsModule {
    *
    * @throws {ContactsError}
    */
-  picture(id: string): Promise<string | null>;
+  image(id: string): Promise<string | null>;
 
   /**
    * Adds a contact and returns its ID.

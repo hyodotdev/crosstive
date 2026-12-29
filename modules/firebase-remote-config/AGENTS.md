@@ -12,5 +12,5 @@ This file holds what is specific to FirebaseRemoteConfig.
 - **Both platforms read numbers and booleans from the text by the same rules**, since the
   SDKs differ: iOS gives `0` and `false` for text that is neither.
 - **`fetch` passes the age on each call.** The SDK's settings stay as they are.
-- **Verify** needs a Firebase project with a published parameter. `throttled` comes after
+- **Verify** needs a Firebase project with a published parameter. `rate-limited` comes after
   about five calls of `fetch(0)` within an hour.

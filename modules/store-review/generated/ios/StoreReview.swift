@@ -8,24 +8,24 @@ public struct StorePageOptions: Equatable, Sendable {
     /// The app's numeric App Store ID, such as `"1234567890"`. iOS needs
     /// it: an app cannot read its own ID. Android uses the app's package
     /// name and ignores it.
-    public var appStoreId: String?
+    public var appStoreIdIOS: String?
     /// Whether to open the form that writes a review. `false` unless set.
     public var writeReview: Bool?
 
-    public init(appStoreId: String?, writeReview: Bool?) {
-        self.appStoreId = appStoreId
+    public init(appStoreIdIOS: String?, writeReview: Bool?) {
+        self.appStoreIdIOS = appStoreIdIOS
         self.writeReview = writeReview
     }
 }
 
 extension StorePageOptions: Wire {
     public init(from reader: inout WireReader) throws {
-        appStoreId = try Optional<String>(from: &reader)
+        appStoreIdIOS = try Optional<String>(from: &reader)
         writeReview = try Optional<Bool>(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
-        appStoreId.write(to: &writer)
+        appStoreIdIOS.write(to: &writer)
         writeReview.write(to: &writer)
     }
 }
@@ -35,7 +35,7 @@ public enum StoreReviewError: Error, Equatable, Sendable {
     /// The app is not on screen.
     case busy
     /// The device has no store that can do it: no Google Play, or
-    /// `app_store_id` is missing or not a number on iOS.
+    /// `app_store_id_ios` is missing or not a number on iOS.
     case unavailable
     /// The store reported a failure.
     ///

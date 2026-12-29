@@ -33,7 +33,7 @@ void cts_speech_pause(void *cts_context, void (*cts_done)(void *context, int32_t
 
 void cts_speech_resume(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
-void cts_speech_speaking(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+void cts_speech_is_speaking(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
 void cts_speech_voices(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 

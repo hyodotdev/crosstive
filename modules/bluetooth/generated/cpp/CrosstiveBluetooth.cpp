@@ -22,11 +22,11 @@ struct BluetoothStateNames {
 };
 using BluetoothStateCodec = crosstive::PlainEnum<BluetoothStateNames>;
 
-struct BluetoothAccessNames {
+struct BluetoothPermissionNames {
   static constexpr const char *names[] = {"granted", "denied"};
   static constexpr const char *expected = "'granted' or 'denied'";
 };
-using BluetoothAccessCodec = crosstive::PlainEnum<BluetoothAccessNames>;
+using BluetoothPermissionCodec = crosstive::PlainEnum<BluetoothPermissionNames>;
 
 struct ScanOptionsCodec {
   static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
@@ -140,12 +140,12 @@ jsi::Value ChosenDeviceCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
 
 void ConnectOptionsCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
   auto object = crosstive::asObject(rt, value, what);
-  crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "timeout"), w, "timeout");
+  crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "timeoutMs"), w, "timeoutMs");
 }
 
 jsi::Value ConnectOptionsCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   jsi::Object object(rt);
-  object.setProperty(rt, "timeout", crosstive::Opt<crosstive::F64>::read(rt, r));
+  object.setProperty(rt, "timeoutMs", crosstive::Opt<crosstive::F64>::read(rt, r));
   return object;
 }
 
@@ -199,7 +199,7 @@ void ValueChangeCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstiv
   crosstive::Str::write(rt, object.getProperty(rt, "device"), w, "device");
   crosstive::Str::write(rt, object.getProperty(rt, "service"), w, "service");
   crosstive::Str::write(rt, object.getProperty(rt, "value"), w, "value");
-  crosstive::Bytes::write(rt, object.getProperty(rt, "bytes"), w, "bytes");
+  crosstive::Bytes::write(rt, object.getProperty(rt, "data"), w, "data");
 }
 
 jsi::Value ValueChangeCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
@@ -207,7 +207,7 @@ jsi::Value ValueChangeCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   object.setProperty(rt, "device", crosstive::Str::read(rt, r));
   object.setProperty(rt, "service", crosstive::Str::read(rt, r));
   object.setProperty(rt, "value", crosstive::Str::read(rt, r));
-  object.setProperty(rt, "bytes", crosstive::Bytes::read(rt, r));
+  object.setProperty(rt, "data", crosstive::Bytes::read(rt, r));
   return object;
 }
 
@@ -233,18 +233,17 @@ struct BluetoothErrorCodec {
       case 1:
         crosstive::throwError(rt, module, "BluetoothError", "off", std::move(fields));
       case 2:
-        crosstive::throwError(rt, module, "BluetoothError", "unsupported", std::move(fields));
+        crosstive::throwError(rt, module, "BluetoothError", "unavailable", std::move(fields));
       case 3:
-        crosstive::throwError(rt, module, "BluetoothError", "cancelled", std::move(fields));
+        crosstive::throwError(rt, module, "BluetoothError", "not-found", std::move(fields));
       case 4:
-        crosstive::throwError(rt, module, "BluetoothError", "no-such-device", std::move(fields));
-      case 5:
         crosstive::throwError(rt, module, "BluetoothError", "not-connected", std::move(fields));
-      case 6:
-        crosstive::throwError(rt, module, "BluetoothError", "no-such-value", std::move(fields));
-      case 7:
+      case 5:
         crosstive::throwError(rt, module, "BluetoothError", "timed-out", std::move(fields));
-      case 8:
+      case 6:
+        fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
+        crosstive::throwError(rt, module, "BluetoothError", "invalid-input", std::move(fields));
+      case 7:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "BluetoothError", "failed", std::move(fields));
       default:
@@ -289,7 +288,7 @@ jsi::Value requestPermission_(jsi::Runtime &rt, react::TurboModule &turboModule,
   crosstive::requireArgs(rt, count, 0, "Bluetooth.requestPermission");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_bluetooth_request_permission(context, &crosstive::complete<Abi, BluetoothAccessCodec, BluetoothErrorCodec>);
+    cts_bluetooth_request_permission(context, &crosstive::complete<Abi, BluetoothPermissionCodec, BluetoothErrorCodec>);
   });
 }
 
@@ -336,7 +335,7 @@ jsi::Value chooseWeb_(jsi::Runtime &rt, react::TurboModule &turboModule, const j
   ChooseOptionsCodec::write(rt, crosstive::optionsArg(rt, args, count, 0), a0, "options");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_bluetooth_choose_web(a0.data(), a0.size(), context, &crosstive::complete<Abi, ChosenDeviceCodec, BluetoothErrorCodec>);
+    cts_bluetooth_choose_web(a0.data(), a0.size(), context, &crosstive::complete<Abi, crosstive::Opt<ChosenDeviceCodec>, BluetoothErrorCodec>);
   });
 #else
   return crosstive::rejectUnavailable(rt, Abi::name, "chooseWeb");
@@ -383,7 +382,7 @@ jsi::Value write_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::
   crosstive::requireArgs(rt, count, 2, "Bluetooth.write");
   crosstive::Writer a0;
   ValueIdCodec::write(rt, args[0], a0, "value");
-  crosstive::BytesArgument a1(rt, args[1], "bytes");
+  crosstive::BytesArgument a1(rt, args[1], "data");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
     cts_bluetooth_write(a0.data(), a0.size(), a1.view.data, a1.view.size, context, &crosstive::complete<Abi, crosstive::Unit, BluetoothErrorCodec>);

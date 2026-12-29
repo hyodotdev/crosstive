@@ -26,7 +26,7 @@ export interface Intent {
   packageName?: string | null;
   /**
    * The full name of the screen's class in that app. Without
-   * `packageName` the call fails with the code `internal`.
+   * `packageName` the call fails with `"invalid-input"`.
    */
   className?: string | null;
   /** Further categories, such as `"android.intent.category.HOME"`. */
@@ -35,7 +35,7 @@ export interface Intent {
    * More values, by their full names. A whole number goes as an `int`, or
    * as a `long` when it is too large for one, and a list of texts as a
    * `String[]`. A list of numbers goes as an `ArrayList<Integer>`, a `long[]`,
-   * or a `double[]`. Any other list fails with the code `internal`.
+   * or a `double[]`. Any other list fails with `"invalid-input"`.
    */
   extras?: Record<string, Json> | null;
   /**
@@ -63,16 +63,18 @@ export interface IntentResult {
 /** Code of a {@link IntentsError}. */
 export type IntentsErrorCode =
   /** No app opens this. */
-  | 'no-app'
+  | 'unavailable'
   /**
    * The screen is not open to other apps, or needs a permission this app
    * does not have.
    */
-  | 'not-allowed'
+  | 'permission-denied'
   /** The app is not on screen, or a screen that `start` opened still is. */
   | 'busy'
+  /** A value of the intent is wrong. */
+  | 'invalid-input'
   /** `data` names a file that is not there or cannot be read. */
-  | 'file-unreadable';
+  | 'unreadable';
 
 /** Why an Intents operation failed. */
 export declare class IntentsError extends CrosstiveError {}

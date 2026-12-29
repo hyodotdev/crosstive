@@ -267,7 +267,7 @@ export function Sticker({ url }: { url: string }) {
       <Image
         ref={sticker}
         source={url}
-        autoplay={false}
+        autoplays={false}
         style={{ width: 96, height: 96 }}
       />
     </Pressable>
@@ -280,7 +280,7 @@ export function Sticker({ url }: { url: string }) {
 | Event           | When                                                                                                   |
 | --------------- | ------------------------------------------------------------------------------------------------------ |
 | `onLoadStarted` | A request starts: the source changed, the view got a size, or it came back on screen.                  |
-| `onProgressed`  | Bytes of a remote picture arrived. `total` is `0` when the server sends no length.                     |
+| `onProgressed`  | Bytes of a remote picture arrived. `total` is `null` when the server sends no length.                  |
 | `onLoaded`      | The picture is on screen, with its own size in pixels, where it came from, and whether it is animated. |
 | `onFailed`      | The picture could not be fetched or decoded, or `source` is not a URI. The placeholder shows again.    |
 

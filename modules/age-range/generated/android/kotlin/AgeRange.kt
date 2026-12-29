@@ -23,12 +23,12 @@ data class UserAge(
      * On Android, whether a guardian allows the last significant change of
      * the app. Nothing where no such change needs it.
      */
-    val changeApproval: ChangeApproval?,
+    val changeApprovalAndroid: ChangeApproval?,
     /**
      * On Android, the ID by which Google Play tells your server that a
      * guardian no longer allows the app. Nothing for other users.
      */
-    val installId: String?,
+    val installIdAndroid: String?,
 )
 
 /** Where an age comes from. */
@@ -69,17 +69,20 @@ enum class AgeRequirement {
 /** Why an AgeRange operation failed. */
 sealed class AgeRangeError : Exception() {
     /** The app is not on screen, so the question cannot be shown. */
-    class NotVisible : AgeRangeError()
+    class Busy : AgeRangeError()
     /** `ages` are not one to three ages at least two years apart. */
-    class InvalidAges : AgeRangeError()
+    class InvalidInput(
+        /** Which value, and why. */
+        override val message: String,
+    ) : AgeRangeError()
     /** The system is too old, or Google Play does not support the device. */
-    class Unsupported : AgeRangeError()
+    class Unavailable : AgeRangeError()
     /** The law asks the user to confirm their age in Google Play first. */
     class VerificationRequired : AgeRangeError()
     /** Google Play is missing or too old, or did not install the app. */
     class PlayUnavailable : AgeRangeError()
     /** Apple or Google cannot be reached now. Try again later. */
-    class TryLater : AgeRangeError()
+    class Network : AgeRangeError()
     /** The system reported a failure. */
     class Failed(
         /** What the system reported. */
@@ -127,8 +130,8 @@ internal fun WireWriter.userAge(value: UserAge) {
     option(value.under) { u32(it) }
     option(value.source) { ageSource(it) }
     bool(value.limitsCommunication)
-    option(value.changeApproval) { changeApproval(it) }
-    option(value.installId) { string(it) }
+    option(value.changeApprovalAndroid) { changeApproval(it) }
+    option(value.installIdAndroid) { string(it) }
 }
 
 internal fun WireReader.userAge(): UserAge = UserAge(
@@ -136,8 +139,8 @@ internal fun WireReader.userAge(): UserAge = UserAge(
     under = option { u32() },
     source = option { ageSource() },
     limitsCommunication = bool(),
-    changeApproval = option { changeApproval() },
-    installId = option { string() },
+    changeApprovalAndroid = option { changeApproval() },
+    installIdAndroid = option { string() },
 )
 
 internal fun WireWriter.ageSource(value: AgeSource) = i32(value.ordinal)
@@ -157,13 +160,14 @@ internal fun WireReader.ageRequirement(): AgeRequirement =
 
 internal fun WireWriter.ageRangeError(value: AgeRangeError) {
     when (value) {
-        is AgeRangeError.NotVisible -> {
+        is AgeRangeError.Busy -> {
             i32(0)
         }
-        is AgeRangeError.InvalidAges -> {
+        is AgeRangeError.InvalidInput -> {
             i32(1)
+            string(value.message)
         }
-        is AgeRangeError.Unsupported -> {
+        is AgeRangeError.Unavailable -> {
             i32(2)
         }
         is AgeRangeError.VerificationRequired -> {
@@ -172,7 +176,7 @@ internal fun WireWriter.ageRangeError(value: AgeRangeError) {
         is AgeRangeError.PlayUnavailable -> {
             i32(4)
         }
-        is AgeRangeError.TryLater -> {
+        is AgeRangeError.Network -> {
             i32(5)
         }
         is AgeRangeError.Failed -> {
@@ -183,12 +187,14 @@ internal fun WireWriter.ageRangeError(value: AgeRangeError) {
 }
 
 internal fun WireReader.ageRangeError(): AgeRangeError = when (i32()) {
-    0 -> AgeRangeError.NotVisible()
-    1 -> AgeRangeError.InvalidAges()
-    2 -> AgeRangeError.Unsupported()
+    0 -> AgeRangeError.Busy()
+    1 -> AgeRangeError.InvalidInput(
+        message = string(),
+    )
+    2 -> AgeRangeError.Unavailable()
     3 -> AgeRangeError.VerificationRequired()
     4 -> AgeRangeError.PlayUnavailable()
-    5 -> AgeRangeError.TryLater()
+    5 -> AgeRangeError.Network()
     6 -> AgeRangeError.Failed(
         message = string(),
     )

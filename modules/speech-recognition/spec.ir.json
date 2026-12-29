@@ -10,7 +10,7 @@
   "docs": "Turns speech into text. Implemented in Swift and Kotlin with the\nsystem's recognizer, and in TypeScript on the web with the Web Speech API.",
   "members": [
     {
-      "name": "available",
+      "name": "is_available",
       "kind": "async",
       "docs": "Returns whether the device can recognize speech.",
       "params": [],
@@ -19,7 +19,7 @@
       }
     },
     {
-      "name": "locales",
+      "name": "languages",
       "kind": "async",
       "docs": "Returns the languages it can recognize, as BCP 47 tags such as\n`\"ko-KR\"`. The list is empty where the system does not tell: in\nbrowsers, and before Android 13.",
       "params": [],
@@ -37,7 +37,7 @@
       "params": [],
       "returns": {
         "kind": "enum",
-        "name": "SpeechAccess"
+        "name": "SpeechRecognitionPermission"
       },
       "error": "SpeechRecognitionError",
       "requires": [
@@ -62,7 +62,7 @@
       "params": [],
       "returns": {
         "kind": "enum",
-        "name": "SpeechAccess"
+        "name": "SpeechRecognitionPermission"
       }
     },
     {
@@ -142,7 +142,7 @@
       "docs": "How to listen.",
       "fields": [
         {
-          "name": "locale",
+          "name": "language",
           "type": {
             "kind": "option",
             "of": {
@@ -191,7 +191,7 @@
       "docs": "How to read a file.",
       "fields": [
         {
-          "name": "locale",
+          "name": "language",
           "type": {
             "kind": "option",
             "of": {
@@ -262,25 +262,25 @@
           "docs": "What is said."
         },
         {
-          "name": "start",
+          "name": "start_ms",
           "type": {
             "kind": "f64"
           },
-          "docs": "Where it starts, in seconds from the start of the file."
+          "docs": "Where it starts, in milliseconds from the start of the file."
         },
         {
-          "name": "end",
+          "name": "end_ms",
           "type": {
             "kind": "f64"
           },
-          "docs": "Where it ends, in seconds."
+          "docs": "Where it ends, in milliseconds."
         }
       ]
     }
   ],
   "enums": [
     {
-      "name": "SpeechAccess",
+      "name": "SpeechRecognitionPermission",
       "docs": "Whether the app may listen.",
       "variants": [
         {
@@ -312,15 +312,19 @@
           "docs": "It listens already, or the app is not on screen."
         },
         {
-          "name": "LocaleUnsupported",
+          "name": "Unavailable",
+          "docs": "The device or the browser has no recognizer: see `is_available`."
+        },
+        {
+          "name": "UnsupportedLanguage",
           "docs": "The recognizer does not know this language, or not on the device."
         },
         {
-          "name": "Offline",
+          "name": "Network",
           "docs": "The recognizer needs a network here, and there is none."
         },
         {
-          "name": "FileUnreadable",
+          "name": "Unreadable",
           "docs": "The file is not there, or holds no sound the system can read."
         },
         {

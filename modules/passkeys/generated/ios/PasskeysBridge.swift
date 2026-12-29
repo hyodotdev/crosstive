@@ -25,10 +25,10 @@ public func cts_passkeys_javascript_stopped() {
     instance.module?.javaScriptStopped()
 }
 
-@_cdecl("cts_passkeys_supported")
-public func cts_passkeys_supported(_ out: UnsafeMutablePointer<Bool>, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
+@_cdecl("cts_passkeys_is_available")
+public func cts_passkeys_is_available(_ out: UnsafeMutablePointer<Bool>, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
     guard let module = Abi.module(instance, errorOut, errorLen) else { return Abi.internalError }
-    out.pointee = module.supported()
+    out.pointee = module.isAvailable()
     return Abi.ok
 }
 

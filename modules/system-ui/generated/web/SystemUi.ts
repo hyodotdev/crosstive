@@ -8,7 +8,7 @@ import type {SystemUiModule} from '../../src';
 import * as web from '../../web';
 
 const SystemUiError = c.error('SystemUiError', [
-  ['invalid-color', []],
+  ['invalid-input', [['message', () => c.string]]],
 ]);
 
 const module: PlatformModule = {

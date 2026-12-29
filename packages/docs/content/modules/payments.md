@@ -113,7 +113,7 @@ what the gateway made of the card. In the iOS simulator the sheet works with car
 
 ## Ask for an address
 
-`needsEmail`, `needsPhone`, `needsBillingAddress`, and `needsShippingAddress` add fields to the
+`needsEmail`, `needsPhoneNumber`, `needsBillingAddress`, and `needsShippingAddress` add fields to the
 sheet, which the user has filled in already. The answers come with the payment. Ask only for what
 the order needs.
 

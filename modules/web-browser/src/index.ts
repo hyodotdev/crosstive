@@ -7,15 +7,15 @@ export interface BrowserOptions {
   /** Color of the bars on Android and on iOS before 26, as `#RRGGBB`. */
   toolbarColor?: string | null;
   /** Color of the buttons on iOS before 26, as `#RRGGBB`. */
-  controlsColor?: string | null;
+  controlsColorIOS?: string | null;
   /** Whether Reader shows at once when the page has it. iOS only. */
-  readerMode?: boolean | null;
+  readerModeIOS?: boolean | null;
   /** Whether the bars shrink while the page scrolls. `true` unless set. */
   barCollapsing?: boolean | null;
   /** Whether Android shows the page's title. `true` unless set. */
-  showTitle?: boolean | null;
+  showTitleAndroid?: boolean | null;
   /** How iOS shows the page. `"sheet"` unless set. */
-  presentation?: BrowserPresentation | null;
+  presentationIOS?: BrowserPresentation | null;
 }
 
 /** How a sign-in runs. */
@@ -41,14 +41,10 @@ export type WebBrowserErrorCode =
   | 'busy'
   /**
    * The URL is not one the browser opens: `open` takes `https://` and
-   * `http://`.
+   * `http://`. Or an option has a value the module cannot use, such as a
+   * color that is not `#RRGGBB`.
    */
-  | 'invalid-url'
-  /**
-   * An option has a value the module cannot use, such as a color that
-   * is not `#RRGGBB`.
-   */
-  | 'invalid-option'
+  | 'invalid-input'
   /**
    * The device has no browser that can show the page, or the browser
    * blocked the new window.
@@ -129,7 +125,6 @@ export interface WebBrowserModule {
 export const WebBrowser: WebBrowserModule = requireModule<WebBrowserModule>('WebBrowser', {WebBrowserError}, {
   WebBrowserError: {
     "busy": "The app is not on screen, or a page is already open.",
-    "invalid-url": "The URL is not one the browser opens: `open` takes `https://` and `http://`.",
     "unavailable": "The device has no browser that can show the page, or the browser blocked the new window.",
   },
 });

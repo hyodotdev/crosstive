@@ -58,9 +58,9 @@ data class AppleButtonProps(
 /** What Apple returns for a signed-in user. */
 data class AppleCredential(
     /** Identifies the user to every app of the same team. */
-    val user: String,
+    val id: String,
     /** Signed token a server verifies. */
-    val identityToken: String?,
+    val idToken: String?,
     /** One-time code a server exchanges for tokens. */
     val authorizationCode: String?,
     /** Email address, only the first time the user signs in. */
@@ -79,7 +79,7 @@ enum class AppleCredentialState {
     REVOKED,
     /** This device's Apple account never signed in to the app. */
     NOT_FOUND,
-    /** The app moved to another team, and the user has a new `user` there. */
+    /** The app moved to another team, and the user has a new `id` there. */
     TRANSFERRED,
 }
 
@@ -185,8 +185,8 @@ internal fun WireReader.appleButtonProps(): AppleButtonProps = AppleButtonProps(
 )
 
 internal fun WireWriter.appleCredential(value: AppleCredential) {
-    string(value.user)
-    option(value.identityToken) { string(it) }
+    string(value.id)
+    option(value.idToken) { string(it) }
     option(value.authorizationCode) { string(it) }
     option(value.email) { string(it) }
     option(value.givenName) { string(it) }
@@ -194,8 +194,8 @@ internal fun WireWriter.appleCredential(value: AppleCredential) {
 }
 
 internal fun WireReader.appleCredential(): AppleCredential = AppleCredential(
-    user = string(),
-    identityToken = option { string() },
+    id = string(),
+    idToken = option { string() },
     authorizationCode = option { string() },
     email = option { string() },
     givenName = option { string() },

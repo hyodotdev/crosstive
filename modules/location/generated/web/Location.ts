@@ -7,7 +7,7 @@ import {c, type PlatformModule} from 'crosstive/src/web';
 import type {LocationModule} from '../../src';
 import * as web from '../../web';
 
-const Position: c.Codec = c.record([['latitude', () => c.f64], ['longitude', () => c.f64], ['accuracy', () => c.f64], ['altitude', () => c.option(c.f64)], ['speed', () => c.option(c.f64)], ['course', () => c.option(c.f64)], ['time', () => c.f64]]);
+const Position: c.Codec = c.record([['latitude', () => c.f64], ['longitude', () => c.f64], ['accuracy', () => c.f64], ['altitude', () => c.option(c.f64)], ['speed', () => c.option(c.f64)], ['course', () => c.option(c.f64)], ['at', () => c.f64]]);
 
 const LocationPermissionOptions: c.Codec = c.record([['precise', () => c.option(c.bool)]]);
 
@@ -17,7 +17,7 @@ const WatchOptions: c.Codec = c.record([['accuracy', () => c.option(LocationAccu
 
 const LocationLoss: c.Codec = c.record([['reason', () => LocationLossReason], ['message', () => c.string]]);
 
-const LocationAccess: c.Codec = c.plainEnum(['granted', 'denied', 'not-asked']);
+const LocationPermission: c.Codec = c.plainEnum(['granted', 'denied', 'not-asked']);
 
 const LocationAccuracy: c.Codec = c.plainEnum(['low', 'balanced', 'high']);
 
@@ -33,14 +33,14 @@ const LocationError = c.error('LocationError', [
 const module: PlatformModule = {
   kind: 'platform',
   name: 'Location',
-  implementation: web satisfies Pick<LocationModule, 'requestPermission' | 'permission' | 'precise' | 'servicesEnabled' | 'current' | 'lastKnown' | 'watch' | 'unwatch' | 'onMoved' | 'onLost'>,
+  implementation: web satisfies Pick<LocationModule, 'requestPermission' | 'permission' | 'isPrecise' | 'isTurnedOn' | 'current' | 'lastKnown' | 'watch' | 'unwatch' | 'onMoved' | 'onLost'>,
   members: [
     {
       kind: 'async',
       name: 'requestPermission',
       symbol: 'request_permission',
       params: [['options', c.option(LocationPermissionOptions)]],
-      returns: LocationAccess,
+      returns: LocationPermission,
       error: null,
     },
     {
@@ -48,21 +48,21 @@ const module: PlatformModule = {
       name: 'permission',
       symbol: 'permission',
       params: [],
-      returns: LocationAccess,
+      returns: LocationPermission,
       error: null,
     },
     {
       kind: 'async',
-      name: 'precise',
-      symbol: 'precise',
+      name: 'isPrecise',
+      symbol: 'is_precise',
       params: [],
       returns: c.bool,
       error: null,
     },
     {
       kind: 'async',
-      name: 'servicesEnabled',
-      symbol: 'services_enabled',
+      name: 'isTurnedOn',
+      symbol: 'is_turned_on',
       params: [],
       returns: c.bool,
       error: null,

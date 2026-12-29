@@ -30,8 +30,8 @@ export async function followHeartRate(show: (beats: number) => void) {
       console.warn(error);
     }
   });
-  const changed = Bluetooth.onValueChanged(({ bytes }) => {
-    const view = new DataView(bytes);
+  const changed = Bluetooth.onValueChanged(({ data }) => {
+    const view = new DataView(data);
     // The first bit tells whether the number takes one byte or two.
     show(view.getUint8(0) & 1 ? view.getUint16(1, true) : view.getUint8(1));
   });
@@ -157,10 +157,10 @@ another phone knows the same device by another one.
 
 `connect` resolves with everything the device offers. While the device does not
 answer, it keeps trying, and gives up after 15 seconds with `timed-out`;
-`timeout` changes that, and `Infinity` tries until `disconnect`.
+`timeoutMs` changes that, and `Infinity` tries until `disconnect`.
 
 ```ts
-const services = await Bluetooth.connect(device, { timeout: 5 });
+const services = await Bluetooth.connect(device, { timeoutMs: 5000 });
 for (const { id, values } of services) {
   console.log(id, values); // "180f" [{ id: "2a19", readable: true, ... }]
 }
@@ -171,7 +171,7 @@ walks away. The device does not come back by itself; `connect` again:
 
 ```ts
 const lost = Bluetooth.onDisconnected(({ device }) => {
-  Bluetooth.connect(device, { timeout: 60 }).catch(console.warn);
+  Bluetooth.connect(device, { timeoutMs: 60_000 }).catch(console.warn);
 });
 ```
 
@@ -205,8 +205,8 @@ confirmed it, where the value has a confirmation.
 `watch` gives you each change as the device tells it:
 
 ```ts
-const changed = Bluetooth.onValueChanged(({ value, bytes }) => {
-  if (value === "2a19") console.log(new Uint8Array(bytes)[0], "%");
+const changed = Bluetooth.onValueChanged(({ value, data }) => {
+  if (value === "2a19") console.log(new Uint8Array(data)[0], "%");
 });
 await Bluetooth.watch(battery);
 // Later:
@@ -215,7 +215,7 @@ changed.remove();
 ```
 
 A value that the device does not have, or that does not allow the call, fails with
-`no-such-value`. The `readable`, `writable`, and `watchable` of `connect` tell
+`not-found`. The `readable`, `writable`, and `watchable` of `connect` tell
 what each one allows.
 
 To send more than one `write` carries, cut it into pieces of
@@ -231,15 +231,15 @@ import { Platform } from "react-native";
 
 export async function chooseSensor() {
   if (Platform.OS !== "web") return;
-  const { id } = await Bluetooth.chooseWeb({
+  const chosen = await Bluetooth.chooseWeb({
     services: ["180d"],
     optionalServices: ["180f"],
   });
-  return Bluetooth.connect(id);
+  return chosen && Bluetooth.connect(chosen.id); // null: closed the list
 }
 ```
 
-Closing the list fails with `cancelled`. After `chooseWeb`, every call is the same
+`chooseWeb` returns `null` when the user closes the list. After `chooseWeb`, every call is the same
 as on a phone. Chrome and Edge have Bluetooth, on computers and on Android; Safari
 and Firefox do not, and `state` is `unavailable` there.
 

@@ -27,17 +27,17 @@ public func cts_visual_effects_javascript_stopped() {
     meshGradientViewViews.reset()
 }
 
-@_cdecl("cts_visual_effects_glass_available")
-public func cts_visual_effects_glass_available(_ out: UnsafeMutablePointer<Bool>, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
+@_cdecl("cts_visual_effects_is_glass_available")
+public func cts_visual_effects_is_glass_available(_ out: UnsafeMutablePointer<Bool>, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
     guard let module = Abi.module(instance, errorOut, errorLen) else { return Abi.internalError }
-    out.pointee = module.glassAvailable()
+    out.pointee = module.isGlassAvailable()
     return Abi.ok
 }
 
-@_cdecl("cts_visual_effects_blur_available")
-public func cts_visual_effects_blur_available(_ out: UnsafeMutablePointer<Bool>, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
+@_cdecl("cts_visual_effects_is_blur_available")
+public func cts_visual_effects_is_blur_available(_ out: UnsafeMutablePointer<Bool>, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
     guard let module = Abi.module(instance, errorOut, errorLen) else { return Abi.internalError }
-    out.pointee = module.blurAvailable()
+    out.pointee = module.isBlurAvailable()
     return Abi.ok
 }
 

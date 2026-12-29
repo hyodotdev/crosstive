@@ -36,10 +36,10 @@ pub struct CompactReport {
 #[crosstive::error]
 pub enum KvError {
     /// Reading or writing the storage file failed.
-    Io {
+    Failed {
         /// What the operating system reported.
         message: String,
     },
     /// The storage file exists but cannot be read as Kv data.
-    Corrupted,
+    Unreadable,
 }

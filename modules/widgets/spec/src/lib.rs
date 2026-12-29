@@ -8,7 +8,7 @@ pub trait Widgets {
     /// Shows `faces` in every copy of a widget. They stay until the next call,
     /// also after a restart of the device.
     ///
-    /// Of the faces that fit a copy's size, the one with the latest `from_ms`
+    /// Of the faces that fit a copy's size, the one with the latest `from`
     /// that has come shows, and of two with the same one the later in the
     /// list. A face that names the size goes before one that names none.
     async fn show(&self, widget: String, faces: Vec<WidgetFace>) -> Result<(), WidgetsError>;
@@ -51,7 +51,7 @@ pub struct WidgetFace {
     /// The sizes it is for. Every size without a face of its own when missing.
     pub sizes: Option<Vec<WidgetSize>>,
     /// When it takes over, in milliseconds since 1970. At once when missing.
-    pub from_ms: Option<f64>,
+    pub from: Option<f64>,
     /// What it shows, from top to bottom.
     pub rows: Vec<WidgetRow>,
     /// `#RRGGBB` behind the rows. The system's color when missing.
@@ -91,21 +91,21 @@ pub enum WidgetAlign {
 }
 
 /// One text, symbol, picture, time, or progress: set exactly one of `text`,
-/// `symbol`, `image_uri`, `until_ms`, `since_ms`, and `progress`, or `symbol`
+/// `symbol_ios`, `image_uri`, `until`, `since`, and `progress`, or `symbol_ios`
 /// with `image_uri` for Android.
 #[crosstive::record]
 pub struct WidgetItem {
     /// A text.
     pub text: Option<String>,
     /// The name of one of Apple's SF Symbols, for iOS.
-    pub symbol: Option<String>,
-    /// A picture, from a file or an `https` address. iOS shows `symbol`
+    pub symbol_ios: Option<String>,
+    /// A picture, from a file or an `https` address. iOS shows `symbol_ios`
     /// instead when both are set.
     pub image_uri: Option<String>,
     /// Counts down to this time, in milliseconds since 1970, and stops at zero.
-    pub until_ms: Option<f64>,
+    pub until: Option<f64>,
     /// Counts up from this time, in milliseconds since 1970.
-    pub since_ms: Option<f64>,
+    pub since: Option<f64>,
     /// How much is done, from `0` to `1`: a bar as wide as the row allows.
     pub progress: Option<f64>,
     /// Draws `progress` as a ring. `false` when missing.
@@ -152,17 +152,19 @@ pub struct PlacedWidget {
 #[crosstive::error]
 pub enum WidgetsError {
     /// The system is too old: before iOS 16.
-    Unsupported,
+    Unavailable,
     /// `crosstive.json` lists no widget with this name, or the app was not
     /// built since.
-    UnknownWidget,
+    NotFound,
     /// The faces cannot be shown.
-    InvalidContent {
+    InvalidInput {
         /// What is wrong with them.
         message: String,
     },
     /// A picture could not be read.
-    ImageUnreadable,
+    Unreadable,
+    /// The app is not on screen.
+    Busy,
     /// The system reported a failure.
     Failed {
         /// What it reported.

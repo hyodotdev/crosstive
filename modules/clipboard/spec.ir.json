@@ -179,7 +179,7 @@
           "docs": "Whether it is a secret, such as a password: Android 13 and later hide\nit in the preview they show, and iOS keeps it off the user's other\ndevices. `false` unless set."
         },
         {
-          "name": "expires_after_ms",
+          "name": "expires_after_ms_ios",
           "type": {
             "kind": "option",
             "of": {
@@ -252,12 +252,29 @@
       "docs": "Why a Clipboard operation failed.",
       "variants": [
         {
-          "name": "NotAllowed",
+          "name": "PermissionDenied",
           "docs": "The user did not let the app paste, or the app is not in front: Android\nand browsers give the clipboard only to the app the user looks at."
         },
         {
-          "name": "ImageUnreadable",
+          "name": "Unreadable",
           "docs": "The file is missing or is not a picture."
+        },
+        {
+          "name": "InvalidInput",
+          "docs": "`expires_after_ms` is below `0`.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "Which one, and why."
+            }
+          ]
+        },
+        {
+          "name": "Unavailable",
+          "docs": "This browser has no clipboard for pages."
         },
         {
           "name": "Failed",

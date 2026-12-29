@@ -28,7 +28,7 @@ void cts_apple_authentication_javascript_stopped(void);
 void cts_apple_authentication_sign_in(const uint8_t *options, size_t options_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
 // Defined on ios, tvos only.
-void cts_apple_authentication_credential_state(const uint8_t *user, size_t user_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+void cts_apple_authentication_credential_state(const uint8_t *id, size_t id_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
 // Defined on ios, tvos only.
 int32_t cts_apple_authentication_apple_button_view_props(int32_t view_id, const uint8_t *props, size_t props_len, uint8_t **cts_error, size_t *cts_error_len);

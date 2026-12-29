@@ -389,7 +389,7 @@
           "docs": "This platform has no sockets."
         },
         {
-          "name": "Unreachable",
+          "name": "Network",
           "docs": "There is no device with this name or address, or no network.",
           "fields": [
             {
@@ -410,7 +410,7 @@
           "docs": "The other side did not answer in time."
         },
         {
-          "name": "NotTrusted",
+          "name": "Untrusted",
           "docs": "The server's certificate is not trusted, or it speaks no TLS.",
           "fields": [
             {
@@ -427,7 +427,7 @@
           "docs": "Another app, or this one, uses the port."
         },
         {
-          "name": "NotAllowed",
+          "name": "PermissionDenied",
           "docs": "The system or the user does not let the app do this, such as when the\nuser said no to the local network on iOS.",
           "fields": [
             {

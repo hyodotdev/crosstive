@@ -28,12 +28,6 @@ struct PickerDisplayNames {
 };
 using PickerDisplayCodec = crosstive::PlainEnum<PickerDisplayNames>;
 
-struct PickerAppearanceNames {
-  static constexpr const char *names[] = {"light", "dark"};
-  static constexpr const char *expected = "'light' or 'dark'";
-};
-using PickerAppearanceCodec = crosstive::PlainEnum<PickerAppearanceNames>;
-
 struct PickOptionsCodec {
   static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
   static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
@@ -62,11 +56,11 @@ void PickOptionsCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstiv
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "maximum"), w, "maximum");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "locale"), w, "locale");
   crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "hour24"), w, "hour24");
-  crosstive::Opt<crosstive::U32>::write(rt, object.getProperty(rt, "minuteInterval"), w, "minuteInterval");
+  crosstive::Opt<crosstive::U32>::write(rt, object.getProperty(rt, "minuteIntervalIOS"), w, "minuteIntervalIOS");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "title"), w, "title");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "confirmText"), w, "confirmText");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "cancelText"), w, "cancelText");
-  crosstive::Opt<PickerAppearanceCodec>::write(rt, object.getProperty(rt, "appearance"), w, "appearance");
+  crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "dark"), w, "dark");
 }
 
 jsi::Value PickOptionsCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
@@ -77,11 +71,11 @@ jsi::Value PickOptionsCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   object.setProperty(rt, "maximum", crosstive::Opt<crosstive::Str>::read(rt, r));
   object.setProperty(rt, "locale", crosstive::Opt<crosstive::Str>::read(rt, r));
   object.setProperty(rt, "hour24", crosstive::Opt<crosstive::Bool>::read(rt, r));
-  object.setProperty(rt, "minuteInterval", crosstive::Opt<crosstive::U32>::read(rt, r));
+  object.setProperty(rt, "minuteIntervalIOS", crosstive::Opt<crosstive::U32>::read(rt, r));
   object.setProperty(rt, "title", crosstive::Opt<crosstive::Str>::read(rt, r));
   object.setProperty(rt, "confirmText", crosstive::Opt<crosstive::Str>::read(rt, r));
   object.setProperty(rt, "cancelText", crosstive::Opt<crosstive::Str>::read(rt, r));
-  object.setProperty(rt, "appearance", crosstive::Opt<PickerAppearanceCodec>::read(rt, r));
+  object.setProperty(rt, "dark", crosstive::Opt<crosstive::Bool>::read(rt, r));
   return object;
 }
 
@@ -89,14 +83,14 @@ void DatePickerViewPropsCodec::write(jsi::Runtime &rt, const jsi::Value &value, 
   auto object = crosstive::asObject(rt, value, what);
   crosstive::Str::write(rt, object.getProperty(rt, "value"), w, "value");
   crosstive::Opt<DateModeCodec>::write(rt, object.getProperty(rt, "mode"), w, "mode");
-  crosstive::Opt<PickerDisplayCodec>::write(rt, object.getProperty(rt, "display"), w, "display");
+  crosstive::Opt<PickerDisplayCodec>::write(rt, object.getProperty(rt, "displayIOS"), w, "displayIOS");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "minimum"), w, "minimum");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "maximum"), w, "maximum");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "locale"), w, "locale");
   crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "hour24"), w, "hour24");
-  crosstive::Opt<crosstive::U32>::write(rt, object.getProperty(rt, "minuteInterval"), w, "minuteInterval");
+  crosstive::Opt<crosstive::U32>::write(rt, object.getProperty(rt, "minuteIntervalIOS"), w, "minuteIntervalIOS");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "accentColor"), w, "accentColor");
-  crosstive::Opt<PickerAppearanceCodec>::write(rt, object.getProperty(rt, "appearance"), w, "appearance");
+  crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "dark"), w, "dark");
   crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "enabled"), w, "enabled");
 }
 
@@ -104,14 +98,14 @@ jsi::Value DatePickerViewPropsCodec::read(jsi::Runtime &rt, crosstive::Reader &r
   jsi::Object object(rt);
   object.setProperty(rt, "value", crosstive::Str::read(rt, r));
   object.setProperty(rt, "mode", crosstive::Opt<DateModeCodec>::read(rt, r));
-  object.setProperty(rt, "display", crosstive::Opt<PickerDisplayCodec>::read(rt, r));
+  object.setProperty(rt, "displayIOS", crosstive::Opt<PickerDisplayCodec>::read(rt, r));
   object.setProperty(rt, "minimum", crosstive::Opt<crosstive::Str>::read(rt, r));
   object.setProperty(rt, "maximum", crosstive::Opt<crosstive::Str>::read(rt, r));
   object.setProperty(rt, "locale", crosstive::Opt<crosstive::Str>::read(rt, r));
   object.setProperty(rt, "hour24", crosstive::Opt<crosstive::Bool>::read(rt, r));
-  object.setProperty(rt, "minuteInterval", crosstive::Opt<crosstive::U32>::read(rt, r));
+  object.setProperty(rt, "minuteIntervalIOS", crosstive::Opt<crosstive::U32>::read(rt, r));
   object.setProperty(rt, "accentColor", crosstive::Opt<crosstive::Str>::read(rt, r));
-  object.setProperty(rt, "appearance", crosstive::Opt<PickerAppearanceCodec>::read(rt, r));
+  object.setProperty(rt, "dark", crosstive::Opt<crosstive::Bool>::read(rt, r));
   object.setProperty(rt, "enabled", crosstive::Opt<crosstive::Bool>::read(rt, r));
   return object;
 }
@@ -147,10 +141,10 @@ struct DatePickerErrorCodec {
       case 0:
         crosstive::throwError(rt, module, "DatePickerError", "busy", std::move(fields));
       case 1:
-        crosstive::throwError(rt, module, "DatePickerError", "not-allowed", std::move(fields));
+        crosstive::throwError(rt, module, "DatePickerError", "unavailable", std::move(fields));
       case 2:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
-        crosstive::throwError(rt, module, "DatePickerError", "invalid-value", std::move(fields));
+        crosstive::throwError(rt, module, "DatePickerError", "invalid-input", std::move(fields));
       default:
         crosstive::malformed();
     }

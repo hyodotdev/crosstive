@@ -146,6 +146,6 @@ Why a FileSystem operation failed.
 | --- | --- | --- |
 | `not-found` |  | Nothing is at the location, or a directory above it is missing. |
 | `permission-denied` |  | The app may not read or write there. |
-| `invalid-uri` |  | The location is not a `file://` URI or a path. |
+| `invalid-input` | `message: string` | The location is not a `file://` URI or a path. |
 | `not-text` |  | The file is not UTF-8 text. |
 | `failed` | `message: string` | The operating system reported another failure, such as for a location below a file. |

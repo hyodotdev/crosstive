@@ -77,7 +77,7 @@
       "error": "UpdatesError"
     },
     {
-      "name": "progress",
+      "name": "progressed",
       "kind": "event",
       "docs": "How far a download is, also one that the app started by itself.",
       "params": [],
@@ -165,7 +165,7 @@
           "docs": "Names it. No other export has the same."
         },
         {
-          "name": "created_ms",
+          "name": "created_at",
           "type": {
             "kind": "f64"
           },
@@ -182,21 +182,21 @@
           "docs": "The text of `--message`."
         },
         {
-          "name": "size_bytes",
+          "name": "size",
           "type": {
             "kind": "f64"
           },
           "docs": "The size of all its files, of which the app gets only those it lacks."
         },
         {
-          "name": "is_built_in",
+          "name": "built_in",
           "type": {
             "kind": "bool"
           },
           "docs": "It goes back to the JavaScript in the app: `updates export --built-in`."
         },
         {
-          "name": "is_downloaded",
+          "name": "downloaded",
           "type": {
             "kind": "bool"
           },
@@ -209,14 +209,14 @@
       "docs": "How far a download is.",
       "fields": [
         {
-          "name": "received_bytes",
+          "name": "bytes",
           "type": {
             "kind": "f64"
           },
           "docs": "What came so far."
         },
         {
-          "name": "total_bytes",
+          "name": "total",
           "type": {
             "kind": "f64"
           },

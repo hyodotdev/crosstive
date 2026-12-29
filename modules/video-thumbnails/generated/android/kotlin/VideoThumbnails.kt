@@ -12,7 +12,7 @@ data class ThumbnailOptions(
      * Where the frame is, in milliseconds from the start. The first frame
      * when missing, and one near the end for a time past it.
      */
-    val timeMs: Double?,
+    val positionMs: Double?,
     /**
      * Longest side of the picture in pixels. The video's own size when
      * missing.
@@ -69,13 +69,13 @@ interface VideoThumbnailsSpec {
 }
 
 internal fun WireWriter.thumbnailOptions(value: ThumbnailOptions) {
-    option(value.timeMs) { f64(it) }
+    option(value.positionMs) { f64(it) }
     option(value.maxSize) { u32(it) }
     option(value.quality) { f64(it) }
 }
 
 internal fun WireReader.thumbnailOptions(): ThumbnailOptions = ThumbnailOptions(
-    timeMs = option { f64() },
+    positionMs = option { f64() },
     maxSize = option { u32() },
     quality = option { f64() },
 )

@@ -60,41 +60,41 @@ struct NewRecordCodec {
 
 void NfcOptionsCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
   auto object = crosstive::asObject(rt, value, what);
-  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "message"), w, "message");
-  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "doneMessage"), w, "doneMessage");
+  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "messageIOS"), w, "messageIOS");
+  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "doneMessageIOS"), w, "doneMessageIOS");
 }
 
 jsi::Value NfcOptionsCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   jsi::Object object(rt);
-  object.setProperty(rt, "message", crosstive::Opt<crosstive::Str>::read(rt, r));
-  object.setProperty(rt, "doneMessage", crosstive::Opt<crosstive::Str>::read(rt, r));
+  object.setProperty(rt, "messageIOS", crosstive::Opt<crosstive::Str>::read(rt, r));
+  object.setProperty(rt, "doneMessageIOS", crosstive::Opt<crosstive::Str>::read(rt, r));
   return object;
 }
 
 void WriteOptionsCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
   auto object = crosstive::asObject(rt, value, what);
-  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "message"), w, "message");
-  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "doneMessage"), w, "doneMessage");
+  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "messageIOS"), w, "messageIOS");
+  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "doneMessageIOS"), w, "doneMessageIOS");
   crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "locks"), w, "locks");
 }
 
 jsi::Value WriteOptionsCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   jsi::Object object(rt);
-  object.setProperty(rt, "message", crosstive::Opt<crosstive::Str>::read(rt, r));
-  object.setProperty(rt, "doneMessage", crosstive::Opt<crosstive::Str>::read(rt, r));
+  object.setProperty(rt, "messageIOS", crosstive::Opt<crosstive::Str>::read(rt, r));
+  object.setProperty(rt, "doneMessageIOS", crosstive::Opt<crosstive::Str>::read(rt, r));
   object.setProperty(rt, "locks", crosstive::Opt<crosstive::Bool>::read(rt, r));
   return object;
 }
 
 void CloseOptionsCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
   auto object = crosstive::asObject(rt, value, what);
-  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "message"), w, "message");
+  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "messageIOS"), w, "messageIOS");
   crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "failed"), w, "failed");
 }
 
 jsi::Value CloseOptionsCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   jsi::Object object(rt);
-  object.setProperty(rt, "message", crosstive::Opt<crosstive::Str>::read(rt, r));
+  object.setProperty(rt, "messageIOS", crosstive::Opt<crosstive::Str>::read(rt, r));
   object.setProperty(rt, "failed", crosstive::Opt<crosstive::Bool>::read(rt, r));
   return object;
 }
@@ -105,7 +105,7 @@ void NfcTagCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Wr
   crosstive::List<NfcTechnologyCodec>::write(rt, object.getProperty(rt, "technologies"), w, "technologies");
   crosstive::List<NfcRecordCodec>::write(rt, object.getProperty(rt, "records"), w, "records");
   crosstive::Bool::write(rt, object.getProperty(rt, "writable"), w, "writable");
-  crosstive::U32::write(rt, object.getProperty(rt, "capacity"), w, "capacity");
+  crosstive::Opt<crosstive::U32>::write(rt, object.getProperty(rt, "capacity"), w, "capacity");
 }
 
 jsi::Value NfcTagCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
@@ -114,7 +114,7 @@ jsi::Value NfcTagCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   object.setProperty(rt, "technologies", crosstive::List<NfcTechnologyCodec>::read(rt, r));
   object.setProperty(rt, "records", crosstive::List<NfcRecordCodec>::read(rt, r));
   object.setProperty(rt, "writable", crosstive::Bool::read(rt, r));
-  object.setProperty(rt, "capacity", crosstive::U32::read(rt, r));
+  object.setProperty(rt, "capacity", crosstive::Opt<crosstive::U32>::read(rt, r));
   return object;
 }
 
@@ -163,23 +163,24 @@ struct NfcErrorCodec {
       case 0:
         crosstive::throwError(rt, module, "NfcError", "off", std::move(fields));
       case 1:
-        crosstive::throwError(rt, module, "NfcError", "unsupported", std::move(fields));
+        crosstive::throwError(rt, module, "NfcError", "unavailable", std::move(fields));
       case 2:
         crosstive::throwError(rt, module, "NfcError", "permission-denied", std::move(fields));
       case 3:
-        crosstive::throwError(rt, module, "NfcError", "cancelled", std::move(fields));
-      case 4:
         crosstive::throwError(rt, module, "NfcError", "busy", std::move(fields));
-      case 5:
+      case 4:
         crosstive::throwError(rt, module, "NfcError", "not-open", std::move(fields));
-      case 6:
+      case 5:
         crosstive::throwError(rt, module, "NfcError", "tag-lost", std::move(fields));
-      case 7:
+      case 6:
         crosstive::throwError(rt, module, "NfcError", "read-only", std::move(fields));
+      case 7:
+        crosstive::throwError(rt, module, "NfcError", "too-large", std::move(fields));
       case 8:
-        crosstive::throwError(rt, module, "NfcError", "too-long", std::move(fields));
-      case 9:
         crosstive::throwError(rt, module, "NfcError", "timed-out", std::move(fields));
+      case 9:
+        fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
+        crosstive::throwError(rt, module, "NfcError", "invalid-input", std::move(fields));
       case 10:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "NfcError", "failed", std::move(fields));
@@ -226,7 +227,7 @@ jsi::Value read_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::V
   crosstive::Opt<NfcOptionsCodec>::write(rt, crosstive::optionalArg(rt, args, count, 0), a0, "options");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_nfc_read(a0.data(), a0.size(), context, &crosstive::complete<Abi, NfcTagCodec, NfcErrorCodec>);
+    cts_nfc_read(a0.data(), a0.size(), context, &crosstive::complete<Abi, crosstive::Opt<NfcTagCodec>, NfcErrorCodec>);
   });
 #else
   return crosstive::rejectUnavailable(rt, Abi::name, "read");
@@ -242,7 +243,7 @@ jsi::Value write_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::
   crosstive::Opt<WriteOptionsCodec>::write(rt, crosstive::optionalArg(rt, args, count, 1), a1, "options");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_nfc_write(a0.data(), a0.size(), a1.data(), a1.size(), context, &crosstive::complete<Abi, NfcTagCodec, NfcErrorCodec>);
+    cts_nfc_write(a0.data(), a0.size(), a1.data(), a1.size(), context, &crosstive::complete<Abi, crosstive::Opt<NfcTagCodec>, NfcErrorCodec>);
   });
 #else
   return crosstive::rejectUnavailable(rt, Abi::name, "write");
@@ -256,7 +257,7 @@ jsi::Value open_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::V
   crosstive::Opt<NfcOptionsCodec>::write(rt, crosstive::optionalArg(rt, args, count, 0), a0, "options");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_nfc_open(a0.data(), a0.size(), context, &crosstive::complete<Abi, NfcTagCodec, NfcErrorCodec>);
+    cts_nfc_open(a0.data(), a0.size(), context, &crosstive::complete<Abi, crosstive::Opt<NfcTagCodec>, NfcErrorCodec>);
   });
 #else
   return crosstive::rejectUnavailable(rt, Abi::name, "open");

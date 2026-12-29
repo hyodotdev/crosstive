@@ -38,7 +38,7 @@ data class DiagnosticReport(
     /** What went wrong. */
     val kind: DiagnosticKind,
     /** When, in milliseconds since 1970. iOS before 27 tells only the day. */
-    val atMs: Double,
+    val at: Double,
     /** The version of the app that had the problem, where the system tells it. */
     val appVersion: String?,
     /** What the system says about it, such as the message of an exception. */
@@ -158,7 +158,7 @@ internal fun WireReader.memoryUse(): MemoryUse = MemoryUse(
 internal fun WireWriter.diagnosticReport(value: DiagnosticReport) {
     string(value.id)
     diagnosticKind(value.kind)
-    f64(value.atMs)
+    f64(value.at)
     option(value.appVersion) { string(it) }
     option(value.message) { string(it) }
     option(value.durationMs) { f64(it) }
@@ -168,7 +168,7 @@ internal fun WireWriter.diagnosticReport(value: DiagnosticReport) {
 internal fun WireReader.diagnosticReport(): DiagnosticReport = DiagnosticReport(
     id = string(),
     kind = diagnosticKind(),
-    atMs = f64(),
+    at = f64(),
     appVersion = option { string() },
     message = option { string() },
     durationMs = option { f64() },

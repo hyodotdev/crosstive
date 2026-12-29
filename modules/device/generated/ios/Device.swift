@@ -59,22 +59,30 @@ extension BatteryState: Wire {
 /// Why a Device operation failed.
 public enum DeviceError: Error, Equatable, Sendable {
     /// The device has no biometric hardware, or it is disabled.
-    case biometricsUnavailable
+    case unavailable
     /// No fingerprint or face is enrolled.
-    case biometricsNotEnrolled
+    case notEnrolled
+    /// `reason` is empty.
+    ///
+    /// - `message`: Which one, and why.
+    case invalidInput(message: String)
     /// The system prompt could not be shown or failed.
     ///
     /// - `message`: What the operating system reported.
-    case authenticationFailed(message: String)
+    case failed(message: String)
 }
 
 extension DeviceError: Wire {
     public init(from reader: inout WireReader) throws {
         switch try UInt32(from: &reader) {
-        case 0: self = .biometricsUnavailable
-        case 1: self = .biometricsNotEnrolled
+        case 0: self = .unavailable
+        case 1: self = .notEnrolled
         case 2:
-            self = .authenticationFailed(
+            self = .invalidInput(
+                message: try String(from: &reader)
+            )
+        case 3:
+            self = .failed(
                 message: try String(from: &reader)
             )
         default: throw WireError("unknown `DeviceError` variant")
@@ -83,12 +91,15 @@ extension DeviceError: Wire {
 
     public func write(to writer: inout WireWriter) {
         switch self {
-        case .biometricsUnavailable:
+        case .unavailable:
             UInt32(0).write(to: &writer)
-        case .biometricsNotEnrolled:
+        case .notEnrolled:
             UInt32(1).write(to: &writer)
-        case let .authenticationFailed(message):
+        case let .invalidInput(message):
             UInt32(2).write(to: &writer)
+            message.write(to: &writer)
+        case let .failed(message):
+            UInt32(3).write(to: &writer)
             message.write(to: &writer)
         }
     }

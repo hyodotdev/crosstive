@@ -13,11 +13,11 @@ const PhotoOptions: c.Codec = c.record([['sound', () => c.option(c.bool)]]);
 
 const Photo: c.Codec = c.record([['uri', () => c.string], ['width', () => c.u32], ['height', () => c.u32]]);
 
-const RecordOptions: c.Codec = c.record([['muted', () => c.option(c.bool)], ['maxSeconds', () => c.option(c.f64)], ['maxBytes', () => c.option(c.f64)]]);
+const RecordOptions: c.Codec = c.record([['muted', () => c.option(c.bool)], ['maxDurationMs', () => c.option(c.f64)], ['maxBytes', () => c.option(c.f64)]]);
 
-const Recording: c.Codec = c.record([['uri', () => c.string], ['seconds', () => c.f64]]);
+const Recording: c.Codec = c.record([['uri', () => c.string], ['durationMs', () => c.f64]]);
 
-const CameraAccess: c.Codec = c.plainEnum(['granted', 'denied', 'not-asked']);
+const CameraPermission: c.Codec = c.plainEnum(['granted', 'denied', 'not-asked']);
 
 const CameraSide: c.Codec = c.plainEnum(['back', 'front', 'external']);
 
@@ -26,6 +26,7 @@ const CameraError = c.error('CameraError', [
   ['permission-denied', []],
   ['busy', []],
   ['wrong-mode', []],
+  ['unavailable', []],
   ['failed', [['message', () => c.string]]],
 ]);
 
@@ -48,7 +49,7 @@ const module: PlatformModule = {
       name: 'requestPermission',
       symbol: 'request_permission',
       params: [],
-      returns: CameraAccess,
+      returns: CameraPermission,
       error: CameraError,
     },
     {
@@ -56,7 +57,7 @@ const module: PlatformModule = {
       name: 'permission',
       symbol: 'permission',
       params: [],
-      returns: CameraAccess,
+      returns: CameraPermission,
       error: null,
     },
     {
@@ -64,7 +65,7 @@ const module: PlatformModule = {
       name: 'requestMicrophonePermission',
       symbol: 'request_microphone_permission',
       params: [],
-      returns: CameraAccess,
+      returns: CameraPermission,
       error: CameraError,
     },
     {
@@ -72,7 +73,7 @@ const module: PlatformModule = {
       name: 'microphonePermission',
       symbol: 'microphone_permission',
       params: [],
-      returns: CameraAccess,
+      returns: CameraPermission,
       error: null,
     },
     {

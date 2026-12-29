@@ -4,10 +4,10 @@
 
 ### Methods
 
-#### `available`
+#### `isAvailable`
 
 ```ts
-Sensors.available(sensor: Sensor): Promise<boolean>
+Sensors.isAvailable(sensor: Sensor): Promise<boolean>
 ```
 
 Whether the device has a sensor and the platform offers it. A
@@ -20,7 +20,7 @@ Available on Android, iOS, and Web only. On other platforms it rejects with a
 #### `requestPermission`
 
 ```ts
-Sensors.requestPermission(sensor: Sensor): Promise<SensorAccess>
+Sensors.requestPermission(sensor: Sensor): Promise<SensorPermission>
 ```
 
 Asks the user where the platform wants permission, and returns the
@@ -39,7 +39,7 @@ Requires `android.permission.ACTIVITY_RECOGNITION` on Android and `NSMotionUsage
 #### `permission`
 
 ```ts
-Sensors.permission(sensor: Sensor): Promise<SensorAccess>
+Sensors.permission(sensor: Sensor): Promise<SensorPermission>
 ```
 
 Whether the app may read the sensor, without asking. `"granted"` where
@@ -53,7 +53,7 @@ Available on Android, iOS, and Web only. On other platforms it rejects with a
 #### `setInterval`
 
 ```ts
-Sensors.setInterval(sensor: Sensor, milliseconds: number): void
+Sensors.setInterval(sensor: Sensor, intervalMs: number): void
 ```
 
 Sets how many milliseconds pass between two readings of a sensor,
@@ -193,7 +193,7 @@ Whether something is close to the front of the device.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `isNear` | `boolean` | Whether it is, within a few centimeters. |
+| `near` | `boolean` | Whether it is, within a few centimeters. |
 | `at` | `number` | When it changed, in milliseconds since 1970. |
 
 #### `Reading`
@@ -261,7 +261,7 @@ A sensor of the device.
 | `light` | Behind `onLightChangedAndroid`. Android only. |
 | `proximity` | Behind `onProximityChanged`. No browser has it. |
 
-#### `SensorAccess`
+#### `SensorPermission`
 
 Whether the app may read a sensor.
 
@@ -282,5 +282,5 @@ Why a Sensors operation failed.
 | `unavailable` |  | This device or browser does not have the sensor. Use another one. |
 | `permission-denied` |  | The app may not read motion data. Allow it in the settings. |
 | `busy` |  | The app is not on screen. Return to it, and try again. |
-| `invalid-input` |  | Use an interval of 10 milliseconds or more, and a start before the end. |
+| `invalid-input` | `message: string` | Use an interval of 10 milliseconds or more, and a start before the end. |
 | `failed` | `message: string` | The sensor could not be read. Try again. |

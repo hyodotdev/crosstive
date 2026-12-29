@@ -51,8 +51,8 @@ internal object ScreenCaptureBridge {
     }
 
     @JvmStatic
-    fun recording(context: Long, done: Long) = calls.launch(context, done) {
-        val value = module.recording(); encode { bool(value) }
+    fun isRecording(context: Long, done: Long) = calls.launch(context, done) {
+        val value = module.isRecording(); encode { bool(value) }
     }
 
     @JvmStatic

@@ -62,19 +62,19 @@ extension BackgroundRun: Wire {
 }
 
 /// Whether the app may run in the background.
-public enum BackgroundPermission: Equatable, Sendable {
+public enum BackgroundTasksPermission: Equatable, Sendable {
     /// It may.
     case granted
     /// The user, or a rule of the device, turned it off.
     case denied
 }
 
-extension BackgroundPermission: Wire {
+extension BackgroundTasksPermission: Wire {
     public init(from reader: inout WireReader) throws {
         switch try UInt32(from: &reader) {
         case 0: self = .granted
         case 1: self = .denied
-        default: throw WireError("unknown `BackgroundPermission` variant")
+        default: throw WireError("unknown `BackgroundTasksPermission` variant")
         }
     }
 
@@ -95,7 +95,7 @@ public enum BackgroundTasksError: Error, Equatable, Sendable {
     /// - `message`: Which one, and what it may be.
     case invalidInput(message: String)
     /// No task of this name is scheduled.
-    case notScheduled
+    case notFound
     /// The system refused the task.
     ///
     /// - `message`: What it reported.
@@ -109,7 +109,7 @@ extension BackgroundTasksError: Wire {
             self = .invalidInput(
                 message: try String(from: &reader)
             )
-        case 1: self = .notScheduled
+        case 1: self = .notFound
         case 2:
             self = .failed(
                 message: try String(from: &reader)
@@ -123,7 +123,7 @@ extension BackgroundTasksError: Wire {
         case let .invalidInput(message):
             UInt32(0).write(to: &writer)
             message.write(to: &writer)
-        case .notScheduled:
+        case .notFound:
             UInt32(1).write(to: &writer)
         case let .failed(message):
             UInt32(2).write(to: &writer)
@@ -147,7 +147,7 @@ public protocol BackgroundTasksSpec: AnyObject {
     /// Whether the system may run the app in the background. The user can
     /// turn it off: Background App Refresh on iOS, and the app's battery use
     /// on Android. Nobody can be asked for it.
-    func permission() async -> BackgroundPermission
+    func permission() async -> BackgroundTasksPermission
 
     /// Runs the task `name` again and again, also after the app was closed or
     /// the device restarted. Call it at every start of the app: a task that is

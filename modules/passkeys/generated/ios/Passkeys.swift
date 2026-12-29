@@ -17,7 +17,7 @@ public enum PasskeysError: Error, Equatable, Sendable {
     /// The options lack something or hold a wrong value.
     ///
     /// - `message`: What is wrong.
-    case invalidOptions(message: String)
+    case invalidInput(message: String)
     /// The system reported a failure, such as an app the website does not name.
     ///
     /// - `message`: What the system reported.
@@ -32,7 +32,7 @@ extension PasskeysError: Wire {
         case 2: self = .notFound
         case 3: self = .busy
         case 4:
-            self = .invalidOptions(
+            self = .invalidInput(
                 message: try String(from: &reader)
             )
         case 5:
@@ -53,7 +53,7 @@ extension PasskeysError: Wire {
             UInt32(2).write(to: &writer)
         case .busy:
             UInt32(3).write(to: &writer)
-        case let .invalidOptions(message):
+        case let .invalidInput(message):
             UInt32(4).write(to: &writer)
             message.write(to: &writer)
         case let .failed(message):
@@ -77,7 +77,7 @@ public protocol PasskeysSpec: AnyObject {
     init() throws
 
     /// Whether the system has passkeys at all. The user may still have none.
-    func supported() -> Bool
+    func isAvailable() -> Bool
 
     /// Asks the user to create a passkey, and returns what the server stores, or
     /// `None` when the user closed the sheet. `options` is a

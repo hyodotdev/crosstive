@@ -13,7 +13,7 @@ data class AiDownloadProgress(
     /** Bytes downloaded, or nothing where the system does not tell. */
     val bytes: Double?,
     /** From `0` to `1`, or nothing where the system does not tell. */
-    val fraction: Double?,
+    val progress: Double?,
 )
 
 /** The answer so far. */
@@ -73,7 +73,7 @@ enum class AiAvailability {
     /** The user has Apple Intelligence turned off in Settings. */
     TURNED_OFF,
     /** This device, system version, or browser has none. */
-    UNSUPPORTED,
+    UNAVAILABLE,
 }
 
 /** Who wrote a message. */
@@ -106,17 +106,18 @@ sealed class OnDeviceAiError : Exception() {
     class Unavailable : OnDeviceAiError()
     /** The model is not downloaded. Call `prepare`. */
     class NotReady : OnDeviceAiError()
-    /** Another answer is being written. */
+    /**
+     * Another answer is being written, or the app is not in front, where
+     * Android lets it use the model.
+     */
     class Busy : OnDeviceAiError()
     /** `cancel` stopped the answer. */
     class Cancelled : OnDeviceAiError()
-    /** The app is not in front, where Android lets it use the model. */
-    class InBackground : OnDeviceAiError()
     /**
      * The input, or the input with its answer, is longer than the model can
      * hold. Send less of it.
      */
-    class TooLong : OnDeviceAiError()
+    class TooLarge : OnDeviceAiError()
     /** The model does not answer this, for safety. */
     class Refused(
         /** What the system said. */
@@ -158,7 +159,7 @@ interface OnDeviceAiSpec {
     /**
      * Gets the model ready, so the next call answers sooner. Downloads it
      * when `availability` is `Downloadable`, which can take minutes, and
-     * emits `download_progress`. Call it when the user opens the screen
+     * emits `download_progressed`. Call it when the user opens the screen
      * that needs it. A browser downloads only after the user pressed
      * something. iOS downloads its model by itself, so there it fails with
      * `NotReady` until that is done.
@@ -172,7 +173,7 @@ interface OnDeviceAiSpec {
      * Collected while at least one listener is subscribed, and cancelled when
      * the last one leaves.
      */
-    fun downloadProgress(): Flow<AiDownloadProgress>
+    fun downloadProgressed(): Flow<AiDownloadProgress>
 
     /** Answers `prompt` with text. One answer is written at a time. */
     @Throws(OnDeviceAiError::class)
@@ -185,7 +186,7 @@ interface OnDeviceAiSpec {
      * Collected while at least one listener is subscribed, and cancelled when
      * the last one leaves.
      */
-    fun text(): Flow<AiText>
+    fun textChanged(): Flow<AiText>
 
     /**
      * Answers `prompt` with a value that fits `schema`, for sorting text into
@@ -247,12 +248,12 @@ interface OnDeviceAiSpec {
 
 internal fun WireWriter.aiDownloadProgress(value: AiDownloadProgress) {
     option(value.bytes) { f64(it) }
-    option(value.fraction) { f64(it) }
+    option(value.progress) { f64(it) }
 }
 
 internal fun WireReader.aiDownloadProgress(): AiDownloadProgress = AiDownloadProgress(
     bytes = option { f64() },
-    fraction = option { f64() },
+    progress = option { f64() },
 )
 
 internal fun WireWriter.aiText(value: AiText) {
@@ -326,31 +327,28 @@ internal fun WireWriter.onDeviceAiError(value: OnDeviceAiError) {
         is OnDeviceAiError.Cancelled -> {
             i32(3)
         }
-        is OnDeviceAiError.InBackground -> {
+        is OnDeviceAiError.TooLarge -> {
             i32(4)
         }
-        is OnDeviceAiError.TooLong -> {
-            i32(5)
-        }
         is OnDeviceAiError.Refused -> {
-            i32(6)
+            i32(5)
             string(value.message)
         }
         is OnDeviceAiError.UnsupportedLanguage -> {
-            i32(7)
+            i32(6)
         }
         is OnDeviceAiError.RateLimited -> {
-            i32(8)
+            i32(7)
         }
         is OnDeviceAiError.InvalidInput -> {
-            i32(9)
+            i32(8)
             string(value.message)
         }
         is OnDeviceAiError.BadAnswer -> {
-            i32(10)
+            i32(9)
         }
         is OnDeviceAiError.Failed -> {
-            i32(11)
+            i32(10)
             string(value.message)
         }
     }
@@ -361,18 +359,17 @@ internal fun WireReader.onDeviceAiError(): OnDeviceAiError = when (i32()) {
     1 -> OnDeviceAiError.NotReady()
     2 -> OnDeviceAiError.Busy()
     3 -> OnDeviceAiError.Cancelled()
-    4 -> OnDeviceAiError.InBackground()
-    5 -> OnDeviceAiError.TooLong()
-    6 -> OnDeviceAiError.Refused(
+    4 -> OnDeviceAiError.TooLarge()
+    5 -> OnDeviceAiError.Refused(
         message = string(),
     )
-    7 -> OnDeviceAiError.UnsupportedLanguage()
-    8 -> OnDeviceAiError.RateLimited()
-    9 -> OnDeviceAiError.InvalidInput(
+    6 -> OnDeviceAiError.UnsupportedLanguage()
+    7 -> OnDeviceAiError.RateLimited()
+    8 -> OnDeviceAiError.InvalidInput(
         message = string(),
     )
-    10 -> OnDeviceAiError.BadAnswer()
-    11 -> OnDeviceAiError.Failed(
+    9 -> OnDeviceAiError.BadAnswer()
+    10 -> OnDeviceAiError.Failed(
         message = string(),
     )
     else -> throw WireException("unknown `OnDeviceAiError` variant")

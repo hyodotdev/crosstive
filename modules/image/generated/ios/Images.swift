@@ -44,14 +44,14 @@ public struct ImageProps: Equatable, Sendable {
     public var blurRadius: Double?
     /// Whether an animated picture plays when it loads or this changes.
     /// `true` unless set.
-    public var autoplay: Bool?
+    public var autoplays: Bool?
     /// Whether a picture larger than the view is decoded at the view's
     /// size, which saves memory. `true` unless set. No effect on the web.
     public var downscale: Bool?
     /// What a screen reader says for the picture.
     public var description: String?
 
-    public init(source: String?, headers: [String: String]?, placeholder: String?, blurhash: String?, contentFit: ContentFit?, contentPosition: ContentPosition?, transitionMs: UInt32?, recyclingKey: String?, priority: ImagePriority?, cachePolicy: CachePolicy?, tintColor: String?, blurRadius: Double?, autoplay: Bool?, downscale: Bool?, description: String?) {
+    public init(source: String?, headers: [String: String]?, placeholder: String?, blurhash: String?, contentFit: ContentFit?, contentPosition: ContentPosition?, transitionMs: UInt32?, recyclingKey: String?, priority: ImagePriority?, cachePolicy: CachePolicy?, tintColor: String?, blurRadius: Double?, autoplays: Bool?, downscale: Bool?, description: String?) {
         self.source = source
         self.headers = headers
         self.placeholder = placeholder
@@ -64,7 +64,7 @@ public struct ImageProps: Equatable, Sendable {
         self.cachePolicy = cachePolicy
         self.tintColor = tintColor
         self.blurRadius = blurRadius
-        self.autoplay = autoplay
+        self.autoplays = autoplays
         self.downscale = downscale
         self.description = description
     }
@@ -84,7 +84,7 @@ extension ImageProps: Wire {
         cachePolicy = try Optional<CachePolicy>(from: &reader)
         tintColor = try Optional<String>(from: &reader)
         blurRadius = try Optional<Double>(from: &reader)
-        autoplay = try Optional<Bool>(from: &reader)
+        autoplays = try Optional<Bool>(from: &reader)
         downscale = try Optional<Bool>(from: &reader)
         description = try Optional<String>(from: &reader)
     }
@@ -102,7 +102,7 @@ extension ImageProps: Wire {
         cachePolicy.write(to: &writer)
         tintColor.write(to: &writer)
         blurRadius.write(to: &writer)
-        autoplay.write(to: &writer)
+        autoplays.write(to: &writer)
         downscale.write(to: &writer)
         description.write(to: &writer)
     }
@@ -159,13 +159,13 @@ public struct ImageProgress: Equatable, Sendable {
     /// The `source` asked for.
     public var source: String
     /// Bytes received.
-    public var loaded: Double
-    /// Bytes in all, or `0` when the server does not say.
-    public var total: Double
+    public var bytes: Double
+    /// Bytes in all, or `None` when the server does not say.
+    public var total: Double?
 
-    public init(source: String, loaded: Double, total: Double) {
+    public init(source: String, bytes: Double, total: Double?) {
         self.source = source
-        self.loaded = loaded
+        self.bytes = bytes
         self.total = total
     }
 }
@@ -173,13 +173,13 @@ public struct ImageProgress: Equatable, Sendable {
 extension ImageProgress: Wire {
     public init(from reader: inout WireReader) throws {
         source = try String(from: &reader)
-        loaded = try Double(from: &reader)
-        total = try Double(from: &reader)
+        bytes = try Double(from: &reader)
+        total = try Optional<Double>(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
         source.write(to: &writer)
-        loaded.write(to: &writer)
+        bytes.write(to: &writer)
         total.write(to: &writer)
     }
 }

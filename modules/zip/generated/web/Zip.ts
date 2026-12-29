@@ -6,17 +6,17 @@ import {c, type RustModule} from 'crosstive/src/web';
 
 const PackOptions: c.Codec = c.record([['password', () => c.option(c.string)], ['level', () => c.option(c.u32)]]);
 
-const UnpackOptions: c.Codec = c.record([['password', () => c.option(c.string)], ['maxSize', () => c.option(c.f64)]]);
+const UnpackOptions: c.Codec = c.record([['password', () => c.option(c.string)], ['maxBytes', () => c.option(c.f64)]]);
 
-const ZipEntry: c.Codec = c.record([['name', () => c.string], ['isDirectory', () => c.bool], ['size', () => c.f64], ['compressedSize', () => c.f64], ['isEncrypted', () => c.bool]]);
+const ZipEntry: c.Codec = c.record([['name', () => c.string], ['isDirectory', () => c.bool], ['size', () => c.f64], ['compressedSize', () => c.f64], ['encrypted', () => c.bool]]);
 
 const ZipProgress: c.Codec = c.record([['uri', () => c.string], ['bytes', () => c.f64], ['total', () => c.f64]]);
 
 const ZipError = c.error('ZipError', [
-  ['invalid-uri', []],
+  ['invalid-input', [['message', () => c.string]]],
   ['not-found', []],
   ['permission-denied', []],
-  ['invalid-zip', []],
+  ['unreadable', []],
   ['wrong-password', []],
   ['too-large', []],
   ['failed', [['message', () => c.string]]],
@@ -60,7 +60,7 @@ const module: RustModule = {
       returns: c.bytes,
       error: ZipError,
     },
-    {kind: 'event', name: 'onProgress', symbol: 'progress', payload: ZipProgress},
+    {kind: 'event', name: 'onProgressed', symbol: 'progressed', payload: ZipProgress},
   ],
 };
 

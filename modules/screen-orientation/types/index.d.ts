@@ -47,7 +47,7 @@ export type ScreenOrientationErrorCode =
    * on an iPad that shows apps side by side, or the browser has no
    * lock.
    */
-  | 'unsupported'
+  | 'unavailable'
   /** The system reported a failure. */
   | 'failed';
 

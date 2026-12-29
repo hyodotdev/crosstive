@@ -13,7 +13,7 @@ Calendar.showNew(event: EventDetails): Promise<boolean | null>
 Opens the system's screen for a new event, filled in, for the user
 to save. Needs no permission, except on iOS 15 and 16, which ask for
 it. Returns whether they saved it; Android does not tell and returns
-`null`, and does not take `reminders`. iOS 15 and 16 look up guests in
+`null`, and does not take `reminderMinutes`. iOS 15 and 16 look up guests in
 the contacts, and stop an app without the text for them.
 
 Throws [`CalendarError`](#calendarerror).
@@ -26,7 +26,7 @@ Requires `NSContactsUsageDescription` on iOS.
 #### `requestPermission`
 
 ```ts
-Calendar.requestPermission(): Promise<CalendarAccess>
+Calendar.requestPermission(): Promise<CalendarPermission>
 ```
 
 Asks for the calendars the first time, and returns the access the
@@ -43,7 +43,7 @@ Requires `android.permission.READ_CALENDAR` on Android and `android.permission.W
 #### `permission`
 
 ```ts
-Calendar.permission(): Promise<CalendarAccess>
+Calendar.permission(): Promise<CalendarPermission>
 ```
 
 The access the user gave so far, without asking.
@@ -209,9 +209,9 @@ or, when it lasts all day, `firstDay` and `lastDay`.
 | `timeZone` | `string \| null` | The time zone it is written in, such as `Asia/Seoul`. A new event has the device's unless set. |
 | `location` | `string \| null` | Where it is. |
 | `notes` | `string \| null` | Text about it. |
-| `url` | `string \| null` | A link. iOS only. |
+| `urlIOS` | `string \| null` | A link. iOS only. |
 | `calendarId` | `string \| null` | The calendar it goes into. A new event goes into the default one unless set. |
-| `reminders` | `number[] \| null` | Minutes before the start at which the user is reminded. |
+| `reminderMinutes` | `number[] \| null` | Minutes before the start at which the user is reminded. |
 | `repeats` | `RecurrenceDetails \| null` | How it repeats. A new event happens once unless set. A `count` of 1 makes a repeating event happen once. |
 
 #### `RecurrenceDetails`
@@ -251,15 +251,15 @@ An event in a calendar.
 | `lastDay` | `string \| null` | The last day, when it lasts all day. |
 | `location` | `string \| null` | Where it is. |
 | `notes` | `string \| null` | Text about it. |
-| `url` | `string \| null` | A link. iOS only. |
-| `reminders` | `number[]` | Minutes before the start at which the user is reminded. |
+| `urlIOS` | `string \| null` | A link. iOS only. |
+| `reminderMinutes` | `number[]` | Minutes before the start at which the user is reminded. |
 | `timeZone` | `string \| null` | The time zone it is written in. None for an all-day event. |
 | `recurring` | `boolean` | Whether it repeats. |
 | `repeats` | `Recurrence \| null` | How it repeats. None also for a way `Recurrence` cannot tell, such as the first Monday of a month; `recurring` is then `true`. |
 | `seriesStartsAt` | `number` | When a repeating event starts for the first time. `startsAt` for an event that happens once. |
 | `seriesFirstDay` | `string \| null` | The day of that start, when it lasts all day. |
 
-#### `CalendarAccess`
+#### `CalendarPermission`
 
 The access the user gave to the calendars.
 
@@ -293,6 +293,6 @@ Why a Calendar operation failed.
 | `not-found` |  | No event or calendar has this ID, or the event does not start at `at`. |
 | `read-only` |  | The calendar cannot be changed, the device has none that can, or the app did not add the calendar it wants to delete. |
 | `busy` |  | The app is not on screen, or the screen is already open. |
-| `invalid-event` | `message: string` | A title, a time, a day, a time zone, or a recurrence is missing or wrong, or does not go with the options. |
-| `invalid-calendar` | `message: string` | The title of a new calendar is empty, or its color is not `#RRGGBB`. |
+| `invalid-input` | `message: string` | A title, a time, a day, a time zone, a recurrence, or a color is missing or wrong, or does not go with the options. |
+| `unavailable` |  | The device has no calendar app. |
 | `failed` | `message: string` | The operating system reported a failure. |

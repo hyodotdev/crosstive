@@ -18,8 +18,8 @@ struct Bridge {
   jmethodID check_;
   jmethodID start_;
   jmethodID install_;
-  jmethodID progressSubscribe;
-  jmethodID progressUnsubscribe;
+  jmethodID progressedSubscribe;
+  jmethodID progressedUnsubscribe;
 };
 
 // Looked up on first use. A missing class or method throws, and the next
@@ -34,8 +34,8 @@ const Bridge &bridge(JNIEnv *env) {
         env->GetStaticMethodID(cls, "check", "(JJ)V"),
         env->GetStaticMethodID(cls, "start", "([BJJ)V"),
         env->GetStaticMethodID(cls, "install", "(JJ)V"),
-        env->GetStaticMethodID(cls, "progressSubscribe", "(JJ)V"),
-        env->GetStaticMethodID(cls, "progressUnsubscribe", "(J)V"),
+        env->GetStaticMethodID(cls, "progressedSubscribe", "(JJ)V"),
+        env->GetStaticMethodID(cls, "progressedUnsubscribe", "(J)V"),
     };
     jni::throwPending(env);
     return found;
@@ -97,18 +97,18 @@ void cts_in_app_updates_install(void *cts_context, void (*cts_done)(void *, int3
   }
 }
 
-int32_t cts_in_app_updates_progress_subscribe(void *cts_context, void (*cts_emit)(void *, uint8_t *, size_t), uint8_t **cts_error, size_t *cts_error_len) {
+int32_t cts_in_app_updates_progressed_subscribe(void *cts_context, void (*cts_emit)(void *, uint8_t *, size_t), uint8_t **cts_error, size_t *cts_error_len) {
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  env->CallStaticVoidMethod(b.cls, b.progressSubscribe, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_emit));
+  env->CallStaticVoidMethod(b.cls, b.progressedSubscribe, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_emit));
   return jni::failure(env, cts_error, cts_error_len);
 }
 
-void cts_in_app_updates_progress_unsubscribe(void *cts_context) {
+void cts_in_app_updates_progressed_unsubscribe(void *cts_context) {
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  env->CallStaticVoidMethod(b.cls, b.progressUnsubscribe, reinterpret_cast<jlong>(cts_context));
+  env->CallStaticVoidMethod(b.cls, b.progressedUnsubscribe, reinterpret_cast<jlong>(cts_context));
   env->ExceptionClear();
 }

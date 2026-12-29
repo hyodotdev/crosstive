@@ -10,21 +10,21 @@ import * as web from '../../web';
 const module: PlatformModule = {
   kind: 'platform',
   name: 'VisualEffects',
-  implementation: web satisfies Pick<VisualEffectsModule, 'glassAvailable' | 'blurAvailable'>,
+  implementation: web satisfies Pick<VisualEffectsModule, 'isGlassAvailable' | 'isBlurAvailable'>,
   views: {BlurView: web.BlurView satisfies WebView<BlurViewProps, BlurViewEvents, BlurViewHandle>, GlassView: web.GlassView satisfies WebView<GlassViewProps, GlassViewEvents, GlassViewHandle>, MeshGradientView: web.MeshGradientView satisfies WebView<MeshGradientViewProps, MeshGradientViewEvents, MeshGradientViewHandle>},
   members: [
     {
       kind: 'sync',
-      name: 'glassAvailable',
-      symbol: 'glass_available',
+      name: 'isGlassAvailable',
+      symbol: 'is_glass_available',
       params: [],
       returns: c.bool,
       error: null,
     },
     {
       kind: 'sync',
-      name: 'blurAvailable',
-      symbol: 'blur_available',
+      name: 'isBlurAvailable',
+      symbol: 'is_blur_available',
       params: [],
       returns: c.bool,
       error: null,

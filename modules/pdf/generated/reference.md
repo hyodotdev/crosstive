@@ -70,7 +70,7 @@ Available on Android, iOS, and Web only. On other platforms it rejects with a
 #### `render`
 
 ```ts
-Pdf.render(uri: string, page: number, options?: PdfRenderOptions | null): Promise<PdfPicture>
+Pdf.render(uri: string, page: number, options?: PdfRenderOptions | null): Promise<PdfImage>
 ```
 
 Saves one page as a PNG on white in the cache directory. The first page
@@ -116,7 +116,7 @@ How to save a page.
 | `maxSize` | `number \| null` | Longest side of the picture in pixels, 16384 at most. `2048` unless set. |
 | `password` | `string \| null` | The password that opens the file. |
 
-#### `PdfPicture`
+#### `PdfImage`
 
 A page saved as a picture.
 
@@ -173,6 +173,6 @@ Why a Pdf operation failed.
 | `not-found` |  | There is no such file, or the app cannot read or load it. |
 | `wrong-password` |  | The file needs a password, or another one. |
 | `unreadable` |  | The file is not a PDF, or it is damaged. |
-| `no-such-page` |  | The file has no page with this number. |
+| `invalid-input` | `message: string` | The file has no page with this number. |
 | `unavailable` |  | This Android version cannot do it. |
 | `failed` | `message: string` | The operating system reported a failure. |

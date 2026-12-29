@@ -17,8 +17,8 @@ struct Abi {
 };
 
 struct WebFailureReasonNames {
-  static constexpr const char *names[] = {"offline", "not-found", "timeout", "insecure", "http", "stopped", "other"};
-  static constexpr const char *expected = "'offline', 'not-found', 'timeout', 'insecure', 'http', 'stopped', or 'other'";
+  static constexpr const char *names[] = {"network", "not-found", "timed-out", "insecure", "http", "stopped", "failed"};
+  static constexpr const char *expected = "'network', 'not-found', 'timed-out', 'insecure', 'http', 'stopped', or 'failed'";
 };
 using WebFailureReasonCodec = crosstive::PlainEnum<WebFailureReasonNames>;
 
@@ -105,7 +105,7 @@ struct WebViewFailedEventCodec {
   static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
 };
 
-struct WebViewMessageEventCodec {
+struct WebViewMessageReceivedEventCodec {
   static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
   static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
 };
@@ -115,7 +115,7 @@ struct WebViewLinkLeftEventCodec {
   static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
 };
 
-struct WebViewDownloadEventCodec {
+struct WebViewDownloadStartedEventCodec {
   static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
   static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
 };
@@ -180,7 +180,7 @@ void WebPageCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::W
   auto object = crosstive::asObject(rt, value, what);
   crosstive::Str::write(rt, object.getProperty(rt, "url"), w, "url");
   crosstive::Str::write(rt, object.getProperty(rt, "title"), w, "title");
-  crosstive::Bool::write(rt, object.getProperty(rt, "isLoading"), w, "isLoading");
+  crosstive::Bool::write(rt, object.getProperty(rt, "loading"), w, "loading");
   crosstive::F64::write(rt, object.getProperty(rt, "progress"), w, "progress");
   crosstive::Bool::write(rt, object.getProperty(rt, "canGoBack"), w, "canGoBack");
   crosstive::Bool::write(rt, object.getProperty(rt, "canGoForward"), w, "canGoForward");
@@ -190,7 +190,7 @@ jsi::Value WebPageCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   jsi::Object object(rt);
   object.setProperty(rt, "url", crosstive::Str::read(rt, r));
   object.setProperty(rt, "title", crosstive::Str::read(rt, r));
-  object.setProperty(rt, "isLoading", crosstive::Bool::read(rt, r));
+  object.setProperty(rt, "loading", crosstive::Bool::read(rt, r));
   object.setProperty(rt, "progress", crosstive::F64::read(rt, r));
   object.setProperty(rt, "canGoBack", crosstive::Bool::read(rt, r));
   object.setProperty(rt, "canGoForward", crosstive::Bool::read(rt, r));
@@ -256,7 +256,7 @@ void WebDownloadCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstiv
   crosstive::Str::write(rt, object.getProperty(rt, "url"), w, "url");
   crosstive::Str::write(rt, object.getProperty(rt, "fileName"), w, "fileName");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "mimeType"), w, "mimeType");
-  crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "bytes"), w, "bytes");
+  crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "size"), w, "size");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "userAgent"), w, "userAgent");
 }
 
@@ -265,7 +265,7 @@ jsi::Value WebDownloadCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   object.setProperty(rt, "url", crosstive::Str::read(rt, r));
   object.setProperty(rt, "fileName", crosstive::Str::read(rt, r));
   object.setProperty(rt, "mimeType", crosstive::Opt<crosstive::Str>::read(rt, r));
-  object.setProperty(rt, "bytes", crosstive::Opt<crosstive::F64>::read(rt, r));
+  object.setProperty(rt, "size", crosstive::Opt<crosstive::F64>::read(rt, r));
   object.setProperty(rt, "userAgent", crosstive::Opt<crosstive::Str>::read(rt, r));
   return object;
 }
@@ -366,13 +366,13 @@ jsi::Value WebViewFailedEventCodec::read(jsi::Runtime &rt, crosstive::Reader &r)
   return object;
 }
 
-void WebViewMessageEventCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
+void WebViewMessageReceivedEventCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
   auto object = crosstive::asObject(rt, value, what);
   crosstive::I32::write(rt, object.getProperty(rt, "viewId"), w, "viewId");
   WebMessageCodec::write(rt, object.getProperty(rt, "value"), w, "value");
 }
 
-jsi::Value WebViewMessageEventCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
+jsi::Value WebViewMessageReceivedEventCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   jsi::Object object(rt);
   object.setProperty(rt, "viewId", crosstive::I32::read(rt, r));
   object.setProperty(rt, "value", WebMessageCodec::read(rt, r));
@@ -392,13 +392,13 @@ jsi::Value WebViewLinkLeftEventCodec::read(jsi::Runtime &rt, crosstive::Reader &
   return object;
 }
 
-void WebViewDownloadEventCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
+void WebViewDownloadStartedEventCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
   auto object = crosstive::asObject(rt, value, what);
   crosstive::I32::write(rt, object.getProperty(rt, "viewId"), w, "viewId");
   WebDownloadCodec::write(rt, object.getProperty(rt, "value"), w, "value");
 }
 
-jsi::Value WebViewDownloadEventCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
+jsi::Value WebViewDownloadStartedEventCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   jsi::Object object(rt);
   object.setProperty(rt, "viewId", crosstive::I32::read(rt, r));
   object.setProperty(rt, "value", WebDownloadCodec::read(rt, r));
@@ -423,10 +423,9 @@ struct WebViewsErrorCodec {
     jsi::Object fields(rt);
     switch (r.take<uint32_t>()) {
       case 0:
-        crosstive::throwError(rt, module, "WebViewsError", "invalid-url", std::move(fields));
+        fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
+        crosstive::throwError(rt, module, "WebViewsError", "invalid-input", std::move(fields));
       case 1:
-        crosstive::throwError(rt, module, "WebViewsError", "invalid-cookie", std::move(fields));
-      case 2:
         crosstive::throwError(rt, module, "WebViewsError", "unavailable", std::move(fields));
       default:
         crosstive::malformed();
@@ -437,9 +436,9 @@ struct WebViewsErrorCodec {
 using WebViewViewEventChangedEvent = crosstive::Event<Abi, WebViewChangedEventCodec>;
 using WebViewViewEventLoadedEvent = crosstive::Event<Abi, WebViewLoadedEventCodec>;
 using WebViewViewEventFailedEvent = crosstive::Event<Abi, WebViewFailedEventCodec>;
-using WebViewViewEventMessageEvent = crosstive::Event<Abi, WebViewMessageEventCodec>;
+using WebViewViewEventMessageReceivedEvent = crosstive::Event<Abi, WebViewMessageReceivedEventCodec>;
 using WebViewViewEventLinkLeftEvent = crosstive::Event<Abi, WebViewLinkLeftEventCodec>;
-using WebViewViewEventDownloadEvent = crosstive::Event<Abi, WebViewDownloadEventCodec>;
+using WebViewViewEventDownloadStartedEvent = crosstive::Event<Abi, WebViewDownloadStartedEventCodec>;
 using WebViewViewEventSizedEvent = crosstive::Event<Abi, WebViewSizedEventCodec>;
 
 } // namespace crosstive::generated::web_views
@@ -455,13 +454,13 @@ struct CrosstiveWebViews::Events {
   crosstive::generated::web_views::WebViewViewEventFailedEvent webViewViewEventFailed{&cts_web_views_web_view_view_event_failed_subscribe, &cts_web_views_web_view_view_event_failed_unsubscribe};
 #endif
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_WEB
-  crosstive::generated::web_views::WebViewViewEventMessageEvent webViewViewEventMessage{&cts_web_views_web_view_view_event_message_subscribe, &cts_web_views_web_view_view_event_message_unsubscribe};
+  crosstive::generated::web_views::WebViewViewEventMessageReceivedEvent webViewViewEventMessageReceived{&cts_web_views_web_view_view_event_message_received_subscribe, &cts_web_views_web_view_view_event_message_received_unsubscribe};
 #endif
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_WEB
   crosstive::generated::web_views::WebViewViewEventLinkLeftEvent webViewViewEventLinkLeft{&cts_web_views_web_view_view_event_link_left_subscribe, &cts_web_views_web_view_view_event_link_left_unsubscribe};
 #endif
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_WEB
-  crosstive::generated::web_views::WebViewViewEventDownloadEvent webViewViewEventDownload{&cts_web_views_web_view_view_event_download_subscribe, &cts_web_views_web_view_view_event_download_unsubscribe};
+  crosstive::generated::web_views::WebViewViewEventDownloadStartedEvent webViewViewEventDownloadStarted{&cts_web_views_web_view_view_event_download_started_subscribe, &cts_web_views_web_view_view_event_download_started_unsubscribe};
 #endif
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_WEB
   crosstive::generated::web_views::WebViewViewEventSizedEvent webViewViewEventSized{&cts_web_views_web_view_view_event_sized_subscribe, &cts_web_views_web_view_view_event_sized_unsubscribe};
@@ -680,11 +679,11 @@ jsi::Value onWebViewViewEventFailed_(jsi::Runtime &rt, react::TurboModule &turbo
 #endif
 }
 
-jsi::Value onWebViewViewEventMessage_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+jsi::Value onWebViewViewEventMessageReceived_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_WEB
-  crosstive::requireArgs(rt, count, 1, "WebViews.onWebViewViewEventMessage");
+  crosstive::requireArgs(rt, count, 1, "WebViews.onWebViewViewEventMessageReceived");
   auto &module = static_cast<CrosstiveWebViews &>(turboModule);
-  return module.events->webViewViewEventMessage.add(rt, module.invoker(), args[0]);
+  return module.events->webViewViewEventMessageReceived.add(rt, module.invoker(), args[0]);
 #else
   return crosstive::silentSubscription(rt);
 #endif
@@ -700,11 +699,11 @@ jsi::Value onWebViewViewEventLinkLeft_(jsi::Runtime &rt, react::TurboModule &tur
 #endif
 }
 
-jsi::Value onWebViewViewEventDownload_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+jsi::Value onWebViewViewEventDownloadStarted_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_WEB
-  crosstive::requireArgs(rt, count, 1, "WebViews.onWebViewViewEventDownload");
+  crosstive::requireArgs(rt, count, 1, "WebViews.onWebViewViewEventDownloadStarted");
   auto &module = static_cast<CrosstiveWebViews &>(turboModule);
-  return module.events->webViewViewEventDownload.add(rt, module.invoker(), args[0]);
+  return module.events->webViewViewEventDownloadStarted.add(rt, module.invoker(), args[0]);
 #else
   return crosstive::silentSubscription(rt);
 #endif
@@ -742,8 +741,8 @@ CrosstiveWebViews::CrosstiveWebViews(std::shared_ptr<facebook::react::CallInvoke
   methodMap_["onWebViewViewEventChanged"] = MethodMetadata{1, crosstive::generated::web_views::onWebViewViewEventChanged_};
   methodMap_["onWebViewViewEventLoaded"] = MethodMetadata{1, crosstive::generated::web_views::onWebViewViewEventLoaded_};
   methodMap_["onWebViewViewEventFailed"] = MethodMetadata{1, crosstive::generated::web_views::onWebViewViewEventFailed_};
-  methodMap_["onWebViewViewEventMessage"] = MethodMetadata{1, crosstive::generated::web_views::onWebViewViewEventMessage_};
+  methodMap_["onWebViewViewEventMessageReceived"] = MethodMetadata{1, crosstive::generated::web_views::onWebViewViewEventMessageReceived_};
   methodMap_["onWebViewViewEventLinkLeft"] = MethodMetadata{1, crosstive::generated::web_views::onWebViewViewEventLinkLeft_};
-  methodMap_["onWebViewViewEventDownload"] = MethodMetadata{1, crosstive::generated::web_views::onWebViewViewEventDownload_};
+  methodMap_["onWebViewViewEventDownloadStarted"] = MethodMetadata{1, crosstive::generated::web_views::onWebViewViewEventDownloadStarted_};
   methodMap_["onWebViewViewEventSized"] = MethodMetadata{1, crosstive::generated::web_views::onWebViewViewEventSized_};
 }

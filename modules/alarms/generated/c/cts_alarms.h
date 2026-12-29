@@ -33,9 +33,9 @@ void cts_alarms_request_permission(void *cts_context, void (*cts_done)(void *con
 
 void cts_alarms_set_alarm(const uint8_t *alarm, size_t alarm_len, const uint8_t *time, size_t time_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
-void cts_alarms_set_alarm_at(const uint8_t *alarm, size_t alarm_len, double date_ms, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+void cts_alarms_set_alarm_at(const uint8_t *alarm, size_t alarm_len, double at, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
-void cts_alarms_start_timer(const uint8_t *alarm, size_t alarm_len, double seconds, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+void cts_alarms_set_timer(const uint8_t *alarm, size_t alarm_len, double duration_ms, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
 void cts_alarms_pause_timer(const uint8_t *id, size_t id_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 

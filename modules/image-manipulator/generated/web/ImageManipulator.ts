@@ -24,8 +24,8 @@ const ImageFormat: c.Codec = c.plainEnum(['jpeg', 'png', 'webp']);
 
 const ImageManipulatorError = c.error('ImageManipulatorError', [
   ['unreadable', []],
-  ['invalid-step', [['message', () => c.string]]],
-  ['unsupported-format', []],
+  ['invalid-input', [['message', () => c.string]]],
+  ['unavailable', []],
   ['failed', [['message', () => c.string]]],
 ]);
 

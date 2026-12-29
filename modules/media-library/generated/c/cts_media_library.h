@@ -27,9 +27,11 @@ void cts_media_library_javascript_stopped(void);
 
 void cts_media_library_request_permission(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
-void cts_media_library_photos(uint32_t offset, uint32_t limit, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+void cts_media_library_permission(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
-void cts_media_library_videos(uint32_t offset, uint32_t limit, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+void cts_media_library_photos(const uint8_t *options, size_t options_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+
+void cts_media_library_videos(const uint8_t *options, size_t options_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
 void cts_media_library_thumbnail(const uint8_t *id, size_t id_len, uint32_t size, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 

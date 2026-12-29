@@ -25,7 +25,7 @@ It also takes the props of React Native's `View`, and its size comes from
 | `cachePolicy?` | `CachePolicy \| null` | Where the picture is kept. `"disk"` unless set. The web's browser decides itself, except for `null` with `headers`. |
 | `tintColor?` | `string \| null` | Draws every opaque pixel in this color, as `#RRGGBB` or `#RRGGBBAA`, for a one-color icon. Any other text is ignored. A still picture only on iOS. |
 | `blurRadius?` | `number \| null` | Blurs the picture by this radius, in points. A still picture only on iOS, and on Android before 12. |
-| `autoplay?` | `boolean \| null` | Whether an animated picture plays when it loads or this changes. `true` unless set. |
+| `autoplays?` | `boolean \| null` | Whether an animated picture plays when it loads or this changes. `true` unless set. |
 | `downscale?` | `boolean \| null` | Whether a picture larger than the view is decoded at the view's size, which saves memory. `true` unless set. No effect on the web. |
 | `description?` | `string \| null` | What a screen reader says for the picture. |
 | `onLoadStarted?` | `(event: ImageRequest) => void` | Loading `source` started. |
@@ -125,7 +125,7 @@ What an image shows.
 | `cachePolicy` | `CachePolicy \| null` | Where the picture is kept. `"disk"` unless set. The web's browser decides itself, except for `null` with `headers`. |
 | `tintColor` | `string \| null` | Draws every opaque pixel in this color, as `#RRGGBB` or `#RRGGBBAA`, for a one-color icon. Any other text is ignored. A still picture only on iOS. |
 | `blurRadius` | `number \| null` | Blurs the picture by this radius, in points. A still picture only on iOS, and on Android before 12. |
-| `autoplay` | `boolean \| null` | Whether an animated picture plays when it loads or this changes. `true` unless set. |
+| `autoplays` | `boolean \| null` | Whether an animated picture plays when it loads or this changes. `true` unless set. |
 | `downscale` | `boolean \| null` | Whether a picture larger than the view is decoded at the view's size, which saves memory. `true` unless set. No effect on the web. |
 | `description` | `string \| null` | What a screen reader says for the picture. |
 
@@ -153,8 +153,8 @@ How much of a picture has arrived.
 | Field | Type | Description |
 | --- | --- | --- |
 | `source` | `string` | The `source` asked for. |
-| `loaded` | `number` | Bytes received. |
-| `total` | `number` | Bytes in all, or `0` when the server does not say. |
+| `bytes` | `number` | Bytes received. |
+| `total` | `number \| null` | Bytes in all, or `null` when the server does not say. |
 
 #### `ImageLoad`
 

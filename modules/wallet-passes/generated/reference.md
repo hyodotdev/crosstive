@@ -106,5 +106,5 @@ Why a WalletPasses operation failed.
 | --- | --- | --- |
 | `unavailable` |  | The device has no wallet that takes passes. |
 | `busy` |  | The app is not on screen, or a pass shows already. |
-| `invalid-pass` | `message: string` | A pass could not be read, or is not signed as the wallet needs it. |
+| `invalid-input` | `message: string` | A pass could not be read, or is not signed as the wallet needs it. |
 | `failed` | `message: string` | The operating system reported a failure. |

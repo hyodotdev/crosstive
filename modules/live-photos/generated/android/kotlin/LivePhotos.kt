@@ -20,7 +20,7 @@ data class LivePhotoViewProps(
      */
     val videoUri: String,
     /** How the photo fills the view. `Contain` unless set. */
-    val fit: LivePhotoFit?,
+    val contentFit: LivePhotoFit?,
     /** Plays without its sound. It has sound unless set. */
     val muted: Boolean?,
     /** Whether a press plays it. It does unless set to `false`. */
@@ -130,7 +130,7 @@ internal data class LivePhotoViewEndedEvent(
 internal fun WireWriter.livePhotoViewProps(value: LivePhotoViewProps) {
     string(value.photoUri)
     string(value.videoUri)
-    option(value.fit) { livePhotoFit(it) }
+    option(value.contentFit) { livePhotoFit(it) }
     option(value.muted) { bool(it) }
     option(value.playsOnPress) { bool(it) }
 }
@@ -138,7 +138,7 @@ internal fun WireWriter.livePhotoViewProps(value: LivePhotoViewProps) {
 internal fun WireReader.livePhotoViewProps(): LivePhotoViewProps = LivePhotoViewProps(
     photoUri = string(),
     videoUri = string(),
-    fit = option { livePhotoFit() },
+    contentFit = option { livePhotoFit() },
     muted = option { bool() },
     playsOnPress = option { bool() },
 )

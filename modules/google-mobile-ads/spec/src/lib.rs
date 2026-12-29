@@ -6,23 +6,26 @@
 pub trait GoogleMobileAds {
     /// Starts the SDK. Call it once, after consent is settled, before the
     /// first ad loads. Calling it again does nothing.
-    async fn start(&self) -> Result<(), AdsError>;
+    async fn start(&self) -> Result<(), GoogleMobileAdsError>;
 
     /// Sets what applies to every ad request from now on.
-    async fn configure(&self, settings: AdSettings) -> Result<(), AdsError>;
+    async fn configure(&self, settings: AdSettings) -> Result<(), GoogleMobileAdsError>;
 
     /// Asks Google whether this user must be asked for consent. Call it at
     /// every app start.
-    async fn update_consent(&self, options: ConsentOptions) -> Result<ConsentState, AdsError>;
+    async fn update_consent(
+        &self,
+        options: ConsentOptions,
+    ) -> Result<ConsentState, GoogleMobileAdsError>;
 
     /// Shows the consent form when `update_consent` found one is required,
     /// and waits until the user answers. Returns at once otherwise.
-    async fn show_consent_form(&self) -> Result<ConsentState, AdsError>;
+    async fn show_consent_form(&self) -> Result<ConsentState, GoogleMobileAdsError>;
 
     /// Shows the form where the user changes their answer, for a "Privacy
     /// settings" button. Offer it when `privacy_options_required` is
     /// `true`.
-    async fn show_privacy_options(&self) -> Result<ConsentState, AdsError>;
+    async fn show_privacy_options(&self) -> Result<ConsentState, GoogleMobileAdsError>;
 
     /// The consent state the device holds, without asking Google.
     async fn consent(&self) -> ConsentState;
@@ -37,19 +40,19 @@ pub trait GoogleMobileAds {
         format: FullScreenFormat,
         unit_id: String,
         options: AdRequest,
-    ) -> Result<(), AdsError>;
+    ) -> Result<(), GoogleMobileAdsError>;
 
     /// Whether `load` holds an ad for this unit that can still be shown.
-    async fn loaded(&self, unit_id: String) -> bool;
+    async fn is_loaded(&self, unit_id: String) -> bool;
 
     /// Shows the ad `load` holds for this unit over the app and waits
     /// until the user closes it. Returns what a rewarded ad earned, or
     /// `None`.
-    async fn show(&self, unit_id: String) -> Result<Option<AdReward>, AdsError>;
+    async fn show(&self, unit_id: String) -> Result<Option<AdReward>, GoogleMobileAdsError>;
 
     /// Opens Google's ad inspector, which shows what each ad unit loads,
     /// on a test device.
-    async fn open_ad_inspector(&self) -> Result<(), AdsError>;
+    async fn open_ad_inspector(&self) -> Result<(), GoogleMobileAdsError>;
 
     /// An ad earned money. Sent for full-screen ads; a view has its own.
     #[crosstive::event]
@@ -76,7 +79,7 @@ pub trait BannerAd {
 
     /// The ad was seen.
     #[crosstive::event]
-    fn impression(&self) -> AdUnit;
+    fn impression_recorded(&self) -> AdUnit;
 
     /// The user touched the ad.
     #[crosstive::event]
@@ -104,7 +107,7 @@ pub trait NativeAd {
 
     /// The ad was seen.
     #[crosstive::event]
-    fn impression(&self) -> AdUnit;
+    fn impression_recorded(&self) -> AdUnit;
 
     /// The user touched the ad.
     #[crosstive::event]
@@ -373,9 +376,9 @@ pub struct NativeAdContent {
     pub advertiser: Option<String>,
     /// Whether the ad has a video.
     pub has_video: bool,
-    /// Width of the picture or video divided by its height, or `0` when
-    /// the ad has none.
-    pub media_aspect_ratio: f64,
+    /// Width of the picture or video divided by its height, or `None`
+    /// when the ad has none.
+    pub media_aspect_ratio: Option<f64>,
     /// The height the view needs at its width, in points.
     pub height: f64,
 }
@@ -393,7 +396,7 @@ pub struct AdFailure {
 
 /// Why a GoogleMobileAds operation failed.
 #[crosstive::error]
-pub enum AdsError {
+pub enum GoogleMobileAdsError {
     /// The app sets no AdMob app id.
     NotConfigured,
     /// The app is not on screen, or another full-screen ad or form shows.
@@ -406,6 +409,11 @@ pub enum AdsError {
         /// Google's error code.
         error_code: i32,
         /// What Google reported.
+        message: String,
+    },
+    /// The volume is not from `0` to `1`.
+    InvalidInput {
+        /// Which one, and why.
         message: String,
     },
     /// The ad or the form could not be shown, or consent could not be

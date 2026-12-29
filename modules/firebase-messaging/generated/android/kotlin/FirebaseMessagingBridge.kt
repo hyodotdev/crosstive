@@ -64,12 +64,12 @@ internal object FirebaseMessagingBridge {
     @JvmStatic
     fun registeredUnsubscribe(context: Long) = registeredSources.unsubscribe(context)
 
-    private val messageSources = EventSources()
+    private val receivedSources = EventSources()
 
     @JvmStatic
-    fun messageSubscribe(context: Long, emit: Long) =
-        messageSources.subscribe(context, emit, module.message()) { remoteMessage(it) }
+    fun receivedSubscribe(context: Long, emit: Long) =
+        receivedSources.subscribe(context, emit, module.received()) { remoteMessage(it) }
 
     @JvmStatic
-    fun messageUnsubscribe(context: Long) = messageSources.unsubscribe(context)
+    fun receivedUnsubscribe(context: Long) = receivedSources.unsubscribe(context)
 }

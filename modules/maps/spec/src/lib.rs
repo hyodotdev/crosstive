@@ -12,14 +12,14 @@ pub trait Maps {
 /// A map the user can move. Give it a size with `style`.
 #[crosstive::view(name = "MapView", props = MapViewProps)]
 pub trait MapView {
-    /// Moves the map to `camera` in `seconds`: `0.5` unless set, and `0` to
+    /// Moves the map to `camera` in `duration_ms`: `500` unless set, and `0` to
     /// jump.
-    fn move_to(&self, camera: MapCamera, seconds: Option<f64>);
+    fn move_to(&self, camera: MapCamera, duration_ms: Option<f64>);
 
     /// Moves the map so that it shows all `points`, with `padding` points of
-    /// the screen around them: `48` unless set. Takes `seconds`: `0.5` unless
+    /// the screen around them: `48` unless set. Takes `duration_ms`: `500` unless
     /// set.
-    fn show_points(&self, points: Vec<MapPoint>, padding: Option<f64>, seconds: Option<f64>);
+    fn show_points(&self, points: Vec<MapPoint>, padding: Option<f64>, duration_ms: Option<f64>);
 
     /// The map is on screen and can be moved.
     #[crosstive::event]
@@ -287,7 +287,12 @@ pub enum TravelMode {
 pub enum MapsError {
     /// The latitude is not between `-90` and `90`, or the longitude not
     /// between `-180` and `180`.
-    InvalidPlace,
-    /// The app has no screen, or the device has no maps app and no browser.
+    InvalidInput {
+        /// Which value, and why.
+        message: String,
+    },
+    /// The app is not on screen.
+    Busy,
+    /// The device has no maps app and no browser.
     Unavailable,
 }

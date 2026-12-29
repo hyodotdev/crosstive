@@ -25,7 +25,7 @@ void cts_app_integrity_free(uint8_t *data, size_t size);
 // Tells the module that the JavaScript runtime using it is gone.
 void cts_app_integrity_javascript_stopped(void);
 
-int32_t cts_app_integrity_available(bool *cts_out, uint8_t **cts_error, size_t *cts_error_len);
+int32_t cts_app_integrity_is_available(bool *cts_out, uint8_t **cts_error, size_t *cts_error_len);
 
 // Defined on ios only.
 void cts_app_integrity_create_key_ios(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));

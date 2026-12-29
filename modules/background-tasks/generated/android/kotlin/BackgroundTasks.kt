@@ -35,7 +35,7 @@ data class BackgroundRun(
 )
 
 /** Whether the app may run in the background. */
-enum class BackgroundPermission {
+enum class BackgroundTasksPermission {
     /** It may. */
     GRANTED,
     /** The user, or a rule of the device, turned it off. */
@@ -50,7 +50,7 @@ sealed class BackgroundTasksError : Exception() {
         override val message: String,
     ) : BackgroundTasksError()
     /** No task of this name is scheduled. */
-    class NotScheduled : BackgroundTasksError()
+    class NotFound : BackgroundTasksError()
     /** The system refused the task. */
     class Failed(
         /** What it reported. */
@@ -74,7 +74,7 @@ interface BackgroundTasksSpec {
      * turn it off: Background App Refresh on iOS, and the app's battery use
      * on Android. Nobody can be asked for it.
      */
-    suspend fun permission(): BackgroundPermission
+    suspend fun permission(): BackgroundTasksPermission
 
     /**
      * Runs the task `name` again and again, also after the app was closed or
@@ -157,10 +157,10 @@ internal fun WireReader.backgroundRun(): BackgroundRun = BackgroundRun(
     name = string(),
 )
 
-internal fun WireWriter.backgroundPermission(value: BackgroundPermission) = i32(value.ordinal)
+internal fun WireWriter.backgroundTasksPermission(value: BackgroundTasksPermission) = i32(value.ordinal)
 
-internal fun WireReader.backgroundPermission(): BackgroundPermission =
-    BackgroundPermission.entries.getOrNull(i32()) ?: throw WireException("unknown `BackgroundPermission` variant")
+internal fun WireReader.backgroundTasksPermission(): BackgroundTasksPermission =
+    BackgroundTasksPermission.entries.getOrNull(i32()) ?: throw WireException("unknown `BackgroundTasksPermission` variant")
 
 internal fun WireWriter.backgroundTasksError(value: BackgroundTasksError) {
     when (value) {
@@ -168,7 +168,7 @@ internal fun WireWriter.backgroundTasksError(value: BackgroundTasksError) {
             i32(0)
             string(value.message)
         }
-        is BackgroundTasksError.NotScheduled -> {
+        is BackgroundTasksError.NotFound -> {
             i32(1)
         }
         is BackgroundTasksError.Failed -> {
@@ -182,7 +182,7 @@ internal fun WireReader.backgroundTasksError(): BackgroundTasksError = when (i32
     0 -> BackgroundTasksError.InvalidInput(
         message = string(),
     )
-    1 -> BackgroundTasksError.NotScheduled()
+    1 -> BackgroundTasksError.NotFound()
     2 -> BackgroundTasksError.Failed(
         message = string(),
     )

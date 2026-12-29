@@ -20,7 +20,7 @@ pub trait ScreenCapture {
 
     /// Whether the screen is being recorded or mirrored now. Android
     /// answers from Android 15 on and `false` before.
-    async fn recording(&self) -> bool;
+    async fn is_recording(&self) -> bool;
 
     /// Draws one view of the app, or all of it, into a picture file in the
     /// cache directory. `prevent` does not stop it. What the system draws

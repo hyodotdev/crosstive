@@ -16,11 +16,11 @@ struct Abi {
   static constexpr crosstive::FreeFn free = &cts_location_free;
 };
 
-struct LocationAccessNames {
+struct LocationPermissionNames {
   static constexpr const char *names[] = {"granted", "denied", "not-asked"};
   static constexpr const char *expected = "'granted', 'denied', or 'not-asked'";
 };
-using LocationAccessCodec = crosstive::PlainEnum<LocationAccessNames>;
+using LocationPermissionCodec = crosstive::PlainEnum<LocationPermissionNames>;
 
 struct LocationAccuracyNames {
   static constexpr const char *names[] = {"low", "balanced", "high"};
@@ -82,7 +82,7 @@ void PositionCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::
   crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "altitude"), w, "altitude");
   crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "speed"), w, "speed");
   crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "course"), w, "course");
-  crosstive::F64::write(rt, object.getProperty(rt, "time"), w, "time");
+  crosstive::F64::write(rt, object.getProperty(rt, "at"), w, "at");
 }
 
 jsi::Value PositionCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
@@ -93,7 +93,7 @@ jsi::Value PositionCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   object.setProperty(rt, "altitude", crosstive::Opt<crosstive::F64>::read(rt, r));
   object.setProperty(rt, "speed", crosstive::Opt<crosstive::F64>::read(rt, r));
   object.setProperty(rt, "course", crosstive::Opt<crosstive::F64>::read(rt, r));
-  object.setProperty(rt, "time", crosstive::F64::read(rt, r));
+  object.setProperty(rt, "at", crosstive::F64::read(rt, r));
   return object;
 }
 
@@ -241,7 +241,7 @@ jsi::Value requestPermission_(jsi::Runtime &rt, react::TurboModule &turboModule,
   crosstive::Opt<LocationPermissionOptionsCodec>::write(rt, crosstive::optionalArg(rt, args, count, 0), a0, "options");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_location_request_permission(a0.data(), a0.size(), context, &crosstive::complete<Abi, LocationAccessCodec, crosstive::NoError>);
+    cts_location_request_permission(a0.data(), a0.size(), context, &crosstive::complete<Abi, LocationPermissionCodec, crosstive::NoError>);
   });
 }
 
@@ -249,23 +249,23 @@ jsi::Value permission_(jsi::Runtime &rt, react::TurboModule &turboModule, const 
   crosstive::requireArgs(rt, count, 0, "Location.permission");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_location_permission(context, &crosstive::complete<Abi, LocationAccessCodec, crosstive::NoError>);
+    cts_location_permission(context, &crosstive::complete<Abi, LocationPermissionCodec, crosstive::NoError>);
   });
 }
 
-jsi::Value precise_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
-  crosstive::requireArgs(rt, count, 0, "Location.precise");
+jsi::Value isPrecise_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+  crosstive::requireArgs(rt, count, 0, "Location.isPrecise");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_location_precise(context, &crosstive::complete<Abi, crosstive::Bool, crosstive::NoError>);
+    cts_location_is_precise(context, &crosstive::complete<Abi, crosstive::Bool, crosstive::NoError>);
   });
 }
 
-jsi::Value servicesEnabled_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
-  crosstive::requireArgs(rt, count, 0, "Location.servicesEnabled");
+jsi::Value isTurnedOn_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+  crosstive::requireArgs(rt, count, 0, "Location.isTurnedOn");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_location_services_enabled(context, &crosstive::complete<Abi, crosstive::Bool, crosstive::NoError>);
+    cts_location_is_turned_on(context, &crosstive::complete<Abi, crosstive::Bool, crosstive::NoError>);
   });
 }
 
@@ -379,8 +379,8 @@ CrosstiveLocation::CrosstiveLocation(std::shared_ptr<facebook::react::CallInvoke
   session = std::make_shared<crosstive::Session<&cts_location_javascript_stopped>>();
   methodMap_["requestPermission"] = MethodMetadata{1, crosstive::generated::location::requestPermission_};
   methodMap_["permission"] = MethodMetadata{0, crosstive::generated::location::permission_};
-  methodMap_["precise"] = MethodMetadata{0, crosstive::generated::location::precise_};
-  methodMap_["servicesEnabled"] = MethodMetadata{0, crosstive::generated::location::servicesEnabled_};
+  methodMap_["isPrecise"] = MethodMetadata{0, crosstive::generated::location::isPrecise_};
+  methodMap_["isTurnedOn"] = MethodMetadata{0, crosstive::generated::location::isTurnedOn_};
   methodMap_["current"] = MethodMetadata{1, crosstive::generated::location::current_};
   methodMap_["lastKnown"] = MethodMetadata{0, crosstive::generated::location::lastKnown_};
   methodMap_["watch"] = MethodMetadata{1, crosstive::generated::location::watch_};

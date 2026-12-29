@@ -12,7 +12,7 @@ This file holds what is specific to Crypto.
 - **The random length limit** is `MAX_RANDOM_BYTES` in `rust/src/lib.rs`. The
   conformance suite and the README repeat its value; change all three
   together.
-- **`random-unavailable` cannot be triggered** from a test, so no test or
+- **`failed` cannot be triggered** from a test, so no test or
   conformance case covers it.
 - **Verify:** `cargo test -p crosstive-crypto`, then the device checks in
   [`apps/example`](../../apps/example/README.md).

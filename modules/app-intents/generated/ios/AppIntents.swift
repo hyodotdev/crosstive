@@ -78,7 +78,7 @@ extension AskedIntent: Wire {
 /// Why an AppIntents operation failed.
 public enum AppIntentsError: Error, Equatable, Sendable {
     /// The device is older than iOS 16.
-    case unsupported
+    case unavailable
     /// `crosstive.json` has no intent or list with this name, or the app was
     /// not built since it does.
     case notFound
@@ -95,7 +95,7 @@ public enum AppIntentsError: Error, Equatable, Sendable {
 extension AppIntentsError: Wire {
     public init(from reader: inout WireReader) throws {
         switch try UInt32(from: &reader) {
-        case 0: self = .unsupported
+        case 0: self = .unavailable
         case 1: self = .notFound
         case 2:
             self = .invalidInput(
@@ -111,7 +111,7 @@ extension AppIntentsError: Wire {
 
     public func write(to writer: inout WireWriter) {
         switch self {
-        case .unsupported:
+        case .unavailable:
             UInt32(0).write(to: &writer)
         case .notFound:
             UInt32(1).write(to: &writer)

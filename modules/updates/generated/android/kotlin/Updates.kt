@@ -29,23 +29,23 @@ data class Update(
     /** Names it. No other export has the same. */
     val id: String,
     /** When it was made, in milliseconds since 1970. */
-    val createdMs: Double,
+    val createdAt: Double,
     /** The text of `--message`. */
     val message: String?,
     /** The size of all its files, of which the app gets only those it lacks. */
-    val sizeBytes: Double,
+    val size: Double,
     /** It goes back to the JavaScript in the app: `updates export --built-in`. */
-    val isBuiltIn: Boolean,
+    val builtIn: Boolean,
     /** It is on the device: it runs now, or from the next start. */
-    val isDownloaded: Boolean,
+    val downloaded: Boolean,
 )
 
 /** How far a download is. */
 data class UpdateProgress(
     /** What came so far. */
-    val receivedBytes: Double,
+    val bytes: Double,
     /** What has to be downloaded, without the files the app already has. */
-    val totalBytes: Double,
+    val total: Double,
 )
 
 /** Where the running JavaScript came from. */
@@ -134,7 +134,7 @@ interface UpdatesSpec {
      * Collected while at least one listener is subscribed, and cancelled when
      * the last one leaves.
      */
-    fun progress(): Flow<UpdateProgress>
+    fun progressed(): Flow<UpdateProgress>
 
     /**
      * An update is ready to run, also one that the app got by itself. One
@@ -171,30 +171,30 @@ internal fun WireReader.runningUpdate(): RunningUpdate = RunningUpdate(
 
 internal fun WireWriter.update(value: Update) {
     string(value.id)
-    f64(value.createdMs)
+    f64(value.createdAt)
     option(value.message) { string(it) }
-    f64(value.sizeBytes)
-    bool(value.isBuiltIn)
-    bool(value.isDownloaded)
+    f64(value.size)
+    bool(value.builtIn)
+    bool(value.downloaded)
 }
 
 internal fun WireReader.update(): Update = Update(
     id = string(),
-    createdMs = f64(),
+    createdAt = f64(),
     message = option { string() },
-    sizeBytes = f64(),
-    isBuiltIn = bool(),
-    isDownloaded = bool(),
+    size = f64(),
+    builtIn = bool(),
+    downloaded = bool(),
 )
 
 internal fun WireWriter.updateProgress(value: UpdateProgress) {
-    f64(value.receivedBytes)
-    f64(value.totalBytes)
+    f64(value.bytes)
+    f64(value.total)
 }
 
 internal fun WireReader.updateProgress(): UpdateProgress = UpdateProgress(
-    receivedBytes = f64(),
-    totalBytes = f64(),
+    bytes = f64(),
+    total = f64(),
 )
 
 internal fun WireWriter.updateSource(value: UpdateSource) = i32(value.ordinal)

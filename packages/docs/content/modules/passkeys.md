@@ -50,7 +50,7 @@ devices.
 iOS reads only a part of the options:
 
 - **It needs the website:** `rp.id` for `create` and `rpId` for `get`. The standard
-  lets a server leave them out; on iOS the call then rejects with `invalid-options`.
+  lets a server leave them out; on iOS the call then rejects with `invalid-input`.
 - **It does not use** `pubKeyCredParams`, `timeout`, `extensions`, `hints`, and, in
   `authenticatorSelection`, anything but `userVerification`. Its passkeys sign with
   ES256, so let your server accept `-7`, and `clientExtensionResults` is always empty.
@@ -125,7 +125,7 @@ on `localhost`.
 
 ## Offer it where it works
 
-`supported()` tells whether the system has passkeys: iOS, Android 9 and later,
+`isAvailable()` tells whether the system has passkeys: iOS, Android 9 and later,
 and current browsers. Keep another way to sign in for everyone else, and for a
 user without a passkey:
 
@@ -136,7 +136,7 @@ import { Button, Text, View } from "react-native";
 
 export function PasskeyButton({ signIn }: { signIn: () => Promise<boolean> }) {
   const [message, setMessage] = useState("");
-  if (!Passkeys.supported()) return null;
+  if (!Passkeys.isAvailable()) return null;
 
   const press = async () => {
     try {
@@ -162,14 +162,14 @@ export function PasskeyButton({ signIn }: { signIn: () => Promise<boolean> }) {
 
 ## Errors
 
-| Code              | When                                                        | Then                                         |
-| ----------------- | ----------------------------------------------------------- | -------------------------------------------- |
-| `unavailable`     | The device has no passkeys, or no password manager for them | Offer another way to sign in                 |
-| `exists`          | `excludeCredentials` names a passkey this device has        | Tell the user it is there already            |
-| `not-found`       | Android only: the device has no passkey for the website     | Offer another way, then add a passkey        |
-| `busy`            | A sheet is open, or the app is not on screen                | Call it from a button                        |
-| `invalid-options` | The options lack something; `message` names it              | Fix the options on the server                |
-| `failed`          | Anything else, mostly a website that does not name the app  | Check the [setup](#setup) and read `message` |
+| Code            | When                                                        | Then                                         |
+| --------------- | ----------------------------------------------------------- | -------------------------------------------- |
+| `unavailable`   | The device has no passkeys, or no password manager for them | Offer another way to sign in                 |
+| `exists`        | `excludeCredentials` names a passkey this device has        | Tell the user it is there already            |
+| `not-found`     | Android only: the device has no passkey for the website     | Offer another way, then add a passkey        |
+| `busy`          | A sheet is open, or the app is not on screen                | Call it from a button                        |
+| `invalid-input` | The options lack something; `message` names it              | Fix the options on the server                |
+| `failed`        | Anything else, mostly a website that does not name the app  | Check the [setup](#setup) and read `message` |
 
 iOS and browsers show their own message when there is no passkey, and return
 `null`. iOS reports `exists` from iOS 18 on, and returns `null` before. Before iOS 17.4 it

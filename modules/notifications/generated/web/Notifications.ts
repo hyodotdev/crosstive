@@ -21,7 +21,7 @@ const module: PlatformModule = {
     {kind: 'unavailable', name: 'setBadge', call: 'async'},
     {kind: 'unavailable', name: 'setForegroundPresentation', call: 'sync'},
     {kind: 'unavailable', name: 'setChannelAndroid', call: 'async'},
-    {kind: 'unavailable', name: 'deleteChannelAndroid', call: 'async'},
+    {kind: 'unavailable', name: 'removeChannelAndroid', call: 'async'},
     {kind: 'unavailable', name: 'pushTokenIOS', call: 'async'},
     {kind: 'unavailable', name: 'onReceived', call: 'event'},
     {kind: 'unavailable', name: 'onOpened', call: 'event'},

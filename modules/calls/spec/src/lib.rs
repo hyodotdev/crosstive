@@ -168,16 +168,19 @@ pub enum CallsError {
     /// This device cannot show calls: a browser, or Android before 8.
     Unavailable,
     /// The `id` is no UUID, or a text is empty.
-    InvalidInput,
+    InvalidInput {
+        /// Which value, and why.
+        message: String,
+    },
     /// No call has this `id`, or it is over.
-    NoSuchCall,
+    NotFound,
     /// iOS did not let it ring: the user blocked the caller or turned on Do Not
     /// Disturb. Android does not tell.
     Filtered,
     /// The app is not set up for calls. On iOS it lacks the background mode
     /// `voip`, on Android the permission `MANAGE_OWN_CALLS`, which the module
     /// brings.
-    NotAllowed,
+    NotConfigured,
     /// The operating system reported a failure.
     Failed {
         /// What it reported.

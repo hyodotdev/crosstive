@@ -41,8 +41,8 @@ int32_t cts_live_activities_removed_subscribe(void *cts_context, void (*cts_emit
 void cts_live_activities_removed_unsubscribe(void *cts_context);
 
 // Defined on ios only.
-int32_t cts_live_activities_push_token_ios_subscribe(void *cts_context, void (*cts_emit)(void *context, uint8_t *data, size_t size), uint8_t **cts_error, size_t *cts_error_len);
-void cts_live_activities_push_token_ios_unsubscribe(void *cts_context);
+int32_t cts_live_activities_push_token_changed_ios_subscribe(void *cts_context, void (*cts_emit)(void *context, uint8_t *data, size_t size), uint8_t **cts_error, size_t *cts_error_len);
+void cts_live_activities_push_token_changed_ios_unsubscribe(void *cts_context);
 
 #ifdef __cplusplus
 }

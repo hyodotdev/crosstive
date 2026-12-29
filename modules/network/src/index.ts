@@ -42,17 +42,17 @@ export interface CellularNetwork {
    * The carrier's name, such as `SKTelecom`. `null` on iOS, which no
    * longer tells it.
    */
-  carrier: string | null;
+  carrierAndroid: string | null;
   /**
    * The country of the network, not of the SIM, as a two-letter ISO 3166
    * code such as `KR`. `null` on iOS.
    */
-  country: string | null;
+  countryAndroid: string | null;
   /**
    * The mobile country code and network code together, such as `45005`.
    * `null` on iOS.
    */
-  operatorCode: string | null;
+  operatorCodeAndroid: string | null;
 }
 
 /** A generation of mobile networks. */
@@ -106,7 +106,7 @@ export interface NetworkModule {
    * Available on Android only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
    */
-  airplaneModeAndroid(): Promise<boolean>;
+  isAirplaneModeAndroid(): Promise<boolean>;
 
   /**
    * The mobile network the device is registered in, whether or not the

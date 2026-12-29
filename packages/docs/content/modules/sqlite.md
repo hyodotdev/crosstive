@@ -246,7 +246,7 @@ export async function restoreBackup(): Promise<boolean> {
     await Sqlite.importFile("notes", file.uri, { replace: true });
     return true;
   } catch (error) {
-    if (error instanceof SqliteError && error.code === "invalid-file") {
+    if (error instanceof SqliteError && error.code === "unreadable") {
       return false;
     }
     throw error;
@@ -291,16 +291,15 @@ export async function restoreBackup(): Promise<boolean> {
 
 ## Errors
 
-| `code`              | When                                                                                                                            |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `invalid-name`      | The database name is empty, starts with `.`, or holds another character than those above                                        |
-| `invalid-parameter` | The number of parameters is not the number of `?`, or one is a list or an object without `base64`                               |
-| `constraint`        | A row broke `UNIQUE`, `NOT NULL`, `CHECK`, a foreign key, or a primary key                                                      |
-| `newer-database`    | The database has run more steps than `migrate` was given                                                                        |
-| `exists`            | A database of the name you import to is there                                                                                   |
-| `invalid-file`      | The file to import is missing, cut short, or no SQLite database, or the directory to export to is missing; `message` says which |
-| `failed`            | Anything else SQLite reports, such as a mistake in the SQL or full storage; `message` says what                                 |
-| `unavailable`       | This browser keeps no files for the site, as in some private windows, or the page is neither `https` nor `localhost`            |
+| `code`           | When                                                                                                                                                                                                                      |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `invalid-input`  | The database name is empty, starts with `.`, or holds another character than those above; the SQL is not one statement; the parameters do not fit its `?`; or the directory to export to is missing. `message` says which |
+| `constraint`     | A row broke `UNIQUE`, `NOT NULL`, `CHECK`, a foreign key, or a primary key                                                                                                                                                |
+| `newer-database` | The database has run more steps than `migrate` was given                                                                                                                                                                  |
+| `exists`         | A database of the name you import to is there                                                                                                                                                                             |
+| `unreadable`     | The file to import is missing, cut short, or no SQLite database; `message` says which                                                                                                                                     |
+| `failed`         | Anything else SQLite reports, such as a mistake in the SQL or full storage; `message` says what                                                                                                                           |
+| `unavailable`    | This browser keeps no files for the site, as in some private windows, or the page is neither `https` nor `localhost`                                                                                                      |
 
 ## Behavior
 

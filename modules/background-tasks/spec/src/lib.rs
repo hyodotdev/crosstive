@@ -9,7 +9,7 @@ pub trait BackgroundTasks {
     /// Whether the system may run the app in the background. The user can
     /// turn it off: Background App Refresh on iOS, and the app's battery use
     /// on Android. Nobody can be asked for it.
-    async fn permission(&self) -> BackgroundPermission;
+    async fn permission(&self) -> BackgroundTasksPermission;
 
     /// Runs the task `name` again and again, also after the app was closed or
     /// the device restarted. Call it at every start of the app: a task that is
@@ -51,7 +51,7 @@ pub trait BackgroundTasks {
 
 /// Whether the app may run in the background.
 #[crosstive::enumeration]
-pub enum BackgroundPermission {
+pub enum BackgroundTasksPermission {
     /// It may.
     Granted,
     /// The user, or a rule of the device, turned it off.
@@ -90,7 +90,7 @@ pub enum BackgroundTasksError {
         message: String,
     },
     /// No task of this name is scheduled.
-    NotScheduled,
+    NotFound,
     /// The system refused the task.
     Failed {
         /// What it reported.

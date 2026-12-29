@@ -14,13 +14,13 @@ export function Memory(props: { photo: string; video: string }) {
       style={{ width: "100%", aspectRatio: 3 / 4 }}
       photoUri={props.photo}
       videoUri={props.video}
-      fit="cover"
+      contentFit="cover"
     />
   );
 }
 ```
 
-`ImagePicker.pick("live-photos", 1)` of `@crosstive/image-picker` gives both files.
+`ImagePicker.pick({ media: "live-photos", limit: 1 })` of `@crosstive/image-picker` gives both files.
 
 ## Install
 

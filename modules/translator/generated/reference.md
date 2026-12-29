@@ -131,7 +131,7 @@ Whether two languages can be translated.
 | `available` | It works now, also without a connection. |
 | `downloadable` | `prepare` or the first translation downloads what is missing. |
 | `downloading` | It is being downloaded. |
-| `unsupported` | This device cannot translate the two, or cannot translate at all. |
+| `unavailable` | This device cannot translate the two, or cannot translate at all. |
 
 ### Errors
 
@@ -142,7 +142,8 @@ Why a translation failed.
 | `code` | Fields | Description |
 | --- | --- | --- |
 | `unknown-language` |  | The language of the text could not be found. Set `from`. |
-| `unsupported-languages` |  | The device cannot translate the two languages. |
-| `not-downloaded` |  | What is missing could not be downloaded: the user refused, the device is offline, the app is not on screen, or the browser waits for the user to press something. |
+| `unsupported-language` |  | The device cannot translate the two languages. |
+| `not-downloaded` |  | What is missing could not be downloaded: the user refused, the device is offline, or the browser waits for the user to press something. |
+| `busy` |  | The app is not on screen, where iOS translates. |
 | `unavailable` |  | This device or browser cannot do it. |
 | `failed` | `message: string` | The system failed. |

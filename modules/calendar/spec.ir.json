@@ -11,7 +11,7 @@
     {
       "name": "show_new",
       "kind": "async",
-      "docs": "Opens the system's screen for a new event, filled in, for the user\nto save. Needs no permission, except on iOS 15 and 16, which ask for\nit. Returns whether they saved it; Android does not tell and returns\n`None`, and does not take `reminders`. iOS 15 and 16 look up guests in\nthe contacts, and stop an app without the text for them.",
+      "docs": "Opens the system's screen for a new event, filled in, for the user\nto save. Needs no permission, except on iOS 15 and 16, which ask for\nit. Returns whether they saved it; Android does not tell and returns\n`None`, and does not take `reminder_minutes`. iOS 15 and 16 look up guests in\nthe contacts, and stop an app without the text for them.",
       "params": [
         {
           "name": "event",
@@ -42,7 +42,7 @@
       "params": [],
       "returns": {
         "kind": "enum",
-        "name": "CalendarAccess"
+        "name": "CalendarPermission"
       },
       "error": "CalendarError",
       "requires": [
@@ -71,7 +71,7 @@
       "params": [],
       "returns": {
         "kind": "enum",
-        "name": "CalendarAccess"
+        "name": "CalendarPermission"
       }
     },
     {
@@ -431,7 +431,7 @@
           "docs": "Text about it."
         },
         {
-          "name": "url",
+          "name": "url_ios",
           "type": {
             "kind": "option",
             "of": {
@@ -451,7 +451,7 @@
           "docs": "The calendar it goes into. A new event goes into the default one\nunless set."
         },
         {
-          "name": "reminders",
+          "name": "reminder_minutes",
           "type": {
             "kind": "option",
             "of": {
@@ -644,7 +644,7 @@
           "docs": "Text about it."
         },
         {
-          "name": "url",
+          "name": "url_ios",
           "type": {
             "kind": "option",
             "of": {
@@ -654,7 +654,7 @@
           "docs": "A link. iOS only."
         },
         {
-          "name": "reminders",
+          "name": "reminder_minutes",
           "type": {
             "kind": "list",
             "of": {
@@ -713,7 +713,7 @@
   ],
   "enums": [
     {
-      "name": "CalendarAccess",
+      "name": "CalendarPermission",
       "docs": "The access the user gave to the calendars.",
       "variants": [
         {
@@ -779,8 +779,8 @@
           "docs": "The app is not on screen, or the screen is already open."
         },
         {
-          "name": "InvalidEvent",
-          "docs": "A title, a time, a day, a time zone, or a recurrence is missing or\nwrong, or does not go with the options.",
+          "name": "InvalidInput",
+          "docs": "A title, a time, a day, a time zone, a recurrence, or a color is\nmissing or wrong, or does not go with the options.",
           "fields": [
             {
               "name": "message",
@@ -792,17 +792,8 @@
           ]
         },
         {
-          "name": "InvalidCalendar",
-          "docs": "The title of a new calendar is empty, or its color is not `#RRGGBB`.",
-          "fields": [
-            {
-              "name": "message",
-              "type": {
-                "kind": "string"
-              },
-              "docs": "Which field, and why."
-            }
-          ]
+          "name": "Unavailable",
+          "docs": "The device has no calendar app."
         },
         {
           "name": "Failed",

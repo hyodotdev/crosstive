@@ -32,6 +32,7 @@ Versions: crosstive 0.2.6.
 - [Build for the stores](https://crosstive.hyo.dev/getting-started/release): Set the version and signing in crosstive.json, then build the Android App Bundle with crosstive build and the iOS archive with Xcode.
 - [Publish updates with Codemagic](https://crosstive.hyo.dev/guides/codemagic): Let Codemagic make a signed update of your JavaScript and upload it to your host, from one button or from every push.
 - [Upgrade an app](https://crosstive.hyo.dev/guides/upgrading): Move an app to a new Crosstive version or a new React Native version, and check that the native projects followed.
+- [Upgrade to 0.3](https://crosstive.hyo.dev/guides/upgrading-0-3): Every name that changed in Crosstive 0.3, module by module, and the few values to check by hand.
 - [Fix common problems](https://crosstive.hyo.dev/guides/troubleshooting): What the usual build and launch failures of a Crosstive app mean and how to fix each.
 
 ## Understand Crosstive

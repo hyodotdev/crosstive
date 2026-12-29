@@ -397,7 +397,7 @@ otherwise drop the event, the parameter, or the property:
 | Up to 100 characters                                                                  | Text values, `screenName`, `screenClass`   |
 | Up to 36 characters                                                                   | User property values                       |
 | Not empty, up to 256 characters                                                       | `setUserId`                                |
-| A positive number of seconds                                                          | `setSessionTimeout`                        |
+| A positive number of milliseconds                                                     | `setSessionTimeout`                        |
 | Up to 200 products                                                                    | `items`                                    |
 
 The limits are those of a standard Google Analytics property, from Google's
@@ -419,10 +419,10 @@ distinct event names, and 25 user properties.
   and the Measurement Protocol use it; `null` while `analyticsStorage` is
   denied.
 - **`sessionId()`** is the number of the current session, the start time in
-  seconds; `null` while there is none: before the first session, after the
+  milliseconds; `null` while there is none: before the first session, after the
   session timeout, with collection off, or with `analyticsStorage`
   denied.
-- **`setSessionTimeout(seconds)`** sets how long the app may stay in the
+- **`setSessionTimeout(timeoutMs)`** sets how long the app may stay in the
   background before the next use starts a new session; 30 minutes
   (`1800`) unless set. Google does not document whether the SDKs keep it
   across starts, so set it at every start.
@@ -452,7 +452,7 @@ distinct event names, and 25 user properties.
   `setDefaultEventParameters` is `setDefaultEventParams`, and
   `logScreenView({ screen_name, screen_class })` takes two arguments.
 - **Booleans are sent as `1` and `0`.**
-- **`setSessionTimeoutDuration(milliseconds)`** is `setSessionTimeout(seconds)`.
+- **`setSessionTimeoutDuration(milliseconds)`** is `setSessionTimeout(timeoutMs)`.
 - **No IDFA on iOS** without any Podfile setting; see
   [Advertising ID](#advertising-id).
 

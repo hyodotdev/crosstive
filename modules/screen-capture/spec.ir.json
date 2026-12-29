@@ -53,7 +53,7 @@
       }
     },
     {
-      "name": "recording",
+      "name": "is_recording",
       "kind": "async",
       "docs": "Whether the screen is being recorded or mirrored now. Android\nanswers from Android 15 on and `false` before.",
       "params": [],

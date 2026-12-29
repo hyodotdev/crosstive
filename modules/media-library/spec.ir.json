@@ -16,7 +16,7 @@
       "params": [],
       "returns": {
         "kind": "enum",
-        "name": "PhotoAccess"
+        "name": "MediaLibraryPermission"
       },
       "error": "MediaLibraryError",
       "requires": [
@@ -35,20 +35,25 @@
       ]
     },
     {
+      "name": "permission",
+      "kind": "async",
+      "docs": "Returns the access without asking.",
+      "params": [],
+      "returns": {
+        "kind": "enum",
+        "name": "MediaLibraryPermission"
+      }
+    },
+    {
       "name": "photos",
       "kind": "async",
-      "docs": "Up to `limit` photos the app may read, newest first, after skipping\nthe first `offset`.",
+      "docs": "The photos the app may read, newest first.",
       "params": [
         {
-          "name": "offset",
+          "name": "options",
           "type": {
-            "kind": "u32"
-          }
-        },
-        {
-          "name": "limit",
-          "type": {
-            "kind": "u32"
+            "kind": "record",
+            "name": "PageOptions"
           }
         }
       ],
@@ -64,18 +69,13 @@
     {
       "name": "videos",
       "kind": "async",
-      "docs": "Up to `limit` videos the app may read, newest first, after skipping\nthe first `offset`. An Android app declares\n`android.permission.READ_MEDIA_VIDEO` itself; without it this fails on\nAndroid 13 and later.",
+      "docs": "The videos the app may read, newest first. An Android app declares\n`android.permission.READ_MEDIA_VIDEO` itself; without it this fails on\nAndroid 13 and later.",
       "params": [
         {
-          "name": "offset",
+          "name": "options",
           "type": {
-            "kind": "u32"
-          }
-        },
-        {
-          "name": "limit",
-          "type": {
-            "kind": "u32"
+            "kind": "record",
+            "name": "PageOptions"
           }
         }
       ],
@@ -186,6 +186,32 @@
   ],
   "records": [
     {
+      "name": "PageOptions",
+      "docs": "Which part of the library to return.",
+      "fields": [
+        {
+          "name": "offset",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "u32"
+            }
+          },
+          "docs": "How many of the newest to skip. `0` unless set."
+        },
+        {
+          "name": "limit",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "u32"
+            }
+          },
+          "docs": "The most to return. `50` unless set."
+        }
+      ]
+    },
+    {
       "name": "SaveOptions",
       "docs": "Where `save` puts a photo or a video.",
       "fields": [
@@ -227,11 +253,11 @@
           "docs": "Height in pixels."
         },
         {
-          "name": "created",
+          "name": "created_at",
           "type": {
             "kind": "f64"
           },
-          "docs": "When it was taken or added, in seconds since 1970, not milliseconds:\n`new Date(photo.created * 1000)`."
+          "docs": "When it was taken or added, in milliseconds since 1970."
         }
       ]
     },
@@ -261,11 +287,11 @@
           "docs": "Height in pixels."
         },
         {
-          "name": "created",
+          "name": "created_at",
           "type": {
             "kind": "f64"
           },
-          "docs": "When it was taken or added, in seconds since 1970, as for a photo."
+          "docs": "When it was taken or added, in milliseconds since 1970."
         },
         {
           "name": "duration_ms",
@@ -279,7 +305,7 @@
   ],
   "enums": [
     {
-      "name": "PhotoAccess",
+      "name": "MediaLibraryPermission",
       "docs": "The access the user gave to the photos and videos.",
       "variants": [
         {
@@ -293,6 +319,10 @@
         {
           "name": "Denied",
           "docs": "No photo."
+        },
+        {
+          "name": "NotAsked",
+          "docs": "The user was not asked yet."
         }
       ]
     }
@@ -313,6 +343,10 @@
         {
           "name": "Unreadable",
           "docs": "The file to save is not a photo or a video that can be read."
+        },
+        {
+          "name": "Busy",
+          "docs": "The app is not on screen, where the system asks the user."
         },
         {
           "name": "Failed",

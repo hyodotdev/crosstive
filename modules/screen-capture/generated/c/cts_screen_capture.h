@@ -31,7 +31,7 @@ void cts_screen_capture_allow(const uint8_t *tag, size_t tag_len, void *cts_cont
 
 void cts_screen_capture_prevented_tags(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
-void cts_screen_capture_recording(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+void cts_screen_capture_is_recording(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
 void cts_screen_capture_capture(const uint8_t *options, size_t options_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 

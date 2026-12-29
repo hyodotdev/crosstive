@@ -36,8 +36,8 @@ internal object ImagePickerBridge {
     fun javaScriptStopped() = module.javaScriptStopped()
 
     @JvmStatic
-    fun pick(a0: ByteArray, a1: Int, context: Long, done: Long) = calls.launch(context, done) {
-        imagePickerErrorOr { val value = module.pick(decode(a0) { pickedMedia() }, a1.toUInt()); encode { list(value) { asset(it) } } }
+    fun pick(a0: ByteArray, context: Long, done: Long) = calls.launch(context, done) {
+        imagePickerErrorOr { val value = module.pick(decode(a0) { pickOptions() }); encode { list(value) { asset(it) } } }
     }
 
     @JvmStatic

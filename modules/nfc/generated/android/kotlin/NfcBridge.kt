@@ -47,17 +47,17 @@ internal object NfcBridge {
 
     @JvmStatic
     fun read(a0: ByteArray, context: Long, done: Long) = calls.launch(context, done) {
-        nfcErrorOr { val value = module.read(decode(a0) { option { nfcOptions() } }); encode { nfcTag(value) } }
+        nfcErrorOr { val value = module.read(decode(a0) { option { nfcOptions() } }); encode { option(value) { nfcTag(it) } } }
     }
 
     @JvmStatic
     fun write(a0: ByteArray, a1: ByteArray, context: Long, done: Long) = calls.launch(context, done) {
-        nfcErrorOr { val value = module.write(decode(a0) { list { newRecord() } }, decode(a1) { option { writeOptions() } }); encode { nfcTag(value) } }
+        nfcErrorOr { val value = module.write(decode(a0) { list { newRecord() } }, decode(a1) { option { writeOptions() } }); encode { option(value) { nfcTag(it) } } }
     }
 
     @JvmStatic
     fun open(a0: ByteArray, context: Long, done: Long) = calls.launch(context, done) {
-        nfcErrorOr { val value = module.open(decode(a0) { option { nfcOptions() } }); encode { nfcTag(value) } }
+        nfcErrorOr { val value = module.open(decode(a0) { option { nfcOptions() } }); encode { option(value) { nfcTag(it) } } }
     }
 
     @JvmStatic

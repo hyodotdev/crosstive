@@ -68,12 +68,12 @@ public func cts_speech_resume(_ context: UnsafeMutableRawPointer?, _ done: Abi.D
     }
 }
 
-@_cdecl("cts_speech_speaking")
-public func cts_speech_speaking(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
+@_cdecl("cts_speech_is_speaking")
+public func cts_speech_is_speaking(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
     calls.start {
         guard let module = completion.module(instance) else { return }
-        completion.resolve(await module.speaking())
+        completion.resolve(await module.isSpeaking())
     }
 }
 

@@ -8,7 +8,7 @@ public enum AppIconError: Error, Equatable, Sendable {
     /// The app came with no icon of this name.
     case notFound
     /// The app is not on screen.
-    case notVisible
+    case busy
     /// The system reported a failure.
     ///
     /// - `message`: What the system reported.
@@ -19,7 +19,7 @@ extension AppIconError: Wire {
     public init(from reader: inout WireReader) throws {
         switch try UInt32(from: &reader) {
         case 0: self = .notFound
-        case 1: self = .notVisible
+        case 1: self = .busy
         case 2:
             self = .failed(
                 message: try String(from: &reader)
@@ -32,7 +32,7 @@ extension AppIconError: Wire {
         switch self {
         case .notFound:
             UInt32(0).write(to: &writer)
-        case .notVisible:
+        case .busy:
             UInt32(1).write(to: &writer)
         case let .failed(message):
             UInt32(2).write(to: &writer)

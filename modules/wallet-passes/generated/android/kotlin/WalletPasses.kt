@@ -19,7 +19,7 @@ sealed class WalletPassesError : Exception() {
     /** The app is not on screen, or a pass shows already. */
     class Busy : WalletPassesError()
     /** A pass could not be read, or is not signed as the wallet needs it. */
-    class InvalidPass(
+    class InvalidInput(
         /** What is wrong with it. */
         override val message: String,
     ) : WalletPassesError()
@@ -77,7 +77,7 @@ internal fun WireWriter.walletPassesError(value: WalletPassesError) {
         is WalletPassesError.Busy -> {
             i32(1)
         }
-        is WalletPassesError.InvalidPass -> {
+        is WalletPassesError.InvalidInput -> {
             i32(2)
             string(value.message)
         }
@@ -91,7 +91,7 @@ internal fun WireWriter.walletPassesError(value: WalletPassesError) {
 internal fun WireReader.walletPassesError(): WalletPassesError = when (i32()) {
     0 -> WalletPassesError.Unavailable()
     1 -> WalletPassesError.Busy()
-    2 -> WalletPassesError.InvalidPass(
+    2 -> WalletPassesError.InvalidInput(
         message = string(),
     )
     3 -> WalletPassesError.Failed(

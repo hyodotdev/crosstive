@@ -97,7 +97,7 @@ const broker = await Sockets.connect("broker.example.com", 8883, {
 ```
 
 A certificate that the phone does not trust, such as one the device made itself,
-fails with `not-trusted`. A connection that breaks later fails with `closed`, with TLS or
+fails with `untrusted`. A connection that breaks later fails with `closed`, with TLS or
 without.
 
 ## Let other devices connect
@@ -161,7 +161,7 @@ to wait: it then returns `null`.
 - `group` receives what is sent to a multicast group, such as `239.255.255.250`.
 
 Both want Apple's permission on a real iPhone: ask Apple for the multicast
-entitlement, and without it `send` fails with `unreachable` or nothing comes.
+entitlement, and without it `send` fails with `network` or nothing comes.
 
 ## Platform notes
 
@@ -169,7 +169,7 @@ entitlement, and without it `send` fails with `unreachable` or nothing comes.
   leaves the screen, and Android when it needs the memory. Connect again when the
   app comes back.
 - **When the user refuses the local network** on iOS, `connect` fails with
-  `not-allowed` after `timeoutMs`. Until then the question may still be open, which
+  `permission-denied` after `timeoutMs`. Until then the question may still be open, which
   iOS does not tell. The user changes the answer in the settings of the app.
 - **When the app's JavaScript starts again**, everything open is closed, also a
   connection that was only about to open.

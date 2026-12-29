@@ -35,7 +35,7 @@ Reading the clipboard is visible to the user; finding out what it holds is not.
 So call `contents` to decide whether to show a Paste button, and read only
 when the user taps it. On iOS the user can also set the app to "Allow" or
 "Deny" pasting from other apps under **Settings > Apps > (your app) > Paste
-from Other Apps**; "Deny" makes every read fail with `not-allowed`.
+from Other Apps**; "Deny" makes every read fail with `permission-denied`.
 
 ## A Paste button
 
@@ -77,7 +77,7 @@ export function PasteCode() {
     } catch (error) {
       if (!(error instanceof ClipboardError)) throw error;
       // The user tapped "Don't Allow", or the app is not in front.
-      if (error.code !== "not-allowed") throw error;
+      if (error.code !== "permission-denied") throw error;
     }
   };
 
@@ -98,12 +98,15 @@ takes options:
 - **`sensitive: true`** marks a secret, such as a password or a one-time code.
   Android 13 and later hide it in the preview they show. iOS keeps it off the
   user's other devices (Universal Clipboard).
-- **`expiresAfterMs`** removes it after that many milliseconds on iOS. Android
+- **`expiresAfterMsIOS`** removes it after that many milliseconds on iOS. Android
   and the web keep it until something else is copied. A negative number fails
-  with `failed` on iOS.
+  with `invalid-input` on iOS.
 
 ```ts
-await Clipboard.setText(password, { sensitive: true, expiresAfterMs: 60_000 });
+await Clipboard.setText(password, {
+  sensitive: true,
+  expiresAfterMsIOS: 60_000,
+});
 ```
 
 `setHtml(html, text, options)` puts both forms on the clipboard: an app that
@@ -114,7 +117,7 @@ text field takes `text`.
 
 `setImage(uri, options)` copies the picture of a `file://` URI, such as one
 from [ImagePicker](/modules/image-picker). A file that is missing or holds no
-picture fails with `image-unreadable`.
+picture fails with `unreadable`.
 
 `image()` returns the picture on the clipboard as a PNG file, turned upright,
 with its size in pixels, or `null` when there is none. It is written to the
@@ -143,11 +146,12 @@ active, as the Paste button above does. It never fires on the web.
 
 ## Errors
 
-| Code               | When                                                                                                                                          |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `not-allowed`      | The user refused the paste prompt or denied pasting in Settings (iOS), the app is not in front (Android 10 and later), or the browser refused |
-| `image-unreadable` | `setImage` got a file that is missing or holds no picture                                                                                     |
-| `failed`           | The system reported a failure; `message` says what it reported                                                                                |
+| Code                | When                                                                                                                                          |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `permission-denied` | The user refused the paste prompt or denied pasting in Settings (iOS), the app is not in front (Android 10 and later), or the browser refused |
+| `unreadable`        | `setImage` got a file that is missing or holds no picture                                                                                     |
+| `invalid-input`     | `expiresAfterMsIOS` is below `0`                                                                                                              |
+| `failed`            | The system reported a failure; `message` says what it reported                                                                                |
 
 ## Platform notes
 
@@ -157,7 +161,7 @@ active, as the Paste button above does. It never fires on the web.
   than PNG or JPEG is also put on the clipboard as PNG, within 4096 pixels,
   so every app can paste it.
 - **Android** reads the clipboard only while the app is in front, from Android
-  10; in the background every read fails with `not-allowed`. `setImage` also
+  10; in the background every read fails with `permission-denied`. `setImage` also
   accepts a `content://` URI and copies the file as it is, at full size. The
   copied picture stays in the app's files until the next `setImage` or
   `clear`, so other apps can paste it later.
@@ -169,7 +173,7 @@ active, as the Paste button above does. It never fires on the web.
   - Reading asks the user. Chromium asks once for the page; Firefox and Safari
     show a Paste button next to the pointer each time.
   - `contents` works only in Chromium after the user let the page read;
-    otherwise it rejects with `not-allowed`, because a browser shows the types
+    otherwise it rejects with `permission-denied`, because a browser shows the types
     only by reading.
   - `html` returns the HTML the browser cleaned, which may start with a
     `<meta charset>` tag.

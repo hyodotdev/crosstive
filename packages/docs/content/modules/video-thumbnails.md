@@ -12,10 +12,10 @@ npx crosstive add video-thumbnails image-picker
 import { ImagePicker } from "@crosstive/image-picker";
 import { VideoThumbnails } from "@crosstive/video-thumbnails";
 
-const [video] = await ImagePicker.pick("videos", 1); // undefined when closed
+const [video] = await ImagePicker.pick({ media: "videos", limit: 1 }); // undefined when closed
 if (video) {
   const { uri, width, height } = await VideoThumbnails.generate(video.uri, {
-    timeMs: 1000,
+    positionMs: 1000,
     maxSize: 480,
   });
 }
@@ -39,7 +39,7 @@ export function Poster() {
 
   const choose = async () => {
     try {
-      const [video] = await ImagePicker.pick("videos", 1);
+      const [video] = await ImagePicker.pick({ media: "videos", limit: 1 });
       if (!video) return; // the user closed the picker
       const frame = await VideoThumbnails.generate(video.uri, { maxSize: 640 });
       setPoster(frame.uri);
@@ -67,7 +67,7 @@ Upload the picture like any file: `fetch(frame.uri)` gives its bytes.
 A JPEG in the cache directory, which the system may clear, so upload or move
 it. It is turned upright, and `width` and `height` are as shown. `maxSize`
 limits the longest side and never makes the picture larger than the video.
-Without `timeMs` the picture is the first frame, a time past the end gives one
+Without `positionMs` the picture is the first frame, a time past the end gives one
 near the end, and `quality` is `0.8` unless
 you set it.
 
@@ -76,7 +76,7 @@ be opened, or holds only sound fails with `unreadable`.
 
 ## Platform notes
 
-- **iOS, Apple TV, and Android take the key frame nearest to `timeMs`**, which
+- **iOS, Apple TV, and Android take the key frame nearest to `positionMs`**, which
   can be a second or two away from it. The web seeks to the time itself.
 - **Android reads an `https://` video only when the server allows requests for
   a part of a file**, which most do.

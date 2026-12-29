@@ -5,19 +5,16 @@ import Foundation
 
 /// How to follow the device.
 public struct TrackingOptions: Equatable, Sendable {
-    /// The title of the notification that Android shows while it goes on.
-    public var notificationTitle: String
-    /// Its text.
-    public var notificationText: String?
+    /// The notification that Android shows while it goes on.
+    public var notificationAndroid: TrackingNotification
     /// How exact the positions are. `Balanced` unless set.
     public var accuracy: TrackingAccuracy?
     /// Meters the device moves before `moved` reports it again. `10` unless
     /// set.
     public var distance: Double?
 
-    public init(notificationTitle: String, notificationText: String?, accuracy: TrackingAccuracy?, distance: Double?) {
-        self.notificationTitle = notificationTitle
-        self.notificationText = notificationText
+    public init(notificationAndroid: TrackingNotification, accuracy: TrackingAccuracy?, distance: Double?) {
+        self.notificationAndroid = notificationAndroid
         self.accuracy = accuracy
         self.distance = distance
     }
@@ -25,17 +22,40 @@ public struct TrackingOptions: Equatable, Sendable {
 
 extension TrackingOptions: Wire {
     public init(from reader: inout WireReader) throws {
-        notificationTitle = try String(from: &reader)
-        notificationText = try Optional<String>(from: &reader)
+        notificationAndroid = try TrackingNotification(from: &reader)
         accuracy = try Optional<TrackingAccuracy>(from: &reader)
         distance = try Optional<Double>(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
-        notificationTitle.write(to: &writer)
-        notificationText.write(to: &writer)
+        notificationAndroid.write(to: &writer)
         accuracy.write(to: &writer)
         distance.write(to: &writer)
+    }
+}
+
+/// What the user reads while Android tells the app where the device is.
+public struct TrackingNotification: Equatable, Sendable {
+    /// The title.
+    public var title: String
+    /// The text below it.
+    public var text: String?
+
+    public init(title: String, text: String?) {
+        self.title = title
+        self.text = text
+    }
+}
+
+extension TrackingNotification: Wire {
+    public init(from reader: inout WireReader) throws {
+        title = try String(from: &reader)
+        text = try Optional<String>(from: &reader)
+    }
+
+    public func write(to writer: inout WireWriter) {
+        title.write(to: &writer)
+        text.write(to: &writer)
     }
 }
 
@@ -55,16 +75,16 @@ public struct TrackedPosition: Equatable, Sendable {
     /// known.
     public var course: Double?
     /// When the device was there, in milliseconds since 1970.
-    public var time: Double
+    public var at: Double
 
-    public init(latitude: Double, longitude: Double, accuracy: Double, altitude: Double?, speed: Double?, course: Double?, time: Double) {
+    public init(latitude: Double, longitude: Double, accuracy: Double, altitude: Double?, speed: Double?, course: Double?, at: Double) {
         self.latitude = latitude
         self.longitude = longitude
         self.accuracy = accuracy
         self.altitude = altitude
         self.speed = speed
         self.course = course
-        self.time = time
+        self.at = at
     }
 }
 
@@ -76,7 +96,7 @@ extension TrackedPosition: Wire {
         altitude = try Optional<Double>(from: &reader)
         speed = try Optional<Double>(from: &reader)
         course = try Optional<Double>(from: &reader)
-        time = try Double(from: &reader)
+        at = try Double(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
@@ -86,7 +106,7 @@ extension TrackedPosition: Wire {
         altitude.write(to: &writer)
         speed.write(to: &writer)
         course.write(to: &writer)
-        time.write(to: &writer)
+        at.write(to: &writer)
     }
 }
 
@@ -133,12 +153,12 @@ public struct AreaCrossing: Equatable, Sendable {
     /// `true` when it entered, `false` when it left.
     public var entered: Bool
     /// When, in milliseconds since 1970.
-    public var time: Double
+    public var at: Double
 
-    public init(id: String, entered: Bool, time: Double) {
+    public init(id: String, entered: Bool, at: Double) {
         self.id = id
         self.entered = entered
-        self.time = time
+        self.at = at
     }
 }
 
@@ -146,18 +166,18 @@ extension AreaCrossing: Wire {
     public init(from reader: inout WireReader) throws {
         id = try String(from: &reader)
         entered = try Bool(from: &reader)
-        time = try Double(from: &reader)
+        at = try Double(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
         id.write(to: &writer)
         entered.write(to: &writer)
-        time.write(to: &writer)
+        at.write(to: &writer)
     }
 }
 
 /// When the app may read the location.
-public enum BackgroundLocationAccess: Equatable, Sendable {
+public enum BackgroundLocationPermission: Equatable, Sendable {
     /// Always, also when the app is closed.
     case always
     /// While the app is on screen, and while `start` goes on.
@@ -168,14 +188,14 @@ public enum BackgroundLocationAccess: Equatable, Sendable {
     case notAsked
 }
 
-extension BackgroundLocationAccess: Wire {
+extension BackgroundLocationPermission: Wire {
     public init(from reader: inout WireReader) throws {
         switch try UInt32(from: &reader) {
         case 0: self = .always
         case 1: self = .whileInUse
         case 2: self = .denied
         case 3: self = .notAsked
-        default: throw WireError("unknown `BackgroundLocationAccess` variant")
+        default: throw WireError("unknown `BackgroundLocationPermission` variant")
         }
     }
 
@@ -230,14 +250,14 @@ public enum BackgroundLocationError: Error, Equatable, Sendable {
     /// The user did not allow what the call needs.
     case permissionDenied
     /// `start` was called while the app is not on screen.
-    case notVisible
+    case busy
     /// Location is turned off, or the device has no source for it.
     case unavailable
     /// An area is not valid, or there are more than the system takes: 20 on
     /// iOS, 100 on Android.
     ///
     /// - `message`: Which one, and why.
-    case invalidArea(message: String)
+    case invalidInput(message: String)
     /// The system reported a failure.
     ///
     /// - `message`: What it reported.
@@ -248,10 +268,10 @@ extension BackgroundLocationError: Wire {
     public init(from reader: inout WireReader) throws {
         switch try UInt32(from: &reader) {
         case 0: self = .permissionDenied
-        case 1: self = .notVisible
+        case 1: self = .busy
         case 2: self = .unavailable
         case 3:
-            self = .invalidArea(
+            self = .invalidInput(
                 message: try String(from: &reader)
             )
         case 4:
@@ -266,11 +286,11 @@ extension BackgroundLocationError: Wire {
         switch self {
         case .permissionDenied:
             UInt32(0).write(to: &writer)
-        case .notVisible:
+        case .busy:
             UInt32(1).write(to: &writer)
         case .unavailable:
             UInt32(2).write(to: &writer)
-        case let .invalidArea(message):
+        case let .invalidInput(message):
             UInt32(3).write(to: &writer)
             message.write(to: &writer)
         case let .failed(message):
@@ -296,10 +316,10 @@ public protocol BackgroundLocationSpec: AnyObject {
     /// Asks for the location all the time, and returns the answer. The user
     /// must have allowed the location while the app is in use before, or is
     /// asked for that first. Android 11 and later opens the settings.
-    func requestPermission() async -> BackgroundLocationAccess
+    func requestPermission() async -> BackgroundLocationPermission
 
     /// Returns the access without asking.
-    func permission() async -> BackgroundLocationAccess
+    func permission() async -> BackgroundLocationPermission
 
     /// Follows the device until `stop`, also in the background, and reports it
     /// with `moved`. Call it while the app is on screen: `WhileInUse` is enough
@@ -310,7 +330,7 @@ public protocol BackgroundLocationSpec: AnyObject {
     func stop() async
 
     /// Whether `start` still follows the device.
-    func tracking() async -> Bool
+    func isTracking() async -> Bool
 
     /// The device moved. Listen in a file that `index.js` imports, not in a
     /// component: no screen exists in the background. A listener first gets the

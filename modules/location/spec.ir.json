@@ -28,7 +28,7 @@
       ],
       "returns": {
         "kind": "enum",
-        "name": "LocationAccess"
+        "name": "LocationPermission"
       },
       "requires": [
         {
@@ -52,11 +52,11 @@
       "params": [],
       "returns": {
         "kind": "enum",
-        "name": "LocationAccess"
+        "name": "LocationPermission"
       }
     },
     {
-      "name": "precise",
+      "name": "is_precise",
       "kind": "async",
       "docs": "Whether the app gets the exact position rather than an area of a few\nkilometers. The user chooses, also later in the settings.",
       "params": [],
@@ -65,7 +65,7 @@
       }
     },
     {
-      "name": "services_enabled",
+      "name": "is_turned_on",
       "kind": "async",
       "docs": "Whether location is turned on for the device. Browsers answer whether\nthe page may use it at all.",
       "params": [],
@@ -309,7 +309,7 @@
           "docs": "The direction of the movement, in degrees clockwise from north, when\nknown."
         },
         {
-          "name": "time",
+          "name": "at",
           "type": {
             "kind": "f64"
           },
@@ -530,7 +530,7 @@
   ],
   "enums": [
     {
-      "name": "LocationAccess",
+      "name": "LocationPermission",
       "docs": "Whether the app may read the location.",
       "variants": [
         {
@@ -591,7 +591,7 @@
         },
         {
           "name": "Unavailable",
-          "docs": "The device could not find its position, or location is off."
+          "docs": "The device could not find its position, location is off, or the device\nhas no address lookup."
         },
         {
           "name": "Network",

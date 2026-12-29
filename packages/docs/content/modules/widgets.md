@@ -32,7 +32,7 @@ export async function showSteps(steps: number, goal: number) {
   await Widgets.show("Steps", [
     {
       rows: [
-        { items: [{ symbol: "figure.walk", color: "#2B8A3E" }] },
+        { items: [{ symbolIOS: "figure.walk", color: "#2B8A3E" }] },
         { items: [{ text: steps.toLocaleString(), size: 34, weight: "bold" }] },
         { items: [{ text: `of ${goal.toLocaleString()} steps` }] },
         {
@@ -75,13 +75,13 @@ build adds each widget to the manifest.
 A widget shows a _face_: rows from top to bottom, each with items beside each other. An item is one of
 these:
 
-| Item                 | What it is                                                                                                                          |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `text`               | A text on one line, or on as many as `lines` says                                                                                   |
-| `symbol`             | An [SF Symbol](https://developer.apple.com/sf-symbols/) on iOS. Set `imageUri` beside it for Android, which leaves it out otherwise |
-| `imageUri`           | A picture, from a file or an `https` address                                                                                        |
-| `untilMs`, `sinceMs` | A time that counts down to one moment, or up from another, by itself                                                                |
-| `progress`           | A bar from `0` to `1`, or a ring with `ring: true`                                                                                  |
+| Item             | What it is                                                                                                                          |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `text`           | A text on one line, or on as many as `lines` says                                                                                   |
+| `symbolIOS`      | An [SF Symbol](https://developer.apple.com/sf-symbols/) on iOS. Set `imageUri` beside it for Android, which leaves it out otherwise |
+| `imageUri`       | A picture, from a file or an `https` address                                                                                        |
+| `until`, `since` | A time that counts down to one moment, or up from another, by itself                                                                |
+| `progress`       | A bar from `0` to `1`, or a ring with `ring: true`                                                                                  |
 
 Each takes a `size`, a `color`, and a `colorDark` for dark mode; texts and symbols also take a `weight`. Without
 a color, the widget follows the system in light and dark mode.
@@ -141,7 +141,7 @@ await Widgets.show("Steps", [
 
 ## Plan ahead
 
-A face with `fromMs` takes over at that time, without the app. Hand over the whole day at once, and the widget
+A face with `from` takes over at that time, without the app. Hand over the whole day at once, and the widget
 is right even when nobody opens the app.
 
 ```ts
@@ -150,10 +150,10 @@ import { Widgets, type WidgetFace } from "@crosstive/widgets";
 type Meeting = { title: string; startsAt: Date; endsAt: Date };
 
 const during = ({ title, startsAt, endsAt }: Meeting): WidgetFace => ({
-  fromMs: startsAt.getTime(),
+  from: startsAt.getTime(),
   rows: [
     { items: [{ text: title, weight: "bold", lines: 2 }] },
-    { items: [{ text: "ends in" }, { untilMs: endsAt.getTime() }] },
+    { items: [{ text: "ends in" }, { until: endsAt.getTime() }] },
   ],
 });
 
@@ -162,7 +162,7 @@ const free: WidgetFace = { rows: [{ items: [{ text: "Nothing planned" }] }] };
 export async function showDay(meetings: Meeting[]) {
   const faces = meetings.flatMap((meeting) => [
     during(meeting),
-    { ...free, fromMs: meeting.endsAt.getTime() },
+    { ...free, from: meeting.endsAt.getTime() },
   ]);
   await Widgets.show("Agenda", [free, ...faces]);
 }
@@ -211,10 +211,10 @@ so call `show` before it.
 
 ## Platform notes
 
-- **iOS** has these widgets from iOS 16; before that every call throws `unsupported`. The system redraws a
+- **iOS** has these widgets from iOS 16; before that every call throws `unavailable`. The system redraws a
   widget at once while the app is in front. In the background it allows some 40 to 70 changes a day, so plan
   ahead where you can.
-- **Android** changes the face at the time of `fromMs`, or some minutes later when the phone sleeps. A
+- **Android** changes the face at the time of `from`, or some minutes later when the phone sleeps. A
   countdown can run below zero for as long. Before Android 12, a bar keeps the system's color and height,
   and a widget takes the colors for dark mode only when it is drawn next, such as at the next `show`.
 - **A widget runs no JavaScript.** A tap opens the app.

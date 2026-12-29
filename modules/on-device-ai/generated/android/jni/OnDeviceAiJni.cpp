@@ -17,11 +17,11 @@ struct Bridge {
   jmethodID javaScriptStopped;
   jmethodID availability_;
   jmethodID prepare_;
-  jmethodID downloadProgressSubscribe;
-  jmethodID downloadProgressUnsubscribe;
+  jmethodID downloadProgressedSubscribe;
+  jmethodID downloadProgressedUnsubscribe;
   jmethodID generate_;
-  jmethodID textSubscribe;
-  jmethodID textUnsubscribe;
+  jmethodID textChangedSubscribe;
+  jmethodID textChangedUnsubscribe;
   jmethodID generateJson_;
   jmethodID summarize_;
   jmethodID rewrite_;
@@ -43,11 +43,11 @@ const Bridge &bridge(JNIEnv *env) {
         env->GetStaticMethodID(cls, "javaScriptStopped", "()V"),
         env->GetStaticMethodID(cls, "availability", "(JJ)V"),
         env->GetStaticMethodID(cls, "prepare", "(JJ)V"),
-        env->GetStaticMethodID(cls, "downloadProgressSubscribe", "(JJ)V"),
-        env->GetStaticMethodID(cls, "downloadProgressUnsubscribe", "(J)V"),
+        env->GetStaticMethodID(cls, "downloadProgressedSubscribe", "(JJ)V"),
+        env->GetStaticMethodID(cls, "downloadProgressedUnsubscribe", "(J)V"),
         env->GetStaticMethodID(cls, "generate", "([B[BJJ)V"),
-        env->GetStaticMethodID(cls, "textSubscribe", "(JJ)V"),
-        env->GetStaticMethodID(cls, "textUnsubscribe", "(J)V"),
+        env->GetStaticMethodID(cls, "textChangedSubscribe", "(JJ)V"),
+        env->GetStaticMethodID(cls, "textChangedUnsubscribe", "(J)V"),
         env->GetStaticMethodID(cls, "generateJson", "([B[B[BJJ)V"),
         env->GetStaticMethodID(cls, "summarize", "([B[BJJ)V"),
         env->GetStaticMethodID(cls, "rewrite", "([B[BJJ)V"),
@@ -103,19 +103,19 @@ void cts_on_device_ai_prepare(void *cts_context, void (*cts_done)(void *, int32_
   }
 }
 
-int32_t cts_on_device_ai_download_progress_subscribe(void *cts_context, void (*cts_emit)(void *, uint8_t *, size_t), uint8_t **cts_error, size_t *cts_error_len) {
+int32_t cts_on_device_ai_download_progressed_subscribe(void *cts_context, void (*cts_emit)(void *, uint8_t *, size_t), uint8_t **cts_error, size_t *cts_error_len) {
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  env->CallStaticVoidMethod(b.cls, b.downloadProgressSubscribe, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_emit));
+  env->CallStaticVoidMethod(b.cls, b.downloadProgressedSubscribe, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_emit));
   return jni::failure(env, cts_error, cts_error_len);
 }
 
-void cts_on_device_ai_download_progress_unsubscribe(void *cts_context) {
+void cts_on_device_ai_download_progressed_unsubscribe(void *cts_context) {
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  env->CallStaticVoidMethod(b.cls, b.downloadProgressUnsubscribe, reinterpret_cast<jlong>(cts_context));
+  env->CallStaticVoidMethod(b.cls, b.downloadProgressedUnsubscribe, reinterpret_cast<jlong>(cts_context));
   env->ExceptionClear();
 }
 
@@ -134,19 +134,19 @@ void cts_on_device_ai_generate(const uint8_t *a0, size_t a0_len, const uint8_t *
   }
 }
 
-int32_t cts_on_device_ai_text_subscribe(void *cts_context, void (*cts_emit)(void *, uint8_t *, size_t), uint8_t **cts_error, size_t *cts_error_len) {
+int32_t cts_on_device_ai_text_changed_subscribe(void *cts_context, void (*cts_emit)(void *, uint8_t *, size_t), uint8_t **cts_error, size_t *cts_error_len) {
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  env->CallStaticVoidMethod(b.cls, b.textSubscribe, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_emit));
+  env->CallStaticVoidMethod(b.cls, b.textChangedSubscribe, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_emit));
   return jni::failure(env, cts_error, cts_error_len);
 }
 
-void cts_on_device_ai_text_unsubscribe(void *cts_context) {
+void cts_on_device_ai_text_changed_unsubscribe(void *cts_context) {
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  env->CallStaticVoidMethod(b.cls, b.textUnsubscribe, reinterpret_cast<jlong>(cts_context));
+  env->CallStaticVoidMethod(b.cls, b.textChangedUnsubscribe, reinterpret_cast<jlong>(cts_context));
   env->ExceptionClear();
 }
 

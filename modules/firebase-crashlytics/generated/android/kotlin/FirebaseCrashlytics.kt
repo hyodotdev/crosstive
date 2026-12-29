@@ -57,10 +57,10 @@ interface FirebaseCrashlyticsSpec {
 
     /**
      * Sets the ID that reports carry, so a user's crashes can be found.
-     * An empty text removes it. Do not use a name or an email address.
+     * `None` removes it. Do not use a name or an email address.
      */
     @Throws(FirebaseCrashlyticsError::class)
-    suspend fun setUserId(id: String)
+    suspend fun setUserId(id: String?)
 
     /** Sets values that reports carry, up to 64 keys. */
     @Throws(FirebaseCrashlyticsError::class)
@@ -76,11 +76,11 @@ interface FirebaseCrashlyticsSpec {
 
     /** Whether collection is on. */
     @Throws(FirebaseCrashlyticsError::class)
-    suspend fun collectionEnabled(): Boolean
+    suspend fun isCollectionEnabled(): Boolean
 
     /** Whether the app crashed the last time it ran. */
     @Throws(FirebaseCrashlyticsError::class)
-    suspend fun crashedLastRun(): Boolean
+    suspend fun didCrashLastRun(): Boolean
 
     /** Whether reports wait on the device because collection is off. */
     @Throws(FirebaseCrashlyticsError::class)
@@ -92,7 +92,7 @@ interface FirebaseCrashlyticsSpec {
 
     /** Deletes the waiting reports. */
     @Throws(FirebaseCrashlyticsError::class)
-    suspend fun deleteUnsentReports()
+    suspend fun removeUnsentReports()
 
     /** Crashes the app in native code, to test the setup. */
     fun crash()

@@ -143,7 +143,7 @@ void PickerPropsCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstiv
   crosstive::List<ControlOptionCodec>::write(rt, object.getProperty(rt, "options"), w, "options");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "selected"), w, "selected");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "placeholder"), w, "placeholder");
-  crosstive::Opt<PickerDisplayCodec>::write(rt, object.getProperty(rt, "display"), w, "display");
+  crosstive::Opt<PickerDisplayCodec>::write(rt, object.getProperty(rt, "displayIOS"), w, "displayIOS");
   crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "enabled"), w, "enabled");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "label"), w, "label");
 }
@@ -153,7 +153,7 @@ jsi::Value PickerPropsCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   object.setProperty(rt, "options", crosstive::List<ControlOptionCodec>::read(rt, r));
   object.setProperty(rt, "selected", crosstive::Opt<crosstive::Str>::read(rt, r));
   object.setProperty(rt, "placeholder", crosstive::Opt<crosstive::Str>::read(rt, r));
-  object.setProperty(rt, "display", crosstive::Opt<PickerDisplayCodec>::read(rt, r));
+  object.setProperty(rt, "displayIOS", crosstive::Opt<PickerDisplayCodec>::read(rt, r));
   object.setProperty(rt, "enabled", crosstive::Opt<crosstive::Bool>::read(rt, r));
   object.setProperty(rt, "label", crosstive::Opt<crosstive::Str>::read(rt, r));
   return object;
@@ -206,7 +206,7 @@ void MenuItemCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::
   crosstive::Str::write(rt, object.getProperty(rt, "title"), w, "title");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "iconIOS"), w, "iconIOS");
   crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "checked"), w, "checked");
-  crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "destructive"), w, "destructive");
+  crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "destructiveIOS"), w, "destructiveIOS");
   crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "enabled"), w, "enabled");
 }
 
@@ -216,7 +216,7 @@ jsi::Value MenuItemCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   object.setProperty(rt, "title", crosstive::Str::read(rt, r));
   object.setProperty(rt, "iconIOS", crosstive::Opt<crosstive::Str>::read(rt, r));
   object.setProperty(rt, "checked", crosstive::Opt<crosstive::Bool>::read(rt, r));
-  object.setProperty(rt, "destructive", crosstive::Opt<crosstive::Bool>::read(rt, r));
+  object.setProperty(rt, "destructiveIOS", crosstive::Opt<crosstive::Bool>::read(rt, r));
   object.setProperty(rt, "enabled", crosstive::Opt<crosstive::Bool>::read(rt, r));
   return object;
 }

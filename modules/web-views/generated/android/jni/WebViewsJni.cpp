@@ -33,12 +33,12 @@ struct Bridge {
   jmethodID webViewViewEventLoadedUnsubscribe;
   jmethodID webViewViewEventFailedSubscribe;
   jmethodID webViewViewEventFailedUnsubscribe;
-  jmethodID webViewViewEventMessageSubscribe;
-  jmethodID webViewViewEventMessageUnsubscribe;
+  jmethodID webViewViewEventMessageReceivedSubscribe;
+  jmethodID webViewViewEventMessageReceivedUnsubscribe;
   jmethodID webViewViewEventLinkLeftSubscribe;
   jmethodID webViewViewEventLinkLeftUnsubscribe;
-  jmethodID webViewViewEventDownloadSubscribe;
-  jmethodID webViewViewEventDownloadUnsubscribe;
+  jmethodID webViewViewEventDownloadStartedSubscribe;
+  jmethodID webViewViewEventDownloadStartedUnsubscribe;
   jmethodID webViewViewEventSizedSubscribe;
   jmethodID webViewViewEventSizedUnsubscribe;
 };
@@ -70,12 +70,12 @@ const Bridge &bridge(JNIEnv *env) {
         env->GetStaticMethodID(cls, "webViewViewEventLoadedUnsubscribe", "(J)V"),
         env->GetStaticMethodID(cls, "webViewViewEventFailedSubscribe", "(JJ)V"),
         env->GetStaticMethodID(cls, "webViewViewEventFailedUnsubscribe", "(J)V"),
-        env->GetStaticMethodID(cls, "webViewViewEventMessageSubscribe", "(JJ)V"),
-        env->GetStaticMethodID(cls, "webViewViewEventMessageUnsubscribe", "(J)V"),
+        env->GetStaticMethodID(cls, "webViewViewEventMessageReceivedSubscribe", "(JJ)V"),
+        env->GetStaticMethodID(cls, "webViewViewEventMessageReceivedUnsubscribe", "(J)V"),
         env->GetStaticMethodID(cls, "webViewViewEventLinkLeftSubscribe", "(JJ)V"),
         env->GetStaticMethodID(cls, "webViewViewEventLinkLeftUnsubscribe", "(J)V"),
-        env->GetStaticMethodID(cls, "webViewViewEventDownloadSubscribe", "(JJ)V"),
-        env->GetStaticMethodID(cls, "webViewViewEventDownloadUnsubscribe", "(J)V"),
+        env->GetStaticMethodID(cls, "webViewViewEventDownloadStartedSubscribe", "(JJ)V"),
+        env->GetStaticMethodID(cls, "webViewViewEventDownloadStartedUnsubscribe", "(J)V"),
         env->GetStaticMethodID(cls, "webViewViewEventSizedSubscribe", "(JJ)V"),
         env->GetStaticMethodID(cls, "webViewViewEventSizedUnsubscribe", "(J)V"),
     };
@@ -295,19 +295,19 @@ void cts_web_views_web_view_view_event_failed_unsubscribe(void *cts_context) {
   env->ExceptionClear();
 }
 
-int32_t cts_web_views_web_view_view_event_message_subscribe(void *cts_context, void (*cts_emit)(void *, uint8_t *, size_t), uint8_t **cts_error, size_t *cts_error_len) {
+int32_t cts_web_views_web_view_view_event_message_received_subscribe(void *cts_context, void (*cts_emit)(void *, uint8_t *, size_t), uint8_t **cts_error, size_t *cts_error_len) {
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  env->CallStaticVoidMethod(b.cls, b.webViewViewEventMessageSubscribe, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_emit));
+  env->CallStaticVoidMethod(b.cls, b.webViewViewEventMessageReceivedSubscribe, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_emit));
   return jni::failure(env, cts_error, cts_error_len);
 }
 
-void cts_web_views_web_view_view_event_message_unsubscribe(void *cts_context) {
+void cts_web_views_web_view_view_event_message_received_unsubscribe(void *cts_context) {
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  env->CallStaticVoidMethod(b.cls, b.webViewViewEventMessageUnsubscribe, reinterpret_cast<jlong>(cts_context));
+  env->CallStaticVoidMethod(b.cls, b.webViewViewEventMessageReceivedUnsubscribe, reinterpret_cast<jlong>(cts_context));
   env->ExceptionClear();
 }
 
@@ -327,19 +327,19 @@ void cts_web_views_web_view_view_event_link_left_unsubscribe(void *cts_context) 
   env->ExceptionClear();
 }
 
-int32_t cts_web_views_web_view_view_event_download_subscribe(void *cts_context, void (*cts_emit)(void *, uint8_t *, size_t), uint8_t **cts_error, size_t *cts_error_len) {
+int32_t cts_web_views_web_view_view_event_download_started_subscribe(void *cts_context, void (*cts_emit)(void *, uint8_t *, size_t), uint8_t **cts_error, size_t *cts_error_len) {
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  env->CallStaticVoidMethod(b.cls, b.webViewViewEventDownloadSubscribe, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_emit));
+  env->CallStaticVoidMethod(b.cls, b.webViewViewEventDownloadStartedSubscribe, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_emit));
   return jni::failure(env, cts_error, cts_error_len);
 }
 
-void cts_web_views_web_view_view_event_download_unsubscribe(void *cts_context) {
+void cts_web_views_web_view_view_event_download_started_unsubscribe(void *cts_context) {
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  env->CallStaticVoidMethod(b.cls, b.webViewViewEventDownloadUnsubscribe, reinterpret_cast<jlong>(cts_context));
+  env->CallStaticVoidMethod(b.cls, b.webViewViewEventDownloadStartedUnsubscribe, reinterpret_cast<jlong>(cts_context));
   env->ExceptionClear();
 }
 

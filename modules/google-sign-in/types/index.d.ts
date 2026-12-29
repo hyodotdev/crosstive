@@ -29,7 +29,7 @@ export interface GoogleUser {
   /** Family name. */
   familyName: string | null;
   /** URL of the profile photo. */
-  photoUrl: string | null;
+  profileImageUrl: string | null;
 }
 
 /** Code of a {@link GoogleSignInError}. */
@@ -47,7 +47,7 @@ export type GoogleSignInErrorCode =
    */
   | 'unavailable'
   /** No account is signed in on this device. Sign in first. */
-  | 'signed-out'
+  | 'not-signed-in'
   /** The network could not be reached. */
   | 'network'
   /** Google reported a failure. */
@@ -91,14 +91,14 @@ export interface GoogleSignInModule {
    * Takes back what the user allowed the app, and signs out. Google asks
    * again at the next sign-in. Call it when the user deletes their account.
    * It is about the account that signed in last on this device, and fails
-   * with `"signed-out"` when there is none.
+   * with `"not-signed-in"` when there is none.
    *
    * Available on Android and iOS only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
    *
    * @throws {GoogleSignInError}
    */
-  revoke(): Promise<void>;
+  unlink(): Promise<void>;
 }
 
 /**

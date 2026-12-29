@@ -47,7 +47,7 @@ export function UpdateButton() {
 
   useEffect(() => {
     if (Platform.OS !== "android") return;
-    const subscription = InAppUpdates.onProgress((progress) =>
+    const subscription = InAppUpdates.onProgressed((progress) =>
       setIsReady(progress === "downloaded"),
     );
     const start = async () => {
@@ -73,7 +73,7 @@ An update can finish downloading after the app was closed. `check` then
 returns it with the state `downloaded`, ready to install. The state
 `interrupted` means an immediate update did not finish: start it again.
 
-`onProgress` reports `downloaded`, `canceled`, or `failed`, and nothing while the
+`onProgressed` reports `downloaded`, `cancelled`, or `failed`, and nothing while the
 update downloads.
 
 ## Platform notes
@@ -81,4 +81,4 @@ update downloads.
 - **Only an app installed from Google Play can check.** In a development
   build `check` fails with `failed` or returns `null`.
 - **Other platforms have no such API:** every call rejects with `unavailable`,
-  and `onProgress` never fires.
+  and `onProgressed` never fires.

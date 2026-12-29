@@ -24,8 +24,8 @@ public struct PickOptions: Equatable, Sendable {
     public var hour24: Bool?
     /// Steps between minutes the user can choose: a divisor of 60 up to
     /// `30`, such as `5` or `15`. `1` unless set. Only iOS applies it;
-    /// every platform rejects another value with `InvalidValue`.
-    public var minuteInterval: UInt32?
+    /// every platform rejects another value with `InvalidInput`.
+    public var minuteIntervalIOS: UInt32?
     /// Text above the picker. A browser shows none.
     public var title: String?
     /// Text of the button that confirms. The system's unless set, and always
@@ -34,21 +34,21 @@ public struct PickOptions: Equatable, Sendable {
     /// Text of the button that cancels. The system's unless set, and always
     /// in a browser.
     public var cancelText: String?
-    /// Light or dark. The app's appearance unless set.
-    public var appearance: PickerAppearance?
+    /// Whether it is dark, light with `false`. The app's appearance unless set.
+    public var dark: Bool?
 
-    public init(mode: DateMode?, value: String?, minimum: String?, maximum: String?, locale: String?, hour24: Bool?, minuteInterval: UInt32?, title: String?, confirmText: String?, cancelText: String?, appearance: PickerAppearance?) {
+    public init(mode: DateMode?, value: String?, minimum: String?, maximum: String?, locale: String?, hour24: Bool?, minuteIntervalIOS: UInt32?, title: String?, confirmText: String?, cancelText: String?, dark: Bool?) {
         self.mode = mode
         self.value = value
         self.minimum = minimum
         self.maximum = maximum
         self.locale = locale
         self.hour24 = hour24
-        self.minuteInterval = minuteInterval
+        self.minuteIntervalIOS = minuteIntervalIOS
         self.title = title
         self.confirmText = confirmText
         self.cancelText = cancelText
-        self.appearance = appearance
+        self.dark = dark
     }
 }
 
@@ -60,11 +60,11 @@ extension PickOptions: Wire {
         maximum = try Optional<String>(from: &reader)
         locale = try Optional<String>(from: &reader)
         hour24 = try Optional<Bool>(from: &reader)
-        minuteInterval = try Optional<UInt32>(from: &reader)
+        minuteIntervalIOS = try Optional<UInt32>(from: &reader)
         title = try Optional<String>(from: &reader)
         confirmText = try Optional<String>(from: &reader)
         cancelText = try Optional<String>(from: &reader)
-        appearance = try Optional<PickerAppearance>(from: &reader)
+        dark = try Optional<Bool>(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
@@ -74,11 +74,11 @@ extension PickOptions: Wire {
         maximum.write(to: &writer)
         locale.write(to: &writer)
         hour24.write(to: &writer)
-        minuteInterval.write(to: &writer)
+        minuteIntervalIOS.write(to: &writer)
         title.write(to: &writer)
         confirmText.write(to: &writer)
         cancelText.write(to: &writer)
-        appearance.write(to: &writer)
+        dark.write(to: &writer)
     }
 }
 
@@ -91,7 +91,7 @@ public struct DatePickerViewProps: Equatable, Sendable {
     /// `DateTime` and shows the date.
     public var mode: DateMode?
     /// How iOS draws the picker. `Wheels` unless set.
-    public var display: PickerDisplay?
+    public var displayIOS: PickerDisplay?
     /// The earliest value the user can choose.
     public var minimum: String?
     /// The latest value the user can choose.
@@ -104,26 +104,26 @@ public struct DatePickerViewProps: Equatable, Sendable {
     public var hour24: Bool?
     /// Steps between minutes, a divisor of 60 up to `30`. `1` unless set.
     /// Only iOS applies it.
-    public var minuteInterval: UInt32?
+    public var minuteIntervalIOS: UInt32?
     /// Color of the chosen day and the controls, as `#RRGGBB`. iOS and the
     /// web.
     public var accentColor: String?
-    /// Light or dark. The app's appearance unless set.
-    public var appearance: PickerAppearance?
+    /// Whether it is dark, light with `false`. The app's appearance unless set.
+    public var dark: Bool?
     /// Whether the user can change the value. `true` unless set.
     public var enabled: Bool?
 
-    public init(value: String, mode: DateMode?, display: PickerDisplay?, minimum: String?, maximum: String?, locale: String?, hour24: Bool?, minuteInterval: UInt32?, accentColor: String?, appearance: PickerAppearance?, enabled: Bool?) {
+    public init(value: String, mode: DateMode?, displayIOS: PickerDisplay?, minimum: String?, maximum: String?, locale: String?, hour24: Bool?, minuteIntervalIOS: UInt32?, accentColor: String?, dark: Bool?, enabled: Bool?) {
         self.value = value
         self.mode = mode
-        self.display = display
+        self.displayIOS = displayIOS
         self.minimum = minimum
         self.maximum = maximum
         self.locale = locale
         self.hour24 = hour24
-        self.minuteInterval = minuteInterval
+        self.minuteIntervalIOS = minuteIntervalIOS
         self.accentColor = accentColor
-        self.appearance = appearance
+        self.dark = dark
         self.enabled = enabled
     }
 }
@@ -132,28 +132,28 @@ extension DatePickerViewProps: Wire {
     public init(from reader: inout WireReader) throws {
         value = try String(from: &reader)
         mode = try Optional<DateMode>(from: &reader)
-        display = try Optional<PickerDisplay>(from: &reader)
+        displayIOS = try Optional<PickerDisplay>(from: &reader)
         minimum = try Optional<String>(from: &reader)
         maximum = try Optional<String>(from: &reader)
         locale = try Optional<String>(from: &reader)
         hour24 = try Optional<Bool>(from: &reader)
-        minuteInterval = try Optional<UInt32>(from: &reader)
+        minuteIntervalIOS = try Optional<UInt32>(from: &reader)
         accentColor = try Optional<String>(from: &reader)
-        appearance = try Optional<PickerAppearance>(from: &reader)
+        dark = try Optional<Bool>(from: &reader)
         enabled = try Optional<Bool>(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
         value.write(to: &writer)
         mode.write(to: &writer)
-        display.write(to: &writer)
+        displayIOS.write(to: &writer)
         minimum.write(to: &writer)
         maximum.write(to: &writer)
         locale.write(to: &writer)
         hour24.write(to: &writer)
-        minuteInterval.write(to: &writer)
+        minuteIntervalIOS.write(to: &writer)
         accentColor.write(to: &writer)
-        appearance.write(to: &writer)
+        dark.write(to: &writer)
         enabled.write(to: &writer)
     }
 }
@@ -242,54 +242,27 @@ extension PickerDisplay: Wire {
     }
 }
 
-/// Light or dark.
-public enum PickerAppearance: Equatable, Sendable {
-    /// Dark text on a light background.
-    case light
-    /// Light text on a dark background.
-    case dark
-}
-
-extension PickerAppearance: Wire {
-    public init(from reader: inout WireReader) throws {
-        switch try UInt32(from: &reader) {
-        case 0: self = .light
-        case 1: self = .dark
-        default: throw WireError("unknown `PickerAppearance` variant")
-        }
-    }
-
-    public func write(to writer: inout WireWriter) {
-        switch self {
-        case .light:
-            UInt32(0).write(to: &writer)
-        case .dark:
-            UInt32(1).write(to: &writer)
-        }
-    }
-}
-
 /// Why a DatePicker operation failed.
 public enum DatePickerError: Error, Equatable, Sendable {
     /// The app is not on screen, or a picker is already open.
     case busy
     /// The browser opens a picker only from the user's tap or key press,
     /// and `pick` was called outside one.
-    case notAllowed
+    case unavailable
     /// A value is not in the form of its mode, `minimum` is after
-    /// `maximum`, or `minute_interval` is not a divisor of 60 up to `30`.
+    /// `maximum`, or `minute_interval_ios` is not a divisor of 60 up to `30`.
     ///
     /// - `message`: Which value, and why.
-    case invalidValue(message: String)
+    case invalidInput(message: String)
 }
 
 extension DatePickerError: Wire {
     public init(from reader: inout WireReader) throws {
         switch try UInt32(from: &reader) {
         case 0: self = .busy
-        case 1: self = .notAllowed
+        case 1: self = .unavailable
         case 2:
-            self = .invalidValue(
+            self = .invalidInput(
                 message: try String(from: &reader)
             )
         default: throw WireError("unknown `DatePickerError` variant")
@@ -300,9 +273,9 @@ extension DatePickerError: Wire {
         switch self {
         case .busy:
             UInt32(0).write(to: &writer)
-        case .notAllowed:
+        case .unavailable:
             UInt32(1).write(to: &writer)
-        case let .invalidValue(message):
+        case let .invalidInput(message):
             UInt32(2).write(to: &writer)
             message.write(to: &writer)
         }
@@ -310,7 +283,7 @@ extension DatePickerError: Wire {
 }
 
 /// A picker that sits in the screen. Android shows the calendar or the
-/// clock, and iOS the style `display` names.
+/// clock, and iOS the style `display_ios` names.
 ///
 /// Implement this protocol in a `UIView` subclass named `DatePickerView`. Every
 /// requirement runs on the main thread, and React sizes the view.

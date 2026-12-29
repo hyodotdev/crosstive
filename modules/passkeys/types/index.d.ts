@@ -16,7 +16,7 @@ export type PasskeysErrorCode =
   /** The app is not on screen, or a sheet is already open. */
   | 'busy'
   /** The options lack something or hold a wrong value. */
-  | 'invalid-options'
+  | 'invalid-input'
   /** The system reported a failure, such as an app the website does not name. */
   | 'failed';
 
@@ -39,7 +39,7 @@ export interface PasskeysModule {
    *
    * Available on Android, iOS, and Web only. On other platforms it returns `null`.
    */
-  supported(): boolean | null;
+  isAvailable(): boolean | null;
 
   /**
    * Asks the user to create a passkey, and returns what the server stores, or

@@ -937,7 +937,7 @@
       "docs": "Why a health operation failed.",
       "variants": [
         {
-          "name": "Unsupported",
+          "name": "Unavailable",
           "docs": "The device keeps no health data, or Health Connect is missing."
         },
         {
@@ -956,6 +956,23 @@
               "docs": "What is missing."
             }
           ]
+        },
+        {
+          "name": "InvalidInput",
+          "docs": "A value of the call is wrong, such as a range that ends before it starts.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "Which one, and why."
+            }
+          ]
+        },
+        {
+          "name": "Busy",
+          "docs": "The app is not on screen, or asks already."
         },
         {
           "name": "Locked",

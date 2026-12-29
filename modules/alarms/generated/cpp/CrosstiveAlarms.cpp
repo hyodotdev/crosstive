@@ -119,7 +119,7 @@ void SetAlarmCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::
   crosstive::Str::write(rt, object.getProperty(rt, "id"), w, "id");
   crosstive::Str::write(rt, object.getProperty(rt, "title"), w, "title");
   AlarmStateCodec::write(rt, object.getProperty(rt, "state"), w, "state");
-  crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "ringsAtMs"), w, "ringsAtMs");
+  crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "ringsAt"), w, "ringsAt");
 }
 
 jsi::Value SetAlarmCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
@@ -127,7 +127,7 @@ jsi::Value SetAlarmCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   object.setProperty(rt, "id", crosstive::Str::read(rt, r));
   object.setProperty(rt, "title", crosstive::Str::read(rt, r));
   object.setProperty(rt, "state", AlarmStateCodec::read(rt, r));
-  object.setProperty(rt, "ringsAtMs", crosstive::Opt<crosstive::F64>::read(rt, r));
+  object.setProperty(rt, "ringsAt", crosstive::Opt<crosstive::F64>::read(rt, r));
   return object;
 }
 
@@ -151,17 +151,19 @@ struct AlarmsErrorCodec {
       case 0:
         crosstive::throwError(rt, module, "AlarmsError", "unavailable", std::move(fields));
       case 1:
-        crosstive::throwError(rt, module, "AlarmsError", "not-allowed", std::move(fields));
+        crosstive::throwError(rt, module, "AlarmsError", "permission-denied", std::move(fields));
       case 2:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "AlarmsError", "invalid-input", std::move(fields));
       case 3:
-        crosstive::throwError(rt, module, "AlarmsError", "no-such-alarm", std::move(fields));
+        crosstive::throwError(rt, module, "AlarmsError", "not-found", std::move(fields));
       case 4:
         crosstive::throwError(rt, module, "AlarmsError", "too-many", std::move(fields));
       case 5:
-        crosstive::throwError(rt, module, "AlarmsError", "sound-unreadable", std::move(fields));
+        crosstive::throwError(rt, module, "AlarmsError", "unreadable", std::move(fields));
       case 6:
+        crosstive::throwError(rt, module, "AlarmsError", "busy", std::move(fields));
+      case 7:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "AlarmsError", "failed", std::move(fields));
       default:
@@ -242,7 +244,7 @@ jsi::Value setAlarmAt_(jsi::Runtime &rt, react::TurboModule &turboModule, const 
   crosstive::requireArgs(rt, count, 2, "Alarms.setAlarmAt");
   crosstive::Writer a0;
   AlarmCodec::write(rt, args[0], a0, "alarm");
-  auto a1 = crosstive::F64::fromJs(rt, args[1], "dateMs");
+  auto a1 = crosstive::F64::fromJs(rt, args[1], "at");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
     cts_alarms_set_alarm_at(a0.data(), a0.size(), a1, context, &crosstive::complete<Abi, crosstive::Unit, AlarmsErrorCodec>);
@@ -252,18 +254,18 @@ jsi::Value setAlarmAt_(jsi::Runtime &rt, react::TurboModule &turboModule, const 
 #endif
 }
 
-jsi::Value startTimer_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+jsi::Value setTimer_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS
-  crosstive::requireArgs(rt, count, 2, "Alarms.startTimer");
+  crosstive::requireArgs(rt, count, 2, "Alarms.setTimer");
   crosstive::Writer a0;
   AlarmCodec::write(rt, args[0], a0, "alarm");
-  auto a1 = crosstive::F64::fromJs(rt, args[1], "seconds");
+  auto a1 = crosstive::F64::fromJs(rt, args[1], "durationMs");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_alarms_start_timer(a0.data(), a0.size(), a1, context, &crosstive::complete<Abi, crosstive::Unit, AlarmsErrorCodec>);
+    cts_alarms_set_timer(a0.data(), a0.size(), a1, context, &crosstive::complete<Abi, crosstive::Unit, AlarmsErrorCodec>);
   });
 #else
-  return crosstive::rejectUnavailable(rt, Abi::name, "startTimer");
+  return crosstive::rejectUnavailable(rt, Abi::name, "setTimer");
 #endif
 }
 
@@ -353,7 +355,7 @@ CrosstiveAlarms::CrosstiveAlarms(std::shared_ptr<facebook::react::CallInvoker> j
   methodMap_["requestPermission"] = MethodMetadata{0, crosstive::generated::alarms::requestPermission_};
   methodMap_["setAlarm"] = MethodMetadata{2, crosstive::generated::alarms::setAlarm_};
   methodMap_["setAlarmAt"] = MethodMetadata{2, crosstive::generated::alarms::setAlarmAt_};
-  methodMap_["startTimer"] = MethodMetadata{2, crosstive::generated::alarms::startTimer_};
+  methodMap_["setTimer"] = MethodMetadata{2, crosstive::generated::alarms::setTimer_};
   methodMap_["pauseTimer"] = MethodMetadata{1, crosstive::generated::alarms::pauseTimer_};
   methodMap_["resumeTimer"] = MethodMetadata{1, crosstive::generated::alarms::resumeTimer_};
   methodMap_["stop"] = MethodMetadata{1, crosstive::generated::alarms::stop_};

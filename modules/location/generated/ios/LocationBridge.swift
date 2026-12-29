@@ -44,21 +44,21 @@ public func cts_location_permission(_ context: UnsafeMutableRawPointer?, _ done:
     }
 }
 
-@_cdecl("cts_location_precise")
-public func cts_location_precise(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
+@_cdecl("cts_location_is_precise")
+public func cts_location_is_precise(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
     calls.start {
         guard let module = completion.module(instance) else { return }
-        completion.resolve(await module.precise())
+        completion.resolve(await module.isPrecise())
     }
 }
 
-@_cdecl("cts_location_services_enabled")
-public func cts_location_services_enabled(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
+@_cdecl("cts_location_is_turned_on")
+public func cts_location_is_turned_on(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
     calls.start {
         guard let module = completion.module(instance) else { return }
-        completion.resolve(await module.servicesEnabled())
+        completion.resolve(await module.isTurnedOn())
     }
 }
 

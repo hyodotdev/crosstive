@@ -6,24 +6,24 @@ import Foundation
 /// Whether something is close to the front of the device.
 public struct Proximity: Equatable, Sendable {
     /// Whether it is, within a few centimeters.
-    public var isNear: Bool
+    public var near: Bool
     /// When it changed, in milliseconds since 1970.
     public var at: Double
 
-    public init(isNear: Bool, at: Double) {
-        self.isNear = isNear
+    public init(near: Bool, at: Double) {
+        self.near = near
         self.at = at
     }
 }
 
 extension Proximity: Wire {
     public init(from reader: inout WireReader) throws {
-        isNear = try Bool(from: &reader)
+        near = try Bool(from: &reader)
         at = try Double(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
-        isNear.write(to: &writer)
+        near.write(to: &writer)
         at.write(to: &writer)
     }
 }
@@ -241,7 +241,7 @@ extension Sensor: Wire {
 }
 
 /// Whether the app may read a sensor.
-public enum SensorAccess: Equatable, Sendable {
+public enum SensorPermission: Equatable, Sendable {
     /// It may.
     case granted
     /// The user said no.
@@ -250,13 +250,13 @@ public enum SensorAccess: Equatable, Sendable {
     case notAsked
 }
 
-extension SensorAccess: Wire {
+extension SensorPermission: Wire {
     public init(from reader: inout WireReader) throws {
         switch try UInt32(from: &reader) {
         case 0: self = .granted
         case 1: self = .denied
         case 2: self = .notAsked
-        default: throw WireError("unknown `SensorAccess` variant")
+        default: throw WireError("unknown `SensorPermission` variant")
         }
     }
 
@@ -281,7 +281,9 @@ public enum SensorsError: Error, Equatable, Sendable {
     /// The app is not on screen. Return to it, and try again.
     case busy
     /// Use an interval of 10 milliseconds or more, and a start before the end.
-    case invalidInput
+    ///
+    /// - `message`: Which value, and why.
+    case invalidInput(message: String)
     /// The sensor could not be read. Try again.
     ///
     /// - `message`: What it reported.
@@ -294,7 +296,10 @@ extension SensorsError: Wire {
         case 0: self = .unavailable
         case 1: self = .permissionDenied
         case 2: self = .busy
-        case 3: self = .invalidInput
+        case 3:
+            self = .invalidInput(
+                message: try String(from: &reader)
+            )
         case 4:
             self = .failed(
                 message: try String(from: &reader)
@@ -311,8 +316,9 @@ extension SensorsError: Wire {
             UInt32(1).write(to: &writer)
         case .busy:
             UInt32(2).write(to: &writer)
-        case .invalidInput:
+        case let .invalidInput(message):
             UInt32(3).write(to: &writer)
+            message.write(to: &writer)
         case let .failed(message):
             UInt32(4).write(to: &writer)
             message.write(to: &writer)
@@ -334,25 +340,25 @@ public protocol SensorsSpec: AnyObject {
     /// Whether the device has a sensor and the platform offers it. A
     /// browser cannot tell until a reading arrives, and answers for its
     /// API.
-    func available(sensor: Sensor) async -> Bool
+    func isAvailable(sensor: Sensor) async -> Bool
 
     /// Asks the user where the platform wants permission, and returns the
     /// answer: `Granted` where it wants none. It wants one for the step
     /// counter on iOS and Android, for the barometer on iOS, and for every
     /// sensor in Safari, only from the user's tap. Once the answer is final it
     /// returns without asking. Android asks a second time after a refusal.
-    func requestPermission(sensor: Sensor) async throws(SensorsError) -> SensorAccess
+    func requestPermission(sensor: Sensor) async throws(SensorsError) -> SensorPermission
 
     /// Whether the app may read the sensor, without asking. `Granted` where
     /// the platform wants no permission.
-    func permission(sensor: Sensor) async throws(SensorsError) -> SensorAccess
+    func permission(sensor: Sensor) async throws(SensorsError) -> SensorPermission
 
     /// Sets how many milliseconds pass between two readings of a sensor,
     /// from `10`. `100` unless set. The system may send them more slowly,
     /// and a browser chooses its own pace, of which every reading that
     /// comes too early is left out. The steps and the proximity have no
     /// interval.
-    func setInterval(sensor: Sensor, milliseconds: UInt32) throws(SensorsError)
+    func setInterval(sensor: Sensor, intervalMs: UInt32) throws(SensorsError)
 
     /// Acceleration of the device with gravity, in units of gravity: a
     /// device flat on a table reads `z` = `-1`.

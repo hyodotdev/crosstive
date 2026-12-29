@@ -60,8 +60,8 @@ internal object AlarmsBridge {
     }
 
     @JvmStatic
-    fun startTimer(a0: ByteArray, a1: Double, context: Long, done: Long) = calls.launch(context, done) {
-        alarmsErrorOr { module.startTimer(decode(a0) { alarm() }, a1); ByteArray(0) }
+    fun setTimer(a0: ByteArray, a1: Double, context: Long, done: Long) = calls.launch(context, done) {
+        alarmsErrorOr { module.setTimer(decode(a0) { alarm() }, a1); ByteArray(0) }
     }
 
     @JvmStatic

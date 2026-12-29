@@ -7,10 +7,10 @@ import {c, type RustModule} from 'crosstive/src/web';
 const DigestAlgorithm: c.Codec = c.plainEnum(['sha256', 'sha384', 'sha512', 'sha1', 'md5']);
 
 const CryptoError = c.error('CryptoError', [
-  ['length-too-large', [['max', () => c.u32]]],
-  ['invalid-key', []],
+  ['too-large', [['max', () => c.u32]]],
+  ['invalid-input', [['message', () => c.string]]],
   ['decryption-failed', []],
-  ['random-unavailable', [['message', () => c.string]]],
+  ['failed', [['message', () => c.string]]],
 ]);
 
 const module: RustModule = {

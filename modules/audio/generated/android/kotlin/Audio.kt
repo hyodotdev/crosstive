@@ -26,10 +26,10 @@ data class RecordingOptions(
      */
     val quality: RecordingQuality?,
     /**
-     * Ends the recording after this many seconds, which
+     * Ends the recording after this many milliseconds, which
      * `recording_interrupted` tells.
      */
-    val maxDuration: Double?,
+    val maxDurationMs: Double?,
     /**
      * The `id` of a microphone. The system chooses unless set, and when it is
      * gone.
@@ -90,14 +90,14 @@ data class Recording(
      * as long as the page.
      */
     val uri: String,
-    /** Length in seconds. */
-    val duration: Double,
+    /** Length in milliseconds. */
+    val durationMs: Double,
 )
 
 /** The state of a recording in progress. */
 data class RecordingProgress(
     /** Seconds recorded so far. */
-    val duration: Double,
+    val durationMs: Double,
     /** Loudness of the last moment, from `0.0` (silence) to `1.0`. */
     val level: Float,
 )
@@ -105,7 +105,7 @@ data class RecordingProgress(
 /** A recording that ended before it was stopped. */
 data class RecordingInterruption(
     /** Seconds recorded until then. */
-    val duration: Double,
+    val durationMs: Double,
     /** Why it ended, for logs. The text differs between platforms. */
     val message: String,
 )
@@ -131,8 +131,8 @@ data class Track(
 data class Sound(
     /** Identifies the sound in the other calls. */
     val id: UInt,
-    /** Length in seconds of the first track. `0` for a live stream. */
-    val duration: Double,
+    /** Length of the first track in milliseconds. `None` for a live stream. */
+    val durationMs: Double?,
 )
 
 /** How a sound plays. */
@@ -171,10 +171,10 @@ data class AudioMode(
 /** Which buttons the controls have, besides play, pause, and the position. */
 data class ControlOptions(
     /**
-     * Shows buttons that go this many seconds back and ahead, for speech, in
-     * place of the ones for the tracks.
+     * Shows buttons that go this many milliseconds back and ahead, for
+     * speech, in place of the ones for the tracks.
      */
-    val skipSeconds: Double?,
+    val skipMs: Double?,
 )
 
 /** Where a sound is and whether it plays. */
@@ -183,13 +183,13 @@ data class PlaybackStatus(
     val sound: UInt,
     /** The position of the track among the sound's, from `0`. */
     val track: UInt,
-    /** Seconds from the start of the track. */
-    val position: Double,
+    /** Milliseconds from the start of the track. */
+    val positionMs: Double,
     /**
-     * Length of the track in seconds. `0` for a live stream, and until the
-     * track is loaded.
+     * Length of the track in milliseconds. `None` for a live stream, and
+     * until the track is loaded.
      */
-    val duration: Double,
+    val durationMs: Double?,
     /** Whether it is playing now, or waiting for the network to go on. */
     val playing: Boolean,
     /** Whether it is waiting for the network. */
@@ -207,13 +207,13 @@ data class PlaybackFailure(
 )
 
 /** Whether the app may record. */
-enum class MicrophoneAccess {
+enum class MicrophonePermission {
     /** It may. */
     GRANTED,
     /** It may not. The user said no, or closed the question. */
     DENIED,
     /**
-     * The user was not asked yet. `request_recording_permission` never
+     * The user was not asked yet. `request_permission` never
      * returns it.
      */
     NOT_ASKED,
@@ -263,13 +263,16 @@ sealed class AudioError : Exception() {
     class Busy : AudioError()
     /** No recording is in progress. */
     class NotRecording : AudioError()
-    /** No loaded sound has this id. */
-    class NotLoaded : AudioError()
-    /** The sound has no track at this position, or `load_tracks` got none. */
-    class NoSuchTrack : AudioError()
+    /** No loaded sound has this id, or it has no track at this position. */
+    class NotFound : AudioError()
     /** The sound could not be opened. */
-    class CannotLoad(
+    class Unreadable(
         /** What the operating system reported. */
+        override val message: String,
+    ) : AudioError()
+    /** `load_tracks` got no track, or a sample rate is out of range. */
+    class InvalidInput(
+        /** Which one, and why. */
         override val message: String,
     ) : AudioError()
     /** The operating system reported a failure. */
@@ -293,11 +296,11 @@ interface AudioSpec {
      * Later calls return it without asking.
      */
     @Throws(AudioError::class)
-    suspend fun requestRecordingPermission(): MicrophoneAccess
+    suspend fun requestPermission(): MicrophonePermission
 
     /** Returns the access to the microphone without asking. */
     @Throws(AudioError::class)
-    suspend fun recordingPermission(): MicrophoneAccess
+    suspend fun permission(): MicrophonePermission
 
     /** The microphones the device has now, such as one in a headset. */
     @Throws(AudioError::class)
@@ -331,11 +334,11 @@ interface AudioSpec {
      * Collected while at least one listener is subscribed, and cancelled when
      * the last one leaves.
      */
-    fun recordingProgress(): Flow<RecordingProgress>
+    fun recordingProgressed(): Flow<RecordingProgress>
 
     /**
      * Emits when a recording ends before `stop_recording`, such as when a
-     * phone call or another app takes the microphone, or at `max_duration`.
+     * phone call or another app takes the microphone, or at `max_duration_ms`.
      * `stop_recording` then returns what was recorded.
      *
      * Collected while at least one listener is subscribed, and cancelled when
@@ -416,9 +419,12 @@ interface AudioSpec {
     @Throws(AudioError::class)
     fun pause(sound: UInt)
 
-    /** Moves the sound to `seconds` from the start of its track. */
+    /**
+     * Moves the sound to `position_ms` milliseconds from the start of its
+     * track.
+     */
     @Throws(AudioError::class)
-    fun seek(sound: UInt, seconds: Double)
+    fun seekTo(sound: UInt, positionMs: Double)
 
     /**
      * Changes how the sound plays, also while it does. What is not set stays
@@ -490,14 +496,14 @@ internal fun WireReader.microphone(): Microphone = Microphone(
 
 internal fun WireWriter.recordingOptions(value: RecordingOptions) {
     option(value.quality) { recordingQuality(it) }
-    option(value.maxDuration) { f64(it) }
+    option(value.maxDurationMs) { f64(it) }
     option(value.microphone) { string(it) }
     option(value.backgroundNotification) { recordingNotification(it) }
 }
 
 internal fun WireReader.recordingOptions(): RecordingOptions = RecordingOptions(
     quality = option { recordingQuality() },
-    maxDuration = option { f64() },
+    maxDurationMs = option { f64() },
     microphone = option { string() },
     backgroundNotification = option { recordingNotification() },
 )
@@ -544,31 +550,31 @@ internal fun WireReader.listeningInterruption(): ListeningInterruption = Listeni
 
 internal fun WireWriter.recording(value: Recording) {
     string(value.uri)
-    f64(value.duration)
+    f64(value.durationMs)
 }
 
 internal fun WireReader.recording(): Recording = Recording(
     uri = string(),
-    duration = f64(),
+    durationMs = f64(),
 )
 
 internal fun WireWriter.recordingProgress(value: RecordingProgress) {
-    f64(value.duration)
+    f64(value.durationMs)
     f32(value.level)
 }
 
 internal fun WireReader.recordingProgress(): RecordingProgress = RecordingProgress(
-    duration = f64(),
+    durationMs = f64(),
     level = f32(),
 )
 
 internal fun WireWriter.recordingInterruption(value: RecordingInterruption) {
-    f64(value.duration)
+    f64(value.durationMs)
     string(value.message)
 }
 
 internal fun WireReader.recordingInterruption(): RecordingInterruption = RecordingInterruption(
-    duration = f64(),
+    durationMs = f64(),
     message = string(),
 )
 
@@ -590,12 +596,12 @@ internal fun WireReader.track(): Track = Track(
 
 internal fun WireWriter.sound(value: Sound) {
     u32(value.id)
-    f64(value.duration)
+    option(value.durationMs) { f64(it) }
 }
 
 internal fun WireReader.sound(): Sound = Sound(
     id = u32(),
-    duration = f64(),
+    durationMs = option { f64() },
 )
 
 internal fun WireWriter.playbackOptions(value: PlaybackOptions) {
@@ -623,18 +629,18 @@ internal fun WireReader.audioMode(): AudioMode = AudioMode(
 )
 
 internal fun WireWriter.controlOptions(value: ControlOptions) {
-    option(value.skipSeconds) { f64(it) }
+    option(value.skipMs) { f64(it) }
 }
 
 internal fun WireReader.controlOptions(): ControlOptions = ControlOptions(
-    skipSeconds = option { f64() },
+    skipMs = option { f64() },
 )
 
 internal fun WireWriter.playbackStatus(value: PlaybackStatus) {
     u32(value.sound)
     u32(value.track)
-    f64(value.position)
-    f64(value.duration)
+    f64(value.positionMs)
+    option(value.durationMs) { f64(it) }
     bool(value.playing)
     bool(value.waiting)
     bool(value.finished)
@@ -643,8 +649,8 @@ internal fun WireWriter.playbackStatus(value: PlaybackStatus) {
 internal fun WireReader.playbackStatus(): PlaybackStatus = PlaybackStatus(
     sound = u32(),
     track = u32(),
-    position = f64(),
-    duration = f64(),
+    positionMs = f64(),
+    durationMs = option { f64() },
     playing = bool(),
     waiting = bool(),
     finished = bool(),
@@ -660,10 +666,10 @@ internal fun WireReader.playbackFailure(): PlaybackFailure = PlaybackFailure(
     message = string(),
 )
 
-internal fun WireWriter.microphoneAccess(value: MicrophoneAccess) = i32(value.ordinal)
+internal fun WireWriter.microphonePermission(value: MicrophonePermission) = i32(value.ordinal)
 
-internal fun WireReader.microphoneAccess(): MicrophoneAccess =
-    MicrophoneAccess.entries.getOrNull(i32()) ?: throw WireException("unknown `MicrophoneAccess` variant")
+internal fun WireReader.microphonePermission(): MicrophonePermission =
+    MicrophonePermission.entries.getOrNull(i32()) ?: throw WireException("unknown `MicrophonePermission` variant")
 
 internal fun WireWriter.recordingQuality(value: RecordingQuality) = i32(value.ordinal)
 
@@ -691,13 +697,14 @@ internal fun WireWriter.audioError(value: AudioError) {
         is AudioError.NotRecording -> {
             i32(2)
         }
-        is AudioError.NotLoaded -> {
+        is AudioError.NotFound -> {
             i32(3)
         }
-        is AudioError.NoSuchTrack -> {
+        is AudioError.Unreadable -> {
             i32(4)
+            string(value.message)
         }
-        is AudioError.CannotLoad -> {
+        is AudioError.InvalidInput -> {
             i32(5)
             string(value.message)
         }
@@ -712,9 +719,11 @@ internal fun WireReader.audioError(): AudioError = when (i32()) {
     0 -> AudioError.PermissionDenied()
     1 -> AudioError.Busy()
     2 -> AudioError.NotRecording()
-    3 -> AudioError.NotLoaded()
-    4 -> AudioError.NoSuchTrack()
-    5 -> AudioError.CannotLoad(
+    3 -> AudioError.NotFound()
+    4 -> AudioError.Unreadable(
+        message = string(),
+    )
+    5 -> AudioError.InvalidInput(
         message = string(),
     )
     6 -> AudioError.Failed(

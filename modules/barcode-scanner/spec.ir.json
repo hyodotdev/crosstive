@@ -10,7 +10,7 @@
   "docs": "Reads QR codes and barcodes, from the camera in a view and from a\npicture. Reading happens on the device. Implemented in Swift and Kotlin,\nand in TypeScript on the web, in browsers that can detect barcodes.",
   "members": [
     {
-      "name": "available",
+      "name": "is_available",
       "kind": "async",
       "docs": "Whether this device has a camera, and this browser can read\nbarcodes.",
       "params": [],
@@ -25,7 +25,7 @@
       "params": [],
       "returns": {
         "kind": "enum",
-        "name": "CameraAccess"
+        "name": "CameraPermission"
       },
       "error": "BarcodeScannerError",
       "requires": [
@@ -46,7 +46,7 @@
       "params": [],
       "returns": {
         "kind": "enum",
-        "name": "CameraAccess"
+        "name": "CameraPermission"
       }
     },
     {
@@ -143,7 +143,7 @@
           "docs": "The formats to look for. Every one unless set; a short list is\nfaster."
         },
         {
-          "name": "camera",
+          "name": "side",
           "type": {
             "kind": "option",
             "of": {
@@ -292,7 +292,7 @@
   ],
   "enums": [
     {
-      "name": "CameraAccess",
+      "name": "CameraPermission",
       "docs": "Whether the app may use the camera.",
       "variants": [
         {
@@ -390,11 +390,11 @@
           "docs": "The device has no such camera, or the browser reads no barcodes."
         },
         {
-          "name": "InUse",
+          "name": "Busy",
           "docs": "Another app has the camera. It starts again by itself where the\nsystem tells when it is free."
         },
         {
-          "name": "Other",
+          "name": "Failed",
           "docs": "Another failure."
         }
       ]
@@ -406,7 +406,7 @@
       "docs": "Why a BarcodeScanner operation failed.",
       "variants": [
         {
-          "name": "ImageUnreadable",
+          "name": "Unreadable",
           "docs": "The picture could not be read. Choose another one."
         },
         {

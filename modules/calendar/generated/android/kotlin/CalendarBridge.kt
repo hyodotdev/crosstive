@@ -42,12 +42,12 @@ internal object CalendarBridge {
 
     @JvmStatic
     fun requestPermission(context: Long, done: Long) = calls.launch(context, done) {
-        calendarErrorOr { val value = module.requestPermission(); encode { calendarAccess(value) } }
+        calendarErrorOr { val value = module.requestPermission(); encode { calendarPermission(value) } }
     }
 
     @JvmStatic
     fun permission(context: Long, done: Long) = calls.launch(context, done) {
-        val value = module.permission(); encode { calendarAccess(value) }
+        val value = module.permission(); encode { calendarPermission(value) }
     }
 
     @JvmStatic

@@ -10,15 +10,15 @@ export interface LiveActivityContent {
   text?: string | null;
   /**
    * The state in a few characters, such as "8 min", for the Dynamic Island
-   * and Android's status bar. Up to 7 always fit. The time of `endsAtMs`
-   * or `startedAtMs` when missing.
+   * and Android's status bar. Up to 7 always fit. The time of `endsAt`
+   * or `startedAt` when missing.
    */
   shortText?: string | null;
   /**
    * The SF Symbol on iOS, such as `bicycle`. Android shows the app's
    * notification icon.
    */
-  symbol?: string | null;
+  symbolIOS?: string | null;
   /** `file://` or `https://` URI of a picture beside the text. */
   imageUri?: string | null;
   /** How much is done, from 0 to 1. Draws a bar. */
@@ -26,13 +26,13 @@ export interface LiveActivityContent {
   /** Divides the bar into this many parts, from 2 to 12. */
   steps?: number | null;
   /** Counts up from this time, in milliseconds since 1970. */
-  startedAtMs?: number | null;
+  startedAt?: number | null;
   /**
    * Counts down to this time, in milliseconds since 1970. Wins over
-   * `startedAtMs`; with both and without `progress`, iOS fills the bar
+   * `startedAt`; with both and without `progress`, iOS fills the bar
    * as time passes.
    */
-  endsAtMs?: number | null;
+  endsAt?: number | null;
   /** Color of the bar, the symbol, and the time, as `#RRGGBB`. */
   color?: string | null;
   /** The link a tap opens the app with. Only opens the app when missing. */
@@ -57,10 +57,10 @@ export interface StartOptions {
    */
   id?: string | null;
   /**
-   * iOS: gets a token for a server to update it, in `onPushTokenIOS`.
+   * Gets a token for a server to update it, in `onPushTokenChangedIOS`.
    * `false` when missing.
    */
-  push?: boolean | null;
+  pushIOS?: boolean | null;
 }
 
 /** How a live activity changes. */
@@ -77,10 +77,10 @@ export interface EndOptions {
    */
   content?: LiveActivityContent | null;
   /**
-   * How long `content` stays, in seconds. The system decides when missing.
+   * How long `content` stays, in milliseconds. The system decides when missing.
    * iOS removes it after four hours at the latest.
    */
-  keepSeconds?: number | null;
+  keepMs?: number | null;
 }
 
 /** A live activity that went away without a call of `end`. */
@@ -109,19 +109,21 @@ export type LiveActivityPermission =
 /** Code of a {@link LiveActivitiesError}. */
 export type LiveActivitiesErrorCode =
   /** The system is too old: before iOS 16.2. */
-  | 'unsupported'
+  | 'unavailable'
   /** The user does not allow them. */
-  | 'not-permitted'
+  | 'permission-denied'
   /** iOS starts one only while the app is in front. */
-  | 'not-in-front'
-  /** Too many run already, or the content is larger than 4 KB. */
-  | 'too-much'
+  | 'busy'
+  /** As many run already as the system allows. */
+  | 'too-many'
+  /** The content is larger than 4 KB. */
+  | 'too-large'
   /** No live activity with this id runs. */
-  | 'not-running'
+  | 'not-found'
   /** The picture could not be read. */
-  | 'image-unreadable'
+  | 'unreadable'
   /** The content cannot be shown. */
-  | 'invalid-content'
+  | 'invalid-input'
   /** The system reported a failure. */
   | 'failed';
 
@@ -216,13 +218,13 @@ export interface LiveActivitiesModule {
 
   /**
    * A token for Apple's push service, for a server that updates a live
-   * activity started with `options.push`, or starts one from iOS 17.2. A
+   * activity started with `options.pushIOS`, or starts one from iOS 17.2. A
    * new token replaces the last one.
    *
    * Available on iOS only. On other platforms the listener is
    * never called.
    */
-  onPushTokenIOS(listener: (event: LiveActivityToken) => void): Subscription;
+  onPushTokenChangedIOS(listener: (event: LiveActivityToken) => void): Subscription;
 }
 
 /**

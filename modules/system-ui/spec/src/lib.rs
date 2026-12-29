@@ -43,5 +43,8 @@ pub enum BarStyle {
 #[crosstive::error]
 pub enum SystemUiError {
     /// The color is not `#RRGGBB`.
-    InvalidColor,
+    InvalidInput {
+        /// Which value, and why.
+        message: String,
+    },
 }

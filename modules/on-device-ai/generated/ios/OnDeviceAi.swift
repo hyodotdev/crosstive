@@ -8,23 +8,23 @@ public struct AiDownloadProgress: Equatable, Sendable {
     /// Bytes downloaded, or nothing where the system does not tell.
     public var bytes: Double?
     /// From `0` to `1`, or nothing where the system does not tell.
-    public var fraction: Double?
+    public var progress: Double?
 
-    public init(bytes: Double?, fraction: Double?) {
+    public init(bytes: Double?, progress: Double?) {
         self.bytes = bytes
-        self.fraction = fraction
+        self.progress = progress
     }
 }
 
 extension AiDownloadProgress: Wire {
     public init(from reader: inout WireReader) throws {
         bytes = try Optional<Double>(from: &reader)
-        fraction = try Optional<Double>(from: &reader)
+        progress = try Optional<Double>(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
         bytes.write(to: &writer)
-        fraction.write(to: &writer)
+        progress.write(to: &writer)
     }
 }
 
@@ -148,7 +148,7 @@ public enum AiAvailability: Equatable, Sendable {
     /// The user has Apple Intelligence turned off in Settings.
     case turnedOff
     /// This device, system version, or browser has none.
-    case unsupported
+    case unavailable
 }
 
 extension AiAvailability: Wire {
@@ -158,7 +158,7 @@ extension AiAvailability: Wire {
         case 1: self = .downloadable
         case 2: self = .downloading
         case 3: self = .turnedOff
-        case 4: self = .unsupported
+        case 4: self = .unavailable
         default: throw WireError("unknown `AiAvailability` variant")
         }
     }
@@ -173,7 +173,7 @@ extension AiAvailability: Wire {
             UInt32(2).write(to: &writer)
         case .turnedOff:
             UInt32(3).write(to: &writer)
-        case .unsupported:
+        case .unavailable:
             UInt32(4).write(to: &writer)
         }
     }
@@ -259,15 +259,14 @@ public enum OnDeviceAiError: Error, Equatable, Sendable {
     case unavailable
     /// The model is not downloaded. Call `prepare`.
     case notReady
-    /// Another answer is being written.
+    /// Another answer is being written, or the app is not in front, where
+    /// Android lets it use the model.
     case busy
     /// `cancel` stopped the answer.
     case cancelled
-    /// The app is not in front, where Android lets it use the model.
-    case inBackground
     /// The input, or the input with its answer, is longer than the model can
     /// hold. Send less of it.
-    case tooLong
+    case tooLarge
     /// The model does not answer this, for safety.
     ///
     /// - `message`: What the system said.
@@ -295,20 +294,19 @@ extension OnDeviceAiError: Wire {
         case 1: self = .notReady
         case 2: self = .busy
         case 3: self = .cancelled
-        case 4: self = .inBackground
-        case 5: self = .tooLong
-        case 6:
+        case 4: self = .tooLarge
+        case 5:
             self = .refused(
                 message: try String(from: &reader)
             )
-        case 7: self = .unsupportedLanguage
-        case 8: self = .rateLimited
-        case 9:
+        case 6: self = .unsupportedLanguage
+        case 7: self = .rateLimited
+        case 8:
             self = .invalidInput(
                 message: try String(from: &reader)
             )
-        case 10: self = .badAnswer
-        case 11:
+        case 9: self = .badAnswer
+        case 10:
             self = .failed(
                 message: try String(from: &reader)
             )
@@ -326,24 +324,22 @@ extension OnDeviceAiError: Wire {
             UInt32(2).write(to: &writer)
         case .cancelled:
             UInt32(3).write(to: &writer)
-        case .inBackground:
+        case .tooLarge:
             UInt32(4).write(to: &writer)
-        case .tooLong:
-            UInt32(5).write(to: &writer)
         case let .refused(message):
-            UInt32(6).write(to: &writer)
+            UInt32(5).write(to: &writer)
             message.write(to: &writer)
         case .unsupportedLanguage:
-            UInt32(7).write(to: &writer)
+            UInt32(6).write(to: &writer)
         case .rateLimited:
-            UInt32(8).write(to: &writer)
+            UInt32(7).write(to: &writer)
         case let .invalidInput(message):
-            UInt32(9).write(to: &writer)
+            UInt32(8).write(to: &writer)
             message.write(to: &writer)
         case .badAnswer:
-            UInt32(10).write(to: &writer)
+            UInt32(9).write(to: &writer)
         case let .failed(message):
-            UInt32(11).write(to: &writer)
+            UInt32(10).write(to: &writer)
             message.write(to: &writer)
         }
     }
@@ -367,7 +363,7 @@ public protocol OnDeviceAiSpec: AnyObject {
 
     /// Gets the model ready, so the next call answers sooner. Downloads it
     /// when `availability` is `Downloadable`, which can take minutes, and
-    /// emits `download_progress`. Call it when the user opens the screen
+    /// emits `download_progressed`. Call it when the user opens the screen
     /// that needs it. A browser downloads only after the user pressed
     /// something. iOS downloads its model by itself, so there it fails with
     /// `NotReady` until that is done.
@@ -377,7 +373,7 @@ public protocol OnDeviceAiSpec: AnyObject {
     ///
     /// Called when the first listener subscribes. The stream ends when the
     /// last one leaves; stop the source in the stream's `onTermination`.
-    func downloadProgress() -> AsyncStream<AiDownloadProgress>
+    func downloadProgressed() -> AsyncStream<AiDownloadProgress>
 
     /// Answers `prompt` with text. One answer is written at a time.
     func generate(prompt: String, options: GenerateOptions) async throws(OnDeviceAiError) -> String
@@ -387,7 +383,7 @@ public protocol OnDeviceAiSpec: AnyObject {
     ///
     /// Called when the first listener subscribes. The stream ends when the
     /// last one leaves; stop the source in the stream's `onTermination`.
-    func text() -> AsyncStream<AiText>
+    func textChanged() -> AsyncStream<AiText>
 
     /// Answers `prompt` with a value that fits `schema`, for sorting text into
     /// categories or taking facts out of it. `schema` is a JSON Schema made

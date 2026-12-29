@@ -23,13 +23,13 @@ struct StorePageOptionsCodec {
 
 void StorePageOptionsCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
   auto object = crosstive::asObject(rt, value, what);
-  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "appStoreId"), w, "appStoreId");
+  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "appStoreIdIOS"), w, "appStoreIdIOS");
   crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "writeReview"), w, "writeReview");
 }
 
 jsi::Value StorePageOptionsCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   jsi::Object object(rt);
-  object.setProperty(rt, "appStoreId", crosstive::Opt<crosstive::Str>::read(rt, r));
+  object.setProperty(rt, "appStoreIdIOS", crosstive::Opt<crosstive::Str>::read(rt, r));
   object.setProperty(rt, "writeReview", crosstive::Opt<crosstive::Bool>::read(rt, r));
   return object;
 }

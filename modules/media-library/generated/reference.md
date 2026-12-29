@@ -7,7 +7,7 @@
 #### `requestPermission`
 
 ```ts
-MediaLibrary.requestPermission(): Promise<PhotoAccess>
+MediaLibrary.requestPermission(): Promise<MediaLibraryPermission>
 ```
 
 Asks for the photos and videos the first time and returns the access the
@@ -20,14 +20,24 @@ Available on Android, iOS, and tvOS only. On other platforms it rejects with a
 
 Requires `android.permission.READ_EXTERNAL_STORAGE` on Android and `android.permission.READ_MEDIA_IMAGES` on Android and `NSPhotoLibraryUsageDescription` on iOS.
 
+#### `permission`
+
+```ts
+MediaLibrary.permission(): Promise<MediaLibraryPermission>
+```
+
+Returns the access without asking.
+
+Available on Android, iOS, and tvOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
 #### `photos`
 
 ```ts
-MediaLibrary.photos(offset: number, limit: number): Promise<Photo[]>
+MediaLibrary.photos(options?: PageOptions): Promise<Photo[]>
 ```
 
-Up to `limit` photos the app may read, newest first, after skipping
-the first `offset`.
+The photos the app may read, newest first.
 
 Throws [`MediaLibraryError`](#medialibraryerror).
 
@@ -37,11 +47,10 @@ Available on Android, iOS, and tvOS only. On other platforms it rejects with a
 #### `videos`
 
 ```ts
-MediaLibrary.videos(offset: number, limit: number): Promise<LibraryVideo[]>
+MediaLibrary.videos(options?: PageOptions): Promise<LibraryVideo[]>
 ```
 
-Up to `limit` videos the app may read, newest first, after skipping
-the first `offset`. An Android app declares
+The videos the app may read, newest first. An Android app declares
 `android.permission.READ_MEDIA_VIDEO` itself; without it this fails on
 Android 13 and later.
 
@@ -102,6 +111,15 @@ Requires `android.permission.WRITE_EXTERNAL_STORAGE` on Android.
 
 ### Types
 
+#### `PageOptions`
+
+Which part of the library to return.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `offset` | `number \| null` | How many of the newest to skip. `0` unless set. |
+| `limit` | `number \| null` | The most to return. `50` unless set. |
+
 #### `SaveOptions`
 
 Where `save` puts a photo or a video.
@@ -119,7 +137,7 @@ A photo in the library.
 | `id` | `string` | Identifies the photo on this device. |
 | `width` | `number` | Width in pixels. |
 | `height` | `number` | Height in pixels. |
-| `created` | `number` | When it was taken or added, in seconds since 1970, not milliseconds: `new Date(photo.created * 1000)`. |
+| `createdAt` | `number` | When it was taken or added, in milliseconds since 1970. |
 
 #### `LibraryVideo`
 
@@ -130,10 +148,10 @@ A video in the library.
 | `id` | `string` | Identifies the video on this device. |
 | `width` | `number` | Width in pixels. |
 | `height` | `number` | Height in pixels. |
-| `created` | `number` | When it was taken or added, in seconds since 1970, as for a photo. |
+| `createdAt` | `number` | When it was taken or added, in milliseconds since 1970. |
 | `durationMs` | `number` | Length in milliseconds. |
 
-#### `PhotoAccess`
+#### `MediaLibraryPermission`
 
 The access the user gave to the photos and videos.
 
@@ -142,6 +160,7 @@ The access the user gave to the photos and videos.
 | `granted` | Every photo. |
 | `limited` | Only the photos the user chose. |
 | `denied` | No photo. |
+| `not-asked` | The user was not asked yet. |
 
 ### Errors
 
@@ -154,4 +173,5 @@ Why a MediaLibrary operation failed.
 | `permission-denied` |  | The user did not allow the photos and videos. |
 | `not-found` |  | No photo or video the app may read has this ID. |
 | `unreadable` |  | The file to save is not a photo or a video that can be read. |
+| `busy` |  | The app is not on screen, where the system asks the user. |
 | `failed` | `message: string` | The operating system reported a failure. |

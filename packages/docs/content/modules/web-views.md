@@ -57,7 +57,7 @@ export function Product({ add }: { add: (item: string) => number }) {
       ref={view}
       style={{ height: 200 }}
       html={page}
-      onMessage={({ data }) => {
+      onMessageReceived={({ data }) => {
         const { add: item } = data as { add: string };
         view.current?.postMessage({ count: add(item) });
       }}
@@ -67,7 +67,7 @@ export function Product({ add }: { add: (item: string) => number }) {
 ```
 
 Messages go only between the app and the site of `url`, or the page from `html`. To
-talk to more sites, name them in `messageOrigins`. `origin` in `onMessage` says
+talk to more sites, name them in `messageOrigins`. `origin` in `onMessageReceived` says
 which one it was. Check the value like any other input. A message from before the page
 is loaded waits for it, and is dropped when `url` led to another site.
 
@@ -91,7 +91,7 @@ export function OldShop() {
       style={{ flex: 1 }}
       url="https://shop.example.com"
       script="window.ReactNativeWebView = window.crosstive"
-      onMessage={({ data }) => console.log(JSON.parse(String(data)))}
+      onMessageReceived={({ data }) => console.log(JSON.parse(String(data)))}
     />
   );
 }
@@ -157,7 +157,7 @@ export function Browser({ url }: { url: string }) {
 
   return (
     <View style={{ flex: 1 }}>
-      <Text>{page?.isLoading ? "Loading" : page?.title}</Text>
+      <Text>{page?.loading ? "Loading" : page?.title}</Text>
       <Button
         title="Back"
         disabled={!page?.canGoBack}
@@ -176,7 +176,7 @@ export function Browser({ url }: { url: string }) {
           setPage(next);
           // Going back can show the page before without loading it.
           setFailed((address) =>
-            next.isLoading || next.url !== address ? undefined : address,
+            next.loading || next.url !== address ? undefined : address,
           );
         }}
         onFailed={({ reason, url }) => reason !== "http" && setFailed(url)}
@@ -316,7 +316,7 @@ also offers the camera, so set `NSCameraUsageDescription` when a page takes phot
 
 ## Downloads
 
-A file the page offers arrives at `onDownload`. Save it with
+A file the page offers arrives at `onDownloadStarted`. Save it with
 [Transfer](/modules/transfer). In a browser, the browser saves it:
 
 ```tsx
@@ -329,7 +329,7 @@ export function Invoices() {
     <WebView
       style={{ flex: 1 }}
       url="https://example.com/invoices"
-      onDownload={async ({ url, fileName }) => {
+      onDownloadStarted={async ({ url, fileName }) => {
         const to =
           FileSystem.documentDirectory() + encodeURIComponent(fileName);
         const file = await Transfer.download(fileName, url, to);

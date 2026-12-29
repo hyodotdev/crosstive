@@ -259,7 +259,7 @@ enum class WorkoutKind {
 /** Why a health operation failed. */
 sealed class HealthError : Exception() {
     /** The device keeps no health data, or Health Connect is missing. */
-    class Unsupported : HealthError()
+    class Unavailable : HealthError()
     /** The user did not allow it. */
     class PermissionDenied : HealthError()
     /** The app is not set up for this kind of data. */
@@ -267,6 +267,13 @@ sealed class HealthError : Exception() {
         /** What is missing. */
         override val message: String,
     ) : HealthError()
+    /** A value of the call is wrong, such as a range that ends before it starts. */
+    class InvalidInput(
+        /** Which one, and why. */
+        override val message: String,
+    ) : HealthError()
+    /** The app is not on screen, or asks already. */
+    class Busy : HealthError()
     /** The system locks the data while the phone is locked. */
     class Locked : HealthError()
     /** The system reported a failure. */
@@ -529,7 +536,7 @@ internal fun WireReader.workoutKind(): WorkoutKind =
 
 internal fun WireWriter.healthError(value: HealthError) {
     when (value) {
-        is HealthError.Unsupported -> {
+        is HealthError.Unavailable -> {
             i32(0)
         }
         is HealthError.PermissionDenied -> {
@@ -539,24 +546,35 @@ internal fun WireWriter.healthError(value: HealthError) {
             i32(2)
             string(value.message)
         }
-        is HealthError.Locked -> {
+        is HealthError.InvalidInput -> {
             i32(3)
+            string(value.message)
+        }
+        is HealthError.Busy -> {
+            i32(4)
+        }
+        is HealthError.Locked -> {
+            i32(5)
         }
         is HealthError.Failed -> {
-            i32(4)
+            i32(6)
             string(value.message)
         }
     }
 }
 
 internal fun WireReader.healthError(): HealthError = when (i32()) {
-    0 -> HealthError.Unsupported()
+    0 -> HealthError.Unavailable()
     1 -> HealthError.PermissionDenied()
     2 -> HealthError.NotConfigured(
         message = string(),
     )
-    3 -> HealthError.Locked()
-    4 -> HealthError.Failed(
+    3 -> HealthError.InvalidInput(
+        message = string(),
+    )
+    4 -> HealthError.Busy()
+    5 -> HealthError.Locked()
+    6 -> HealthError.Failed(
         message = string(),
     )
     else -> throw WireException("unknown `HealthError` variant")

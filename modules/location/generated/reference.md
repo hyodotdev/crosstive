@@ -7,7 +7,7 @@
 #### `requestPermission`
 
 ```ts
-Location.requestPermission(options?: LocationPermissionOptions | null): Promise<LocationAccess>
+Location.requestPermission(options?: LocationPermissionOptions | null): Promise<LocationPermission>
 ```
 
 Asks the user for the location while the app is in use, once, and
@@ -19,24 +19,24 @@ Requires `android.permission.ACCESS_COARSE_LOCATION` on Android and `android.per
 #### `permission`
 
 ```ts
-Location.permission(): Promise<LocationAccess>
+Location.permission(): Promise<LocationPermission>
 ```
 
 Returns the access without asking.
 
-#### `precise`
+#### `isPrecise`
 
 ```ts
-Location.precise(): Promise<boolean>
+Location.isPrecise(): Promise<boolean>
 ```
 
 Whether the app gets the exact position rather than an area of a few
 kilometers. The user chooses, also later in the settings.
 
-#### `servicesEnabled`
+#### `isTurnedOn`
 
 ```ts
-Location.servicesEnabled(): Promise<boolean>
+Location.isTurnedOn(): Promise<boolean>
 ```
 
 Whether location is turned on for the device. Browsers answer whether
@@ -167,7 +167,7 @@ A position on Earth.
 | `altitude` | `number \| null` | Meters above sea level, when known. |
 | `speed` | `number \| null` | Meters per second, when the device moves and the system knows it. |
 | `course` | `number \| null` | The direction of the movement, in degrees clockwise from north, when known. |
-| `time` | `number` | When the device was there, in milliseconds since 1970. |
+| `at` | `number` | When the device was there, in milliseconds since 1970. |
 
 #### `Address`
 
@@ -236,7 +236,7 @@ Why `watch` ended.
 | `reason` | `LocationLossReason` | What to do about it: ask for the permission, or for location to be turned on. |
 | `message` | `string` | What the system reported. |
 
-#### `LocationAccess`
+#### `LocationPermission`
 
 Whether the app may read the location.
 
@@ -274,6 +274,6 @@ Why a Location operation failed.
 | `code` | Fields | Description |
 | --- | --- | --- |
 | `permission-denied` |  | The user did not allow the location. |
-| `unavailable` |  | The device could not find its position, or location is off. |
+| `unavailable` |  | The device could not find its position, location is off, or the device has no address lookup. |
 | `network` |  | The address lookup could not reach the network, or iOS needed it to find the position. |
 | `failed` | `message: string` | The operating system reported a failure. |

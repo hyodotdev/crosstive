@@ -46,22 +46,22 @@ internal object CameraBridge {
 
     @JvmStatic
     fun requestPermission(context: Long, done: Long) = calls.launch(context, done) {
-        cameraErrorOr { val value = module.requestPermission(); encode { cameraAccess(value) } }
+        cameraErrorOr { val value = module.requestPermission(); encode { cameraPermission(value) } }
     }
 
     @JvmStatic
     fun permission(context: Long, done: Long) = calls.launch(context, done) {
-        val value = module.permission(); encode { cameraAccess(value) }
+        val value = module.permission(); encode { cameraPermission(value) }
     }
 
     @JvmStatic
     fun requestMicrophonePermission(context: Long, done: Long) = calls.launch(context, done) {
-        cameraErrorOr { val value = module.requestMicrophonePermission(); encode { cameraAccess(value) } }
+        cameraErrorOr { val value = module.requestMicrophonePermission(); encode { cameraPermission(value) } }
     }
 
     @JvmStatic
     fun microphonePermission(context: Long, done: Long) = calls.launch(context, done) {
-        val value = module.microphonePermission(); encode { cameraAccess(value) }
+        val value = module.microphonePermission(); encode { cameraPermission(value) }
     }
 
     @JvmStatic

@@ -97,17 +97,17 @@ public func cts_firebase_messaging_registered_unsubscribe(_ context: UnsafeMutab
 }
 
 
-private let messageSources = EventSources()
+private let receivedSources = EventSources()
 
-@_cdecl("cts_firebase_messaging_message_subscribe")
-public func cts_firebase_messaging_message_subscribe(_ context: UnsafeMutableRawPointer?, _ emit: Abi.Emit, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
+@_cdecl("cts_firebase_messaging_received_subscribe")
+public func cts_firebase_messaging_received_subscribe(_ context: UnsafeMutableRawPointer?, _ emit: Abi.Emit, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
     guard let module = Abi.module(instance, errorOut, errorLen) else { return Abi.internalError }
-    messageSources.subscribe(context, emit, module.message())
+    receivedSources.subscribe(context, emit, module.received())
     return Abi.ok
 }
 
-@_cdecl("cts_firebase_messaging_message_unsubscribe")
-public func cts_firebase_messaging_message_unsubscribe(_ context: UnsafeMutableRawPointer?) {
-    messageSources.unsubscribe(context)
+@_cdecl("cts_firebase_messaging_received_unsubscribe")
+public func cts_firebase_messaging_received_unsubscribe(_ context: UnsafeMutableRawPointer?) {
+    receivedSources.unsubscribe(context)
 }
 

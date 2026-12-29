@@ -45,12 +45,15 @@
     {
       "name": "set_user_id",
       "kind": "async",
-      "docs": "Sets the ID that reports carry, so a user's crashes can be found.\nAn empty text removes it. Do not use a name or an email address.",
+      "docs": "Sets the ID that reports carry, so a user's crashes can be found.\n`None` removes it. Do not use a name or an email address.",
       "params": [
         {
           "name": "id",
           "type": {
-            "kind": "string"
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
           }
         }
       ],
@@ -97,7 +100,7 @@
       "error": "FirebaseCrashlyticsError"
     },
     {
-      "name": "collection_enabled",
+      "name": "is_collection_enabled",
       "kind": "async",
       "docs": "Whether collection is on.",
       "params": [],
@@ -107,7 +110,7 @@
       "error": "FirebaseCrashlyticsError"
     },
     {
-      "name": "crashed_last_run",
+      "name": "did_crash_last_run",
       "kind": "async",
       "docs": "Whether the app crashed the last time it ran.",
       "params": [],
@@ -137,7 +140,7 @@
       "error": "FirebaseCrashlyticsError"
     },
     {
-      "name": "delete_unsent_reports",
+      "name": "remove_unsent_reports",
       "kind": "async",
       "docs": "Deletes the waiting reports.",
       "params": [],

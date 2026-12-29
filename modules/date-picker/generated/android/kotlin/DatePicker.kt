@@ -34,9 +34,9 @@ data class PickOptions(
     /**
      * Steps between minutes the user can choose: a divisor of 60 up to
      * `30`, such as `5` or `15`. `1` unless set. Only iOS applies it;
-     * every platform rejects another value with `InvalidValue`.
+     * every platform rejects another value with `InvalidInput`.
      */
-    val minuteInterval: UInt?,
+    val minuteIntervalIOS: UInt?,
     /** Text above the picker. A browser shows none. */
     val title: String?,
     /**
@@ -49,8 +49,8 @@ data class PickOptions(
      * in a browser.
      */
     val cancelText: String?,
-    /** Light or dark. The app's appearance unless set. */
-    val appearance: PickerAppearance?,
+    /** Whether it is dark, light with `false`. The app's appearance unless set. */
+    val dark: Boolean?,
 )
 
 /** What a `DatePickerView` shows. */
@@ -66,7 +66,7 @@ data class DatePickerViewProps(
      */
     val mode: DateMode?,
     /** How iOS draws the picker. `Wheels` unless set. */
-    val display: PickerDisplay?,
+    val displayIOS: PickerDisplay?,
     /** The earliest value the user can choose. */
     val minimum: String?,
     /** The latest value the user can choose. */
@@ -85,14 +85,14 @@ data class DatePickerViewProps(
      * Steps between minutes, a divisor of 60 up to `30`. `1` unless set.
      * Only iOS applies it.
      */
-    val minuteInterval: UInt?,
+    val minuteIntervalIOS: UInt?,
     /**
      * Color of the chosen day and the controls, as `#RRGGBB`. iOS and the
      * web.
      */
     val accentColor: String?,
-    /** Light or dark. The app's appearance unless set. */
-    val appearance: PickerAppearance?,
+    /** Whether it is dark, light with `false`. The app's appearance unless set. */
+    val dark: Boolean?,
     /** Whether the user can change the value. `true` unless set. */
     val enabled: Boolean?,
 )
@@ -123,14 +123,6 @@ enum class PickerDisplay {
     COMPACT,
 }
 
-/** Light or dark. */
-enum class PickerAppearance {
-    /** Dark text on a light background. */
-    LIGHT,
-    /** Light text on a dark background. */
-    DARK,
-}
-
 /** Why a DatePicker operation failed. */
 sealed class DatePickerError : Exception() {
     /** The app is not on screen, or a picker is already open. */
@@ -139,12 +131,12 @@ sealed class DatePickerError : Exception() {
      * The browser opens a picker only from the user's tap or key press,
      * and `pick` was called outside one.
      */
-    class NotAllowed : DatePickerError()
+    class Unavailable : DatePickerError()
     /**
      * A value is not in the form of its mode, `minimum` is after
-     * `maximum`, or `minute_interval` is not a divisor of 60 up to `30`.
+     * `maximum`, or `minute_interval_ios` is not a divisor of 60 up to `30`.
      */
-    class InvalidValue(
+    class InvalidInput(
         /** Which value, and why. */
         override val message: String,
     ) : DatePickerError()
@@ -152,7 +144,7 @@ sealed class DatePickerError : Exception() {
 
 /**
  * A picker that sits in the screen. Android shows the calendar or the
- * clock, and iOS the style `display` names.
+ * clock, and iOS the style `display_ios` names.
  *
  * Implement this interface in an `android.view.View` subclass named `DatePickerView`
  * whose constructor takes a `Context`. Every member runs on the main thread,
@@ -222,11 +214,11 @@ internal fun WireWriter.pickOptions(value: PickOptions) {
     option(value.maximum) { string(it) }
     option(value.locale) { string(it) }
     option(value.hour24) { bool(it) }
-    option(value.minuteInterval) { u32(it) }
+    option(value.minuteIntervalIOS) { u32(it) }
     option(value.title) { string(it) }
     option(value.confirmText) { string(it) }
     option(value.cancelText) { string(it) }
-    option(value.appearance) { pickerAppearance(it) }
+    option(value.dark) { bool(it) }
 }
 
 internal fun WireReader.pickOptions(): PickOptions = PickOptions(
@@ -236,38 +228,38 @@ internal fun WireReader.pickOptions(): PickOptions = PickOptions(
     maximum = option { string() },
     locale = option { string() },
     hour24 = option { bool() },
-    minuteInterval = option { u32() },
+    minuteIntervalIOS = option { u32() },
     title = option { string() },
     confirmText = option { string() },
     cancelText = option { string() },
-    appearance = option { pickerAppearance() },
+    dark = option { bool() },
 )
 
 internal fun WireWriter.datePickerViewProps(value: DatePickerViewProps) {
     string(value.value)
     option(value.mode) { dateMode(it) }
-    option(value.display) { pickerDisplay(it) }
+    option(value.displayIOS) { pickerDisplay(it) }
     option(value.minimum) { string(it) }
     option(value.maximum) { string(it) }
     option(value.locale) { string(it) }
     option(value.hour24) { bool(it) }
-    option(value.minuteInterval) { u32(it) }
+    option(value.minuteIntervalIOS) { u32(it) }
     option(value.accentColor) { string(it) }
-    option(value.appearance) { pickerAppearance(it) }
+    option(value.dark) { bool(it) }
     option(value.enabled) { bool(it) }
 }
 
 internal fun WireReader.datePickerViewProps(): DatePickerViewProps = DatePickerViewProps(
     value = string(),
     mode = option { dateMode() },
-    display = option { pickerDisplay() },
+    displayIOS = option { pickerDisplay() },
     minimum = option { string() },
     maximum = option { string() },
     locale = option { string() },
     hour24 = option { bool() },
-    minuteInterval = option { u32() },
+    minuteIntervalIOS = option { u32() },
     accentColor = option { string() },
-    appearance = option { pickerAppearance() },
+    dark = option { bool() },
     enabled = option { bool() },
 )
 
@@ -299,20 +291,15 @@ internal fun WireWriter.pickerDisplay(value: PickerDisplay) = i32(value.ordinal)
 internal fun WireReader.pickerDisplay(): PickerDisplay =
     PickerDisplay.entries.getOrNull(i32()) ?: throw WireException("unknown `PickerDisplay` variant")
 
-internal fun WireWriter.pickerAppearance(value: PickerAppearance) = i32(value.ordinal)
-
-internal fun WireReader.pickerAppearance(): PickerAppearance =
-    PickerAppearance.entries.getOrNull(i32()) ?: throw WireException("unknown `PickerAppearance` variant")
-
 internal fun WireWriter.datePickerError(value: DatePickerError) {
     when (value) {
         is DatePickerError.Busy -> {
             i32(0)
         }
-        is DatePickerError.NotAllowed -> {
+        is DatePickerError.Unavailable -> {
             i32(1)
         }
-        is DatePickerError.InvalidValue -> {
+        is DatePickerError.InvalidInput -> {
             i32(2)
             string(value.message)
         }
@@ -321,8 +308,8 @@ internal fun WireWriter.datePickerError(value: DatePickerError) {
 
 internal fun WireReader.datePickerError(): DatePickerError = when (i32()) {
     0 -> DatePickerError.Busy()
-    1 -> DatePickerError.NotAllowed()
-    2 -> DatePickerError.InvalidValue(
+    1 -> DatePickerError.Unavailable()
+    2 -> DatePickerError.InvalidInput(
         message = string(),
     )
     else -> throw WireException("unknown `DatePickerError` variant")

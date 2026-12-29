@@ -11,13 +11,13 @@
   "docs": "Records from the microphone and plays sound files. Implemented in Swift\nand Kotlin, and in TypeScript on the web. Apple TV plays but does not record.",
   "members": [
     {
-      "name": "request_recording_permission",
+      "name": "request_permission",
       "kind": "async",
       "docs": "Asks for the microphone the first time and returns the user's answer.\nLater calls return it without asking.",
       "params": [],
       "returns": {
         "kind": "enum",
-        "name": "MicrophoneAccess"
+        "name": "MicrophonePermission"
       },
       "error": "AudioError",
       "platforms": [
@@ -37,13 +37,13 @@
       ]
     },
     {
-      "name": "recording_permission",
+      "name": "permission",
       "kind": "async",
       "docs": "Returns the access to the microphone without asking.",
       "params": [],
       "returns": {
         "kind": "enum",
-        "name": "MicrophoneAccess"
+        "name": "MicrophonePermission"
       },
       "error": "AudioError",
       "platforms": [
@@ -154,7 +154,7 @@
       ]
     },
     {
-      "name": "recording_progress",
+      "name": "recording_progressed",
       "kind": "event",
       "docs": "Emits about ten times a second while recording.",
       "params": [],
@@ -171,7 +171,7 @@
     {
       "name": "recording_interrupted",
       "kind": "event",
-      "docs": "Emits when a recording ends before `stop_recording`, such as when a\nphone call or another app takes the microphone, or at `max_duration`.\n`stop_recording` then returns what was recorded.",
+      "docs": "Emits when a recording ends before `stop_recording`, such as when a\nphone call or another app takes the microphone, or at `max_duration_ms`.\n`stop_recording` then returns what was recorded.",
       "params": [],
       "returns": {
         "kind": "record",
@@ -421,9 +421,9 @@
       "error": "AudioError"
     },
     {
-      "name": "seek",
+      "name": "seek_to",
       "kind": "sync",
-      "docs": "Moves the sound to `seconds` from the start of its track.",
+      "docs": "Moves the sound to `position_ms` milliseconds from the start of its\ntrack.",
       "params": [
         {
           "name": "sound",
@@ -432,7 +432,7 @@
           }
         },
         {
-          "name": "seconds",
+          "name": "position_ms",
           "type": {
             "kind": "f64"
           }
@@ -612,14 +612,14 @@
           "docs": "How the sound is kept. `Standard` unless set. A browser records in its\nown way."
         },
         {
-          "name": "max_duration",
+          "name": "max_duration_ms",
           "type": {
             "kind": "option",
             "of": {
               "kind": "f64"
             }
           },
-          "docs": "Ends the recording after this many seconds, which\n`recording_interrupted` tells."
+          "docs": "Ends the recording after this many milliseconds, which\n`recording_interrupted` tells."
         },
         {
           "name": "microphone",
@@ -745,11 +745,11 @@
           "docs": "`file://` URI of the recording. On the web, a `blob:` URL that lasts\nas long as the page."
         },
         {
-          "name": "duration",
+          "name": "duration_ms",
           "type": {
             "kind": "f64"
           },
-          "docs": "Length in seconds."
+          "docs": "Length in milliseconds."
         }
       ]
     },
@@ -758,7 +758,7 @@
       "docs": "The state of a recording in progress.",
       "fields": [
         {
-          "name": "duration",
+          "name": "duration_ms",
           "type": {
             "kind": "f64"
           },
@@ -778,7 +778,7 @@
       "docs": "A recording that ended before it was stopped.",
       "fields": [
         {
-          "name": "duration",
+          "name": "duration_ms",
           "type": {
             "kind": "f64"
           },
@@ -858,11 +858,14 @@
           "docs": "Identifies the sound in the other calls."
         },
         {
-          "name": "duration",
+          "name": "duration_ms",
           "type": {
-            "kind": "f64"
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
           },
-          "docs": "Length in seconds of the first track. `0` for a live stream."
+          "docs": "Length of the first track in milliseconds. `None` for a live stream."
         }
       ]
     },
@@ -945,14 +948,14 @@
       "docs": "Which buttons the controls have, besides play, pause, and the position.",
       "fields": [
         {
-          "name": "skip_seconds",
+          "name": "skip_ms",
           "type": {
             "kind": "option",
             "of": {
               "kind": "f64"
             }
           },
-          "docs": "Shows buttons that go this many seconds back and ahead, for speech, in\nplace of the ones for the tracks."
+          "docs": "Shows buttons that go this many milliseconds back and ahead, for\nspeech, in place of the ones for the tracks."
         }
       ]
     },
@@ -975,18 +978,21 @@
           "docs": "The position of the track among the sound's, from `0`."
         },
         {
-          "name": "position",
+          "name": "position_ms",
           "type": {
             "kind": "f64"
           },
-          "docs": "Seconds from the start of the track."
+          "docs": "Milliseconds from the start of the track."
         },
         {
-          "name": "duration",
+          "name": "duration_ms",
           "type": {
-            "kind": "f64"
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
           },
-          "docs": "Length of the track in seconds. `0` for a live stream, and until the\ntrack is loaded."
+          "docs": "Length of the track in milliseconds. `None` for a live stream, and\nuntil the track is loaded."
         },
         {
           "name": "playing",
@@ -1034,7 +1040,7 @@
   ],
   "enums": [
     {
-      "name": "MicrophoneAccess",
+      "name": "MicrophonePermission",
       "docs": "Whether the app may record.",
       "variants": [
         {
@@ -1047,7 +1053,7 @@
         },
         {
           "name": "NotAsked",
-          "docs": "The user was not asked yet. `request_recording_permission` never\nreturns it."
+          "docs": "The user was not asked yet. `request_permission` never\nreturns it."
         }
       ]
     },
@@ -1124,15 +1130,11 @@
           "docs": "No recording is in progress."
         },
         {
-          "name": "NotLoaded",
-          "docs": "No loaded sound has this id."
+          "name": "NotFound",
+          "docs": "No loaded sound has this id, or it has no track at this position."
         },
         {
-          "name": "NoSuchTrack",
-          "docs": "The sound has no track at this position, or `load_tracks` got none."
-        },
-        {
-          "name": "CannotLoad",
+          "name": "Unreadable",
           "docs": "The sound could not be opened.",
           "fields": [
             {
@@ -1141,6 +1143,19 @@
                 "kind": "string"
               },
               "docs": "What the operating system reported."
+            }
+          ]
+        },
+        {
+          "name": "InvalidInput",
+          "docs": "`load_tracks` got no track, or a sample rate is out of range.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "Which one, and why."
             }
           ]
         },

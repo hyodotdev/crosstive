@@ -33,7 +33,7 @@ void cts_background_location_start(const uint8_t *options, size_t options_len, v
 
 void cts_background_location_stop(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
-void cts_background_location_tracking(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+void cts_background_location_is_tracking(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
 int32_t cts_background_location_moved_subscribe(void *cts_context, void (*cts_emit)(void *context, uint8_t *data, size_t size), uint8_t **cts_error, size_t *cts_error_len);
 void cts_background_location_moved_unsubscribe(void *cts_context);

@@ -164,11 +164,11 @@
       "docs": "Why a picture could not be read.",
       "variants": [
         {
-          "name": "ImageUnreadable",
+          "name": "Unreadable",
           "docs": "There is no picture at the URI, or it cannot be opened."
         },
         {
-          "name": "UnknownLanguage",
+          "name": "UnsupportedLanguage",
           "docs": "None of the languages is one of `languages`."
         },
         {

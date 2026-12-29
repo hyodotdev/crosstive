@@ -97,7 +97,7 @@ public enum DocumentScannerError: Error, Equatable, Sendable {
     /// The user does not allow the app to use the camera. iOS only: on
     /// Android the scanner is not part of the app.
     case permissionDenied
-    /// This device cannot scan: see `available`.
+    /// This device cannot scan: see `is_available`.
     case unavailable
     /// The scanner failed, or a page could not be saved.
     ///
@@ -148,7 +148,7 @@ public protocol DocumentScannerSpec: AnyObject {
 
     /// Whether this device can scan. `false` on the iOS simulator, and on
     /// Android without Google Play services or with too little memory.
-    func available() async -> Bool
+    func isAvailable() async -> Bool
 
     /// Opens the scanner and returns the pages, or `None` when the user left
     /// it. Asks for the camera itself. The files are in the app's cache, so

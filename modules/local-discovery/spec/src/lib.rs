@@ -84,10 +84,13 @@ pub enum LocalDiscoveryError {
     /// This platform cannot look for services.
     Unavailable,
     /// The type is not one such as `_ipp._tcp`.
-    InvalidType,
+    InvalidInput {
+        /// Which value, and why.
+        message: String,
+    },
     /// The app may not do this: the user said no to the local network, or on
     /// iOS the type is missing from `NSBonjourServices`.
-    NotAllowed,
+    PermissionDenied,
     /// The service does not answer.
     NotFound,
     /// The operating system reported a failure.

@@ -81,7 +81,7 @@ public func cts_alarms_set_alarm_at(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _
     calls.start {
         guard let module = completion.module(instance) else { return }
         do throws(AlarmsError) {
-            try await module.setAlarmAt(alarm: v0, dateMs: a1)
+            try await module.setAlarmAt(alarm: v0, at: a1)
             completion.resolve()
         } catch {
             completion.reject(error)
@@ -89,14 +89,14 @@ public func cts_alarms_set_alarm_at(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _
     }
 }
 
-@_cdecl("cts_alarms_start_timer")
-public func cts_alarms_start_timer(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _ a1: Double, _ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
+@_cdecl("cts_alarms_set_timer")
+public func cts_alarms_set_timer(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _ a1: Double, _ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
     guard let v0: Alarm = completion.decode(a0, a0Len) else { return }
     calls.start {
         guard let module = completion.module(instance) else { return }
         do throws(AlarmsError) {
-            try await module.startTimer(alarm: v0, seconds: a1)
+            try await module.setTimer(alarm: v0, durationMs: a1)
             completion.resolve()
         } catch {
             completion.reject(error)

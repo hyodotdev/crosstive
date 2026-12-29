@@ -30,11 +30,13 @@ export interface BatteryState {
 /** Code of a {@link DeviceError}. */
 export type DeviceErrorCode =
   /** The device has no biometric hardware, or it is disabled. */
-  | 'biometrics-unavailable'
+  | 'unavailable'
   /** No fingerprint or face is enrolled. */
-  | 'biometrics-not-enrolled'
+  | 'not-enrolled'
+  /** `reason` is empty. */
+  | 'invalid-input'
   /** The system prompt could not be shown or failed. */
-  | 'authentication-failed';
+  | 'failed';
 
 /** Why a Device operation failed. */
 export class DeviceError extends CrosstiveError {}
@@ -109,7 +111,7 @@ export interface DeviceModule {
  */
 export const Device: DeviceModule = requireModule<DeviceModule>('Device', {DeviceError}, {
   DeviceError: {
-    "biometrics-unavailable": "The device has no biometric hardware, or it is disabled.",
-    "biometrics-not-enrolled": "No fingerprint or face is enrolled.",
+    "unavailable": "The device has no biometric hardware, or it is disabled.",
+    "not-enrolled": "No fingerprint or face is enrolled.",
   },
 });

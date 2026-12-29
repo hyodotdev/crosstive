@@ -7,7 +7,7 @@ import Foundation
 public struct ListenOptions: Equatable, Sendable {
     /// The language as a BCP 47 tag, such as `"ko-KR"`. The device's
     /// language unless set.
-    public var locale: String?
+    public var language: String?
     /// Goes on over pauses, until `stop`.
     public var continuous: Bool?
     /// Words that are likely, such as names, which the recognizer then
@@ -16,8 +16,8 @@ public struct ListenOptions: Equatable, Sendable {
     /// Fails rather than sending the sound to a server.
     public var onDevice: Bool?
 
-    public init(locale: String?, continuous: Bool?, phrases: [String]?, onDevice: Bool?) {
-        self.locale = locale
+    public init(language: String?, continuous: Bool?, phrases: [String]?, onDevice: Bool?) {
+        self.language = language
         self.continuous = continuous
         self.phrases = phrases
         self.onDevice = onDevice
@@ -26,14 +26,14 @@ public struct ListenOptions: Equatable, Sendable {
 
 extension ListenOptions: Wire {
     public init(from reader: inout WireReader) throws {
-        locale = try Optional<String>(from: &reader)
+        language = try Optional<String>(from: &reader)
         continuous = try Optional<Bool>(from: &reader)
         phrases = try Optional<Array<String>>(from: &reader)
         onDevice = try Optional<Bool>(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
-        locale.write(to: &writer)
+        language.write(to: &writer)
         continuous.write(to: &writer)
         phrases.write(to: &writer)
         onDevice.write(to: &writer)
@@ -43,24 +43,24 @@ extension ListenOptions: Wire {
 /// How to read a file.
 public struct TranscribeOptions: Equatable, Sendable {
     /// The language as a BCP 47 tag. The device's language unless set.
-    public var locale: String?
+    public var language: String?
     /// Words that are likely, such as names.
     public var phrases: [String]?
 
-    public init(locale: String?, phrases: [String]?) {
-        self.locale = locale
+    public init(language: String?, phrases: [String]?) {
+        self.language = language
         self.phrases = phrases
     }
 }
 
 extension TranscribeOptions: Wire {
     public init(from reader: inout WireReader) throws {
-        locale = try Optional<String>(from: &reader)
+        language = try Optional<String>(from: &reader)
         phrases = try Optional<Array<String>>(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
-        locale.write(to: &writer)
+        language.write(to: &writer)
         phrases.write(to: &writer)
     }
 }
@@ -100,34 +100,34 @@ extension Transcript: Wire {
 public struct TimedText: Equatable, Sendable {
     /// What is said.
     public var text: String
-    /// Where it starts, in seconds from the start of the file.
-    public var start: Double
-    /// Where it ends, in seconds.
-    public var end: Double
+    /// Where it starts, in milliseconds from the start of the file.
+    public var startMs: Double
+    /// Where it ends, in milliseconds.
+    public var endMs: Double
 
-    public init(text: String, start: Double, end: Double) {
+    public init(text: String, startMs: Double, endMs: Double) {
         self.text = text
-        self.start = start
-        self.end = end
+        self.startMs = startMs
+        self.endMs = endMs
     }
 }
 
 extension TimedText: Wire {
     public init(from reader: inout WireReader) throws {
         text = try String(from: &reader)
-        start = try Double(from: &reader)
-        end = try Double(from: &reader)
+        startMs = try Double(from: &reader)
+        endMs = try Double(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
         text.write(to: &writer)
-        start.write(to: &writer)
-        end.write(to: &writer)
+        startMs.write(to: &writer)
+        endMs.write(to: &writer)
     }
 }
 
 /// Whether the app may listen.
-public enum SpeechAccess: Equatable, Sendable {
+public enum SpeechRecognitionPermission: Equatable, Sendable {
     /// The app may listen.
     case granted
     /// The user refused.
@@ -136,13 +136,13 @@ public enum SpeechAccess: Equatable, Sendable {
     case notAsked
 }
 
-extension SpeechAccess: Wire {
+extension SpeechRecognitionPermission: Wire {
     public init(from reader: inout WireReader) throws {
         switch try UInt32(from: &reader) {
         case 0: self = .granted
         case 1: self = .denied
         case 2: self = .notAsked
-        default: throw WireError("unknown `SpeechAccess` variant")
+        default: throw WireError("unknown `SpeechRecognitionPermission` variant")
         }
     }
 
@@ -164,12 +164,14 @@ public enum SpeechRecognitionError: Error, Equatable, Sendable {
     case permissionDenied
     /// It listens already, or the app is not on screen.
     case busy
+    /// The device or the browser has no recognizer: see `is_available`.
+    case unavailable
     /// The recognizer does not know this language, or not on the device.
-    case localeUnsupported
+    case unsupportedLanguage
     /// The recognizer needs a network here, and there is none.
-    case offline
+    case network
     /// The file is not there, or holds no sound the system can read.
-    case fileUnreadable
+    case unreadable
     /// The system reported a failure.
     ///
     /// - `message`: What the system reported.
@@ -181,10 +183,11 @@ extension SpeechRecognitionError: Wire {
         switch try UInt32(from: &reader) {
         case 0: self = .permissionDenied
         case 1: self = .busy
-        case 2: self = .localeUnsupported
-        case 3: self = .offline
-        case 4: self = .fileUnreadable
-        case 5:
+        case 2: self = .unavailable
+        case 3: self = .unsupportedLanguage
+        case 4: self = .network
+        case 5: self = .unreadable
+        case 6:
             self = .failed(
                 message: try String(from: &reader)
             )
@@ -198,14 +201,16 @@ extension SpeechRecognitionError: Wire {
             UInt32(0).write(to: &writer)
         case .busy:
             UInt32(1).write(to: &writer)
-        case .localeUnsupported:
+        case .unavailable:
             UInt32(2).write(to: &writer)
-        case .offline:
+        case .unsupportedLanguage:
             UInt32(3).write(to: &writer)
-        case .fileUnreadable:
+        case .network:
             UInt32(4).write(to: &writer)
-        case let .failed(message):
+        case .unreadable:
             UInt32(5).write(to: &writer)
+        case let .failed(message):
+            UInt32(6).write(to: &writer)
             message.write(to: &writer)
         }
     }
@@ -222,19 +227,19 @@ public protocol SpeechRecognitionSpec: AnyObject {
     init() throws
 
     /// Returns whether the device can recognize speech.
-    func available() async -> Bool
+    func isAvailable() async -> Bool
 
     /// Returns the languages it can recognize, as BCP 47 tags such as
     /// `"ko-KR"`. The list is empty where the system does not tell: in
     /// browsers, and before Android 13.
-    func locales() async -> [String]
+    func languages() async -> [String]
 
     /// Asks for what `listen` needs, and returns the answer: the microphone,
     /// and before iOS 26 also speech recognition.
-    func requestPermission() async throws(SpeechRecognitionError) -> SpeechAccess
+    func requestPermission() async throws(SpeechRecognitionError) -> SpeechRecognitionPermission
 
     /// Returns the access without asking.
-    func permission() async -> SpeechAccess
+    func permission() async -> SpeechRecognitionPermission
 
     /// Listens to the microphone, and returns the text when the user stops
     /// speaking, or when `stop` is called. The text is empty when nothing was

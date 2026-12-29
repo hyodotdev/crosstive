@@ -20,11 +20,11 @@ struct Bridge {
   jmethodID setUserId_;
   jmethodID setAttributes_;
   jmethodID setCollectionEnabled_;
-  jmethodID collectionEnabled_;
-  jmethodID crashedLastRun_;
+  jmethodID isCollectionEnabled_;
+  jmethodID didCrashLastRun_;
   jmethodID hasUnsentReports_;
   jmethodID sendUnsentReports_;
-  jmethodID deleteUnsentReports_;
+  jmethodID removeUnsentReports_;
   jmethodID crash_;
 };
 
@@ -42,11 +42,11 @@ const Bridge &bridge(JNIEnv *env) {
         env->GetStaticMethodID(cls, "setUserId", "([BJJ)V"),
         env->GetStaticMethodID(cls, "setAttributes", "([BJJ)V"),
         env->GetStaticMethodID(cls, "setCollectionEnabled", "(ZJJ)V"),
-        env->GetStaticMethodID(cls, "collectionEnabled", "(JJ)V"),
-        env->GetStaticMethodID(cls, "crashedLastRun", "(JJ)V"),
+        env->GetStaticMethodID(cls, "isCollectionEnabled", "(JJ)V"),
+        env->GetStaticMethodID(cls, "didCrashLastRun", "(JJ)V"),
         env->GetStaticMethodID(cls, "hasUnsentReports", "(JJ)V"),
         env->GetStaticMethodID(cls, "sendUnsentReports", "(JJ)V"),
-        env->GetStaticMethodID(cls, "deleteUnsentReports", "(JJ)V"),
+        env->GetStaticMethodID(cls, "removeUnsentReports", "(JJ)V"),
         env->GetStaticMethodID(cls, "crash", "()V"),
     };
     jni::throwPending(env);
@@ -136,11 +136,11 @@ void cts_firebase_crashlytics_set_collection_enabled(bool a0, void *cts_context,
   }
 }
 
-void cts_firebase_crashlytics_collection_enabled(void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
+void cts_firebase_crashlytics_is_collection_enabled(void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  env->CallStaticVoidMethod(b.cls, b.collectionEnabled_, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  env->CallStaticVoidMethod(b.cls, b.isCollectionEnabled_, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
   // The call only starts the member; a failure here means it never started.
   uint8_t *error = nullptr;
   size_t error_len = 0;
@@ -149,11 +149,11 @@ void cts_firebase_crashlytics_collection_enabled(void *cts_context, void (*cts_d
   }
 }
 
-void cts_firebase_crashlytics_crashed_last_run(void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
+void cts_firebase_crashlytics_did_crash_last_run(void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  env->CallStaticVoidMethod(b.cls, b.crashedLastRun_, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  env->CallStaticVoidMethod(b.cls, b.didCrashLastRun_, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
   // The call only starts the member; a failure here means it never started.
   uint8_t *error = nullptr;
   size_t error_len = 0;
@@ -188,11 +188,11 @@ void cts_firebase_crashlytics_send_unsent_reports(void *cts_context, void (*cts_
   }
 }
 
-void cts_firebase_crashlytics_delete_unsent_reports(void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
+void cts_firebase_crashlytics_remove_unsent_reports(void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  env->CallStaticVoidMethod(b.cls, b.deleteUnsentReports_, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  env->CallStaticVoidMethod(b.cls, b.removeUnsentReports_, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
   // The call only starts the member; a failure here means it never started.
   uint8_t *error = nullptr;
   size_t error_len = 0;

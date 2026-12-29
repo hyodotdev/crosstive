@@ -12,7 +12,7 @@ pub trait OnDeviceAi {
 
     /// Gets the model ready, so the next call answers sooner. Downloads it
     /// when `availability` is `Downloadable`, which can take minutes, and
-    /// emits `download_progress`. Call it when the user opens the screen
+    /// emits `download_progressed`. Call it when the user opens the screen
     /// that needs it. A browser downloads only after the user pressed
     /// something. iOS downloads its model by itself, so there it fails with
     /// `NotReady` until that is done.
@@ -20,7 +20,7 @@ pub trait OnDeviceAi {
 
     /// How far the download of `prepare` is.
     #[crosstive::event]
-    fn download_progress(&self) -> AiDownloadProgress;
+    fn download_progressed(&self) -> AiDownloadProgress;
 
     /// Answers `prompt` with text. One answer is written at a time.
     async fn generate(
@@ -32,7 +32,7 @@ pub trait OnDeviceAi {
     /// The text of the running `generate` so far, each time it grows. The
     /// last one is the whole answer and comes before `generate` returns.
     #[crosstive::event]
-    fn text(&self) -> AiText;
+    fn text_changed(&self) -> AiText;
 
     /// Answers `prompt` with a value that fits `schema`, for sorting text into
     /// categories or taking facts out of it. `schema` is a JSON Schema made
@@ -90,7 +90,7 @@ pub enum AiAvailability {
     /// The user has Apple Intelligence turned off in Settings.
     TurnedOff,
     /// This device, system version, or browser has none.
-    Unsupported,
+    Unavailable,
 }
 
 /// How far a download is.
@@ -99,7 +99,7 @@ pub struct AiDownloadProgress {
     /// Bytes downloaded, or nothing where the system does not tell.
     pub bytes: Option<f64>,
     /// From `0` to `1`, or nothing where the system does not tell.
-    pub fraction: Option<f64>,
+    pub progress: Option<f64>,
 }
 
 /// The answer so far.
@@ -177,15 +177,14 @@ pub enum OnDeviceAiError {
     Unavailable,
     /// The model is not downloaded. Call `prepare`.
     NotReady,
-    /// Another answer is being written.
+    /// Another answer is being written, or the app is not in front, where
+    /// Android lets it use the model.
     Busy,
     /// `cancel` stopped the answer.
     Cancelled,
-    /// The app is not in front, where Android lets it use the model.
-    InBackground,
     /// The input, or the input with its answer, is longer than the model can
     /// hold. Send less of it.
-    TooLong,
+    TooLarge,
     /// The model does not answer this, for safety.
     Refused {
         /// What the system said.

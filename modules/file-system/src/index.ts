@@ -19,7 +19,7 @@ export type FileSystemErrorCode =
   /** The app may not read or write there. */
   | 'permission-denied'
   /** The location is not a `file://` URI or a path. */
-  | 'invalid-uri'
+  | 'invalid-input'
   /** The file is not UTF-8 text. */
   | 'not-text'
   /**
@@ -134,7 +134,6 @@ export const FileSystem: FileSystemModule = requireModule<FileSystemModule>('Fil
   FileSystemError: {
     "not-found": "Nothing is at the location, or a directory above it is missing.",
     "permission-denied": "The app may not read or write there.",
-    "invalid-uri": "The location is not a `file://` URI or a path.",
     "not-text": "The file is not UTF-8 text.",
   },
 });

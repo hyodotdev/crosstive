@@ -97,15 +97,15 @@ struct DocumentScannerErrorCodec {
 
 namespace crosstive::generated::document_scanner {
 
-jsi::Value available_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+jsi::Value isAvailable_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS
-  crosstive::requireArgs(rt, count, 0, "DocumentScanner.available");
+  crosstive::requireArgs(rt, count, 0, "DocumentScanner.isAvailable");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_document_scanner_available(context, &crosstive::complete<Abi, crosstive::Bool, crosstive::NoError>);
+    cts_document_scanner_is_available(context, &crosstive::complete<Abi, crosstive::Bool, crosstive::NoError>);
   });
 #else
-  return crosstive::rejectUnavailable(rt, Abi::name, "available");
+  return crosstive::rejectUnavailable(rt, Abi::name, "isAvailable");
 #endif
 }
 
@@ -130,6 +130,6 @@ CrosstiveDocumentScanner::CrosstiveDocumentScanner(std::shared_ptr<facebook::rea
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS
   session = std::make_shared<crosstive::Session<&cts_document_scanner_javascript_stopped>>();
 #endif
-  methodMap_["available"] = MethodMetadata{0, crosstive::generated::document_scanner::available_};
+  methodMap_["isAvailable"] = MethodMetadata{0, crosstive::generated::document_scanner::isAvailable_};
   methodMap_["scan"] = MethodMetadata{1, crosstive::generated::document_scanner::scan_};
 }

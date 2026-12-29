@@ -13,7 +13,7 @@ This file holds what is specific to AppIntegrity.
 - **Keys on Android** try StrongBox first. From Android 12 the device fetches
   the keys that sign the certificates, so creating one can need a network.
   Their aliases have a prefix, apart from the app's own.
-- **`available` on Android** asks whether Google Play is installed and turned on.
+- **`isAvailable` on Android** asks whether Google Play is installed and turned on.
   The manifest's `<queries>` lets the module see it.
 - **Verify:** the iOS simulator has no App Attest. A real integrity token needs
   a Google Cloud project with the Play Integrity API. Attested keys run on the

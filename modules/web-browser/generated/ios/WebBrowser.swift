@@ -8,43 +8,43 @@ public struct BrowserOptions: Equatable, Sendable {
     /// Color of the bars on Android and on iOS before 26, as `#RRGGBB`.
     public var toolbarColor: String?
     /// Color of the buttons on iOS before 26, as `#RRGGBB`.
-    public var controlsColor: String?
+    public var controlsColorIOS: String?
     /// Whether Reader shows at once when the page has it. iOS only.
-    public var readerMode: Bool?
+    public var readerModeIOS: Bool?
     /// Whether the bars shrink while the page scrolls. `true` unless set.
     public var barCollapsing: Bool?
     /// Whether Android shows the page's title. `true` unless set.
-    public var showTitle: Bool?
+    public var showTitleAndroid: Bool?
     /// How iOS shows the page. `Sheet` unless set.
-    public var presentation: BrowserPresentation?
+    public var presentationIOS: BrowserPresentation?
 
-    public init(toolbarColor: String?, controlsColor: String?, readerMode: Bool?, barCollapsing: Bool?, showTitle: Bool?, presentation: BrowserPresentation?) {
+    public init(toolbarColor: String?, controlsColorIOS: String?, readerModeIOS: Bool?, barCollapsing: Bool?, showTitleAndroid: Bool?, presentationIOS: BrowserPresentation?) {
         self.toolbarColor = toolbarColor
-        self.controlsColor = controlsColor
-        self.readerMode = readerMode
+        self.controlsColorIOS = controlsColorIOS
+        self.readerModeIOS = readerModeIOS
         self.barCollapsing = barCollapsing
-        self.showTitle = showTitle
-        self.presentation = presentation
+        self.showTitleAndroid = showTitleAndroid
+        self.presentationIOS = presentationIOS
     }
 }
 
 extension BrowserOptions: Wire {
     public init(from reader: inout WireReader) throws {
         toolbarColor = try Optional<String>(from: &reader)
-        controlsColor = try Optional<String>(from: &reader)
-        readerMode = try Optional<Bool>(from: &reader)
+        controlsColorIOS = try Optional<String>(from: &reader)
+        readerModeIOS = try Optional<Bool>(from: &reader)
         barCollapsing = try Optional<Bool>(from: &reader)
-        showTitle = try Optional<Bool>(from: &reader)
-        presentation = try Optional<BrowserPresentation>(from: &reader)
+        showTitleAndroid = try Optional<Bool>(from: &reader)
+        presentationIOS = try Optional<BrowserPresentation>(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
         toolbarColor.write(to: &writer)
-        controlsColor.write(to: &writer)
-        readerMode.write(to: &writer)
+        controlsColorIOS.write(to: &writer)
+        readerModeIOS.write(to: &writer)
         barCollapsing.write(to: &writer)
-        showTitle.write(to: &writer)
-        presentation.write(to: &writer)
+        showTitleAndroid.write(to: &writer)
+        presentationIOS.write(to: &writer)
     }
 }
 
@@ -102,13 +102,11 @@ public enum WebBrowserError: Error, Equatable, Sendable {
     /// The app is not on screen, or a page is already open.
     case busy
     /// The URL is not one the browser opens: `open` takes `https://` and
-    /// `http://`.
-    case invalidUrl
-    /// An option has a value the module cannot use, such as a color that
-    /// is not `#RRGGBB`.
+    /// `http://`. Or an option has a value the module cannot use, such as a
+    /// color that is not `#RRGGBB`.
     ///
-    /// - `message`: Which option, and why.
-    case invalidOption(message: String)
+    /// - `message`: Which value, and why.
+    case invalidInput(message: String)
     /// The device has no browser that can show the page, or the browser
     /// blocked the new window.
     case unavailable
@@ -122,13 +120,12 @@ extension WebBrowserError: Wire {
     public init(from reader: inout WireReader) throws {
         switch try UInt32(from: &reader) {
         case 0: self = .busy
-        case 1: self = .invalidUrl
-        case 2:
-            self = .invalidOption(
+        case 1:
+            self = .invalidInput(
                 message: try String(from: &reader)
             )
-        case 3: self = .unavailable
-        case 4:
+        case 2: self = .unavailable
+        case 3:
             self = .failed(
                 message: try String(from: &reader)
             )
@@ -140,15 +137,13 @@ extension WebBrowserError: Wire {
         switch self {
         case .busy:
             UInt32(0).write(to: &writer)
-        case .invalidUrl:
+        case let .invalidInput(message):
             UInt32(1).write(to: &writer)
-        case let .invalidOption(message):
-            UInt32(2).write(to: &writer)
             message.write(to: &writer)
         case .unavailable:
-            UInt32(3).write(to: &writer)
+            UInt32(2).write(to: &writer)
         case let .failed(message):
-            UInt32(4).write(to: &writer)
+            UInt32(3).write(to: &writer)
             message.write(to: &writer)
         }
     }

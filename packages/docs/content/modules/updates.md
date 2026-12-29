@@ -96,7 +96,7 @@ export function RestartButton() {
     const listener = Updates.onDownloaded(setUpdate);
     // One that came before this screen.
     Updates.check().then(
-      (found) => found?.isDownloaded && setUpdate(found),
+      (found) => found?.downloaded && setUpdate(found),
       () => {}, // offline
     );
     return () => listener.remove();
@@ -125,8 +125,8 @@ export function UpToDate({ children }: { children: ReactNode }) {
   const [isReady, setIsReady] = useState(false);
 
   useEffect(() => {
-    const listener = Updates.onProgress(({ receivedBytes, totalBytes }) =>
-      setPercent(Math.round((100 * receivedBytes) / totalBytes)),
+    const listener = Updates.onProgressed(({ bytes, total }) =>
+      setPercent(Math.round((100 * bytes) / total)),
     );
     Updates.download()
       .then((update) => (update ? Updates.reload() : setIsReady(true)))
@@ -273,6 +273,6 @@ On the web there is nothing to do: a browser gets the newest version when the pa
 - `runtimeVersion` with the `fingerprint` policy is how it always works, with nothing to
   set.
 - `checkForUpdateAsync` and `fetchUpdateAsync` are `check` and `download`, `reloadAsync` is
-  `reload`, and what `useUpdates` returns is in `running()`, `onProgress`, and
+  `reload`, and what `useUpdates` returns is in `running()`, `onProgressed`, and
   `onDownloaded`.
 - A rollout to a part of the users is not built in. Use a channel.

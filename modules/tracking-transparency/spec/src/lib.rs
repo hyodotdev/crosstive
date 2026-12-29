@@ -5,17 +5,17 @@
 #[crosstive::module(name = "TrackingTransparency", kind = "platform", platforms(ios, tvos))]
 pub trait TrackingTransparency {
     /// The user's answer so far, without asking.
-    fn status(&self) -> TrackingStatus;
+    fn permission(&self) -> TrackingPermission;
 
     /// Asks the first time and returns the answer. Later calls return it
     /// without asking.
     #[crosstive::requires(ios = "NSUserTrackingUsageDescription")]
-    async fn request(&self) -> TrackingStatus;
+    async fn request_permission(&self) -> TrackingPermission;
 }
 
 /// The user's answer about tracking.
 #[crosstive::enumeration]
-pub enum TrackingStatus {
+pub enum TrackingPermission {
     /// Not asked yet.
     NotAsked,
     /// The user allowed it.

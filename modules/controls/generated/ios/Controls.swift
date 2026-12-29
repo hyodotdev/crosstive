@@ -121,17 +121,17 @@ public struct PickerProps: Equatable, Sendable {
     /// Text while no option is on.
     public var placeholder: String?
     /// How iOS draws it. `Menu` unless set.
-    public var display: PickerDisplay?
+    public var displayIOS: PickerDisplay?
     /// Whether the user can change it. `true` unless set.
     public var enabled: Bool?
     /// What a screen reader calls it, such as "Country".
     public var label: String?
 
-    public init(options: [ControlOption], selected: String?, placeholder: String?, display: PickerDisplay?, enabled: Bool?, label: String?) {
+    public init(options: [ControlOption], selected: String?, placeholder: String?, displayIOS: PickerDisplay?, enabled: Bool?, label: String?) {
         self.options = options
         self.selected = selected
         self.placeholder = placeholder
-        self.display = display
+        self.displayIOS = displayIOS
         self.enabled = enabled
         self.label = label
     }
@@ -142,7 +142,7 @@ extension PickerProps: Wire {
         options = try Array<ControlOption>(from: &reader)
         selected = try Optional<String>(from: &reader)
         placeholder = try Optional<String>(from: &reader)
-        display = try Optional<PickerDisplay>(from: &reader)
+        displayIOS = try Optional<PickerDisplay>(from: &reader)
         enabled = try Optional<Bool>(from: &reader)
         label = try Optional<String>(from: &reader)
     }
@@ -151,7 +151,7 @@ extension PickerProps: Wire {
         options.write(to: &writer)
         selected.write(to: &writer)
         placeholder.write(to: &writer)
-        display.write(to: &writer)
+        displayIOS.write(to: &writer)
         enabled.write(to: &writer)
         label.write(to: &writer)
     }
@@ -249,16 +249,16 @@ public struct MenuItem: Equatable, Sendable {
     public var checked: Bool?
     /// Whether the item deletes something, which iOS shows in red. `false`
     /// unless set.
-    public var destructive: Bool?
+    public var destructiveIOS: Bool?
     /// Whether the user can choose it. `true` unless set.
     public var enabled: Bool?
 
-    public init(id: String, title: String, iconIOS: String?, checked: Bool?, destructive: Bool?, enabled: Bool?) {
+    public init(id: String, title: String, iconIOS: String?, checked: Bool?, destructiveIOS: Bool?, enabled: Bool?) {
         self.id = id
         self.title = title
         self.iconIOS = iconIOS
         self.checked = checked
-        self.destructive = destructive
+        self.destructiveIOS = destructiveIOS
         self.enabled = enabled
     }
 }
@@ -269,7 +269,7 @@ extension MenuItem: Wire {
         title = try String(from: &reader)
         iconIOS = try Optional<String>(from: &reader)
         checked = try Optional<Bool>(from: &reader)
-        destructive = try Optional<Bool>(from: &reader)
+        destructiveIOS = try Optional<Bool>(from: &reader)
         enabled = try Optional<Bool>(from: &reader)
     }
 
@@ -278,7 +278,7 @@ extension MenuItem: Wire {
         title.write(to: &writer)
         iconIOS.write(to: &writer)
         checked.write(to: &writer)
-        destructive.write(to: &writer)
+        destructiveIOS.write(to: &writer)
         enabled.write(to: &writer)
     }
 }

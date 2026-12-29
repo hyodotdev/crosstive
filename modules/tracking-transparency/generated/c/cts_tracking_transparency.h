@@ -25,9 +25,9 @@ void cts_tracking_transparency_free(uint8_t *data, size_t size);
 // Tells the module that the JavaScript runtime using it is gone.
 void cts_tracking_transparency_javascript_stopped(void);
 
-int32_t cts_tracking_transparency_status(uint8_t **cts_out, size_t *cts_out_len, uint8_t **cts_error, size_t *cts_error_len);
+int32_t cts_tracking_transparency_permission(uint8_t **cts_out, size_t *cts_out_len, uint8_t **cts_error, size_t *cts_error_len);
 
-void cts_tracking_transparency_request(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+void cts_tracking_transparency_request_permission(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
 #ifdef __cplusplus
 }

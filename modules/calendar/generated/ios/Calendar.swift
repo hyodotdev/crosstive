@@ -149,17 +149,17 @@ public struct EventDetails: Equatable, Sendable {
     /// Text about it.
     public var notes: String?
     /// A link. iOS only.
-    public var url: String?
+    public var urlIOS: String?
     /// The calendar it goes into. A new event goes into the default one
     /// unless set.
     public var calendarId: String?
     /// Minutes before the start at which the user is reminded.
-    public var reminders: [UInt32]?
+    public var reminderMinutes: [UInt32]?
     /// How it repeats. A new event happens once unless set. A `count` of 1
     /// makes a repeating event happen once.
     public var repeats: RecurrenceDetails?
 
-    public init(title: String?, startsAt: Double?, endsAt: Double?, firstDay: String?, lastDay: String?, timeZone: String?, location: String?, notes: String?, url: String?, calendarId: String?, reminders: [UInt32]?, repeats: RecurrenceDetails?) {
+    public init(title: String?, startsAt: Double?, endsAt: Double?, firstDay: String?, lastDay: String?, timeZone: String?, location: String?, notes: String?, urlIOS: String?, calendarId: String?, reminderMinutes: [UInt32]?, repeats: RecurrenceDetails?) {
         self.title = title
         self.startsAt = startsAt
         self.endsAt = endsAt
@@ -168,9 +168,9 @@ public struct EventDetails: Equatable, Sendable {
         self.timeZone = timeZone
         self.location = location
         self.notes = notes
-        self.url = url
+        self.urlIOS = urlIOS
         self.calendarId = calendarId
-        self.reminders = reminders
+        self.reminderMinutes = reminderMinutes
         self.repeats = repeats
     }
 }
@@ -185,9 +185,9 @@ extension EventDetails: Wire {
         timeZone = try Optional<String>(from: &reader)
         location = try Optional<String>(from: &reader)
         notes = try Optional<String>(from: &reader)
-        url = try Optional<String>(from: &reader)
+        urlIOS = try Optional<String>(from: &reader)
         calendarId = try Optional<String>(from: &reader)
-        reminders = try Optional<Array<UInt32>>(from: &reader)
+        reminderMinutes = try Optional<Array<UInt32>>(from: &reader)
         repeats = try Optional<RecurrenceDetails>(from: &reader)
     }
 
@@ -200,9 +200,9 @@ extension EventDetails: Wire {
         timeZone.write(to: &writer)
         location.write(to: &writer)
         notes.write(to: &writer)
-        url.write(to: &writer)
+        urlIOS.write(to: &writer)
         calendarId.write(to: &writer)
-        reminders.write(to: &writer)
+        reminderMinutes.write(to: &writer)
         repeats.write(to: &writer)
     }
 }
@@ -300,9 +300,9 @@ public struct CalendarEvent: Equatable, Sendable {
     /// Text about it.
     public var notes: String?
     /// A link. iOS only.
-    public var url: String?
+    public var urlIOS: String?
     /// Minutes before the start at which the user is reminded.
-    public var reminders: [UInt32]
+    public var reminderMinutes: [UInt32]
     /// The time zone it is written in. None for an all-day event.
     public var timeZone: String?
     /// Whether it repeats.
@@ -316,7 +316,7 @@ public struct CalendarEvent: Equatable, Sendable {
     /// The day of that start, when it lasts all day.
     public var seriesFirstDay: String?
 
-    public init(id: String, calendarId: String, title: String, startsAt: Double, endsAt: Double, firstDay: String?, lastDay: String?, location: String?, notes: String?, url: String?, reminders: [UInt32], timeZone: String?, recurring: Bool, repeats: Recurrence?, seriesStartsAt: Double, seriesFirstDay: String?) {
+    public init(id: String, calendarId: String, title: String, startsAt: Double, endsAt: Double, firstDay: String?, lastDay: String?, location: String?, notes: String?, urlIOS: String?, reminderMinutes: [UInt32], timeZone: String?, recurring: Bool, repeats: Recurrence?, seriesStartsAt: Double, seriesFirstDay: String?) {
         self.id = id
         self.calendarId = calendarId
         self.title = title
@@ -326,8 +326,8 @@ public struct CalendarEvent: Equatable, Sendable {
         self.lastDay = lastDay
         self.location = location
         self.notes = notes
-        self.url = url
-        self.reminders = reminders
+        self.urlIOS = urlIOS
+        self.reminderMinutes = reminderMinutes
         self.timeZone = timeZone
         self.recurring = recurring
         self.repeats = repeats
@@ -347,8 +347,8 @@ extension CalendarEvent: Wire {
         lastDay = try Optional<String>(from: &reader)
         location = try Optional<String>(from: &reader)
         notes = try Optional<String>(from: &reader)
-        url = try Optional<String>(from: &reader)
-        reminders = try Array<UInt32>(from: &reader)
+        urlIOS = try Optional<String>(from: &reader)
+        reminderMinutes = try Array<UInt32>(from: &reader)
         timeZone = try Optional<String>(from: &reader)
         recurring = try Bool(from: &reader)
         repeats = try Optional<Recurrence>(from: &reader)
@@ -366,8 +366,8 @@ extension CalendarEvent: Wire {
         lastDay.write(to: &writer)
         location.write(to: &writer)
         notes.write(to: &writer)
-        url.write(to: &writer)
-        reminders.write(to: &writer)
+        urlIOS.write(to: &writer)
+        reminderMinutes.write(to: &writer)
         timeZone.write(to: &writer)
         recurring.write(to: &writer)
         repeats.write(to: &writer)
@@ -377,7 +377,7 @@ extension CalendarEvent: Wire {
 }
 
 /// The access the user gave to the calendars.
-public enum CalendarAccess: Equatable, Sendable {
+public enum CalendarPermission: Equatable, Sendable {
     /// Read and change every event.
     case granted
     /// Add events, and read none. iOS 17 or later.
@@ -388,14 +388,14 @@ public enum CalendarAccess: Equatable, Sendable {
     case notAsked
 }
 
-extension CalendarAccess: Wire {
+extension CalendarPermission: Wire {
     public init(from reader: inout WireReader) throws {
         switch try UInt32(from: &reader) {
         case 0: self = .granted
         case 1: self = .addOnly
         case 2: self = .denied
         case 3: self = .notAsked
-        default: throw WireError("unknown `CalendarAccess` variant")
+        default: throw WireError("unknown `CalendarPermission` variant")
         }
     }
 
@@ -461,15 +461,13 @@ public enum CalendarError: Error, Equatable, Sendable {
     case readOnly
     /// The app is not on screen, or the screen is already open.
     case busy
-    /// A title, a time, a day, a time zone, or a recurrence is missing or
-    /// wrong, or does not go with the options.
+    /// A title, a time, a day, a time zone, a recurrence, or a color is
+    /// missing or wrong, or does not go with the options.
     ///
     /// - `message`: Which field, and why.
-    case invalidEvent(message: String)
-    /// The title of a new calendar is empty, or its color is not `#RRGGBB`.
-    ///
-    /// - `message`: Which field, and why.
-    case invalidCalendar(message: String)
+    case invalidInput(message: String)
+    /// The device has no calendar app.
+    case unavailable
     /// The operating system reported a failure.
     ///
     /// - `message`: What it reported.
@@ -484,13 +482,10 @@ extension CalendarError: Wire {
         case 2: self = .readOnly
         case 3: self = .busy
         case 4:
-            self = .invalidEvent(
+            self = .invalidInput(
                 message: try String(from: &reader)
             )
-        case 5:
-            self = .invalidCalendar(
-                message: try String(from: &reader)
-            )
+        case 5: self = .unavailable
         case 6:
             self = .failed(
                 message: try String(from: &reader)
@@ -509,12 +504,11 @@ extension CalendarError: Wire {
             UInt32(2).write(to: &writer)
         case .busy:
             UInt32(3).write(to: &writer)
-        case let .invalidEvent(message):
+        case let .invalidInput(message):
             UInt32(4).write(to: &writer)
             message.write(to: &writer)
-        case let .invalidCalendar(message):
+        case .unavailable:
             UInt32(5).write(to: &writer)
-            message.write(to: &writer)
         case let .failed(message):
             UInt32(6).write(to: &writer)
             message.write(to: &writer)
@@ -536,17 +530,17 @@ public protocol CalendarSpec: AnyObject {
     /// Opens the system's screen for a new event, filled in, for the user
     /// to save. Needs no permission, except on iOS 15 and 16, which ask for
     /// it. Returns whether they saved it; Android does not tell and returns
-    /// `None`, and does not take `reminders`. iOS 15 and 16 look up guests in
+    /// `None`, and does not take `reminder_minutes`. iOS 15 and 16 look up guests in
     /// the contacts, and stop an app without the text for them.
     func showNew(event: EventDetails) async throws(CalendarError) -> Bool?
 
     /// Asks for the calendars the first time, and returns the access the
     /// user gave. Later calls return it without asking, except on Android,
     /// which asks once more after a refusal.
-    func requestPermission() async throws(CalendarError) -> CalendarAccess
+    func requestPermission() async throws(CalendarError) -> CalendarPermission
 
     /// The access the user gave so far, without asking.
-    func permission() async -> CalendarAccess
+    func permission() async -> CalendarPermission
 
     /// The calendars on the device, the default one for new events first.
     func calendars() async throws(CalendarError) -> [DeviceCalendar]

@@ -45,7 +45,7 @@ void GoogleUserCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "name"), w, "name");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "givenName"), w, "givenName");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "familyName"), w, "familyName");
-  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "photoUrl"), w, "photoUrl");
+  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "profileImageUrl"), w, "profileImageUrl");
 }
 
 jsi::Value GoogleUserCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
@@ -56,7 +56,7 @@ jsi::Value GoogleUserCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   object.setProperty(rt, "name", crosstive::Opt<crosstive::Str>::read(rt, r));
   object.setProperty(rt, "givenName", crosstive::Opt<crosstive::Str>::read(rt, r));
   object.setProperty(rt, "familyName", crosstive::Opt<crosstive::Str>::read(rt, r));
-  object.setProperty(rt, "photoUrl", crosstive::Opt<crosstive::Str>::read(rt, r));
+  object.setProperty(rt, "profileImageUrl", crosstive::Opt<crosstive::Str>::read(rt, r));
   return object;
 }
 
@@ -71,7 +71,7 @@ struct GoogleSignInErrorCodec {
       case 2:
         crosstive::throwError(rt, module, "GoogleSignInError", "unavailable", std::move(fields));
       case 3:
-        crosstive::throwError(rt, module, "GoogleSignInError", "signed-out", std::move(fields));
+        crosstive::throwError(rt, module, "GoogleSignInError", "not-signed-in", std::move(fields));
       case 4:
         crosstive::throwError(rt, module, "GoogleSignInError", "network", std::move(fields));
       case 5:
@@ -113,15 +113,15 @@ jsi::Value signOut_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi
 #endif
 }
 
-jsi::Value revoke_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+jsi::Value unlink_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS
-  crosstive::requireArgs(rt, count, 0, "GoogleSignIn.revoke");
+  crosstive::requireArgs(rt, count, 0, "GoogleSignIn.unlink");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_google_sign_in_revoke(context, &crosstive::complete<Abi, crosstive::Unit, GoogleSignInErrorCodec>);
+    cts_google_sign_in_unlink(context, &crosstive::complete<Abi, crosstive::Unit, GoogleSignInErrorCodec>);
   });
 #else
-  return crosstive::rejectUnavailable(rt, Abi::name, "revoke");
+  return crosstive::rejectUnavailable(rt, Abi::name, "unlink");
 #endif
 }
 
@@ -134,5 +134,5 @@ CrosstiveGoogleSignIn::CrosstiveGoogleSignIn(std::shared_ptr<facebook::react::Ca
 #endif
   methodMap_["signIn"] = MethodMetadata{1, crosstive::generated::google_sign_in::signIn_};
   methodMap_["signOut"] = MethodMetadata{0, crosstive::generated::google_sign_in::signOut_};
-  methodMap_["revoke"] = MethodMetadata{0, crosstive::generated::google_sign_in::revoke_};
+  methodMap_["unlink"] = MethodMetadata{0, crosstive::generated::google_sign_in::unlink_};
 }

@@ -41,7 +41,7 @@ void cts_google_mobile_ads_reset_consent(void *cts_context, void (*cts_done)(voi
 
 void cts_google_mobile_ads_load(const uint8_t *format, size_t format_len, const uint8_t *unit_id, size_t unit_id_len, const uint8_t *options, size_t options_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
-void cts_google_mobile_ads_loaded(const uint8_t *unit_id, size_t unit_id_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+void cts_google_mobile_ads_is_loaded(const uint8_t *unit_id, size_t unit_id_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
 void cts_google_mobile_ads_show(const uint8_t *unit_id, size_t unit_id_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
@@ -65,8 +65,8 @@ void cts_google_mobile_ads_banner_ad_view_event_loaded_unsubscribe(void *cts_con
 int32_t cts_google_mobile_ads_banner_ad_view_event_failed_subscribe(void *cts_context, void (*cts_emit)(void *context, uint8_t *data, size_t size), uint8_t **cts_error, size_t *cts_error_len);
 void cts_google_mobile_ads_banner_ad_view_event_failed_unsubscribe(void *cts_context);
 
-int32_t cts_google_mobile_ads_banner_ad_view_event_impression_subscribe(void *cts_context, void (*cts_emit)(void *context, uint8_t *data, size_t size), uint8_t **cts_error, size_t *cts_error_len);
-void cts_google_mobile_ads_banner_ad_view_event_impression_unsubscribe(void *cts_context);
+int32_t cts_google_mobile_ads_banner_ad_view_event_impression_recorded_subscribe(void *cts_context, void (*cts_emit)(void *context, uint8_t *data, size_t size), uint8_t **cts_error, size_t *cts_error_len);
+void cts_google_mobile_ads_banner_ad_view_event_impression_recorded_unsubscribe(void *cts_context);
 
 int32_t cts_google_mobile_ads_banner_ad_view_event_clicked_subscribe(void *cts_context, void (*cts_emit)(void *context, uint8_t *data, size_t size), uint8_t **cts_error, size_t *cts_error_len);
 void cts_google_mobile_ads_banner_ad_view_event_clicked_unsubscribe(void *cts_context);
@@ -86,8 +86,8 @@ void cts_google_mobile_ads_native_ad_view_event_loaded_unsubscribe(void *cts_con
 int32_t cts_google_mobile_ads_native_ad_view_event_failed_subscribe(void *cts_context, void (*cts_emit)(void *context, uint8_t *data, size_t size), uint8_t **cts_error, size_t *cts_error_len);
 void cts_google_mobile_ads_native_ad_view_event_failed_unsubscribe(void *cts_context);
 
-int32_t cts_google_mobile_ads_native_ad_view_event_impression_subscribe(void *cts_context, void (*cts_emit)(void *context, uint8_t *data, size_t size), uint8_t **cts_error, size_t *cts_error_len);
-void cts_google_mobile_ads_native_ad_view_event_impression_unsubscribe(void *cts_context);
+int32_t cts_google_mobile_ads_native_ad_view_event_impression_recorded_subscribe(void *cts_context, void (*cts_emit)(void *context, uint8_t *data, size_t size), uint8_t **cts_error, size_t *cts_error_len);
+void cts_google_mobile_ads_native_ad_view_event_impression_recorded_unsubscribe(void *cts_context);
 
 int32_t cts_google_mobile_ads_native_ad_view_event_clicked_subscribe(void *cts_context, void (*cts_emit)(void *context, uint8_t *data, size_t size), uint8_t **cts_error, size_t *cts_error_len);
 void cts_google_mobile_ads_native_ad_view_event_clicked_unsubscribe(void *cts_context);

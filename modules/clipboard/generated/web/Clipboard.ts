@@ -7,15 +7,17 @@ import {c, type PlatformModule} from 'crosstive/src/web';
 import type {ClipboardModule} from '../../src';
 import * as web from '../../web';
 
-const CopyOptions: c.Codec = c.record([['sensitive', () => c.option(c.bool)], ['expiresAfterMs', () => c.option(c.f64)]]);
+const CopyOptions: c.Codec = c.record([['sensitive', () => c.option(c.bool)], ['expiresAfterMsIOS', () => c.option(c.f64)]]);
 
 const ClipboardContents: c.Codec = c.record([['text', () => c.bool], ['html', () => c.bool], ['image', () => c.bool]]);
 
 const ClipboardImage: c.Codec = c.record([['uri', () => c.string], ['width', () => c.u32], ['height', () => c.u32]]);
 
 const ClipboardError = c.error('ClipboardError', [
-  ['not-allowed', []],
-  ['image-unreadable', []],
+  ['permission-denied', []],
+  ['unreadable', []],
+  ['invalid-input', [['message', () => c.string]]],
+  ['unavailable', []],
   ['failed', [['message', () => c.string]]],
 ]);
 

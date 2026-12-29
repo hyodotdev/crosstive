@@ -19,12 +19,12 @@ export interface UserAge {
    * On Android, whether a guardian allows the last significant change of
    * the app. Nothing where no such change needs it.
    */
-  changeApproval: ChangeApproval | null;
+  changeApprovalAndroid: ChangeApproval | null;
   /**
    * On Android, the ID by which Google Play tells your server that a
    * guardian no longer allows the app. Nothing for other users.
    */
-  installId: string | null;
+  installIdAndroid: string | null;
 }
 
 /** Where an age comes from. */
@@ -62,17 +62,17 @@ export type AgeRequirement =
 /** Code of a {@link AgeRangeError}. */
 export type AgeRangeErrorCode =
   /** The app is not on screen, so the question cannot be shown. */
-  | 'not-visible'
+  | 'busy'
   /** `ages` are not one to three ages at least two years apart. */
-  | 'invalid-ages'
+  | 'invalid-input'
   /** The system is too old, or Google Play does not support the device. */
-  | 'unsupported'
+  | 'unavailable'
   /** The law asks the user to confirm their age in Google Play first. */
   | 'verification-required'
   /** Google Play is missing or too old, or did not install the app. */
   | 'play-unavailable'
   /** Apple or Google cannot be reached now. Try again later. */
-  | 'try-later'
+  | 'network'
   /** The system reported a failure. */
   | 'failed';
 

@@ -35,7 +35,7 @@ time zone:
 A birthday stays the same day wherever the phone travels, and a value sorts
 and compares as plain text. Digits are always ASCII, whatever the language.
 `value`, `minimum`, and `maximum` must be in the form of `mode`, or `pick`
-rejects with `invalid-value`; so does a `minimum` after the `maximum`.
+rejects with `invalid-input`; so does a `minimum` after the `maximum`.
 
 `new Date("2026-12-22")` is midnight in UTC, which is the day before in the
 Americas. Convert with the device's clock instead:
@@ -118,7 +118,7 @@ const time = await DatePicker.pick({
   mode: "time",
   value: "09:00",
   hour24: true, // a 24-hour clock whatever the user's setting
-  minuteInterval: 5, // iOS only
+  minuteIntervalIOS: 5, // iOS only
   title: "Remind me at",
 });
 
@@ -150,7 +150,7 @@ export function DiaryDay() {
   return (
     <DatePickerView
       mode="date"
-      display="wheels" // iOS: wheels; Android always shows its calendar
+      displayIOS="wheels" // iOS: wheels; Android always shows its calendar
       value={day}
       maximum={toDateText(new Date())}
       accentColor="#E5484D"
@@ -190,12 +190,11 @@ into range, and reported, on Enter or when the field loses focus.
 
 ## Errors
 
-| Code            | When                                                                                                                                                                   |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `busy`          | A picker is already open, or the app is in the background or has no screen to show it on                                                                               |
-| `not-allowed`   | On the web, `pick` was called outside the user's tap or key press, the only time a browser opens its picker                                                            |
-| `invalid-value` | `value`, `minimum`, or `maximum` is not in the form of `mode`, `minimum` is after `maximum`, or `minuteInterval` does not divide 60 or is above 30; `message` names it |
-| `unavailable`   | On Apple TV and other platforms the spec does not list                                                                                                                 |
+| Code            | When                                                                                                                                                                      |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `busy`          | A picker is already open, or the app is in the background or has no screen to show it on                                                                                  |
+| `unavailable`   | On the web, `pick` was called outside the user's tap or key press, the only time a browser opens its picker. Always on Apple TV                                           |
+| `invalid-input` | `value`, `minimum`, or `maximum` is not in the form of `mode`, `minimum` is after `maximum`, or `minuteIntervalIOS` does not divide 60 or is above 30; `message` names it |
 
 A view with an invalid prop keeps what it showed and logs a warning.
 
@@ -206,12 +205,12 @@ A view with an invalid prop keeps what it showed and logs a warning.
 | `minimum`, `maximum`        | Wheels stop at them                          | The calendar stops at them; a time is moved into range after the clock | The browser greys out days; the answer is moved into range |
 | `locale`                    | Names and field order                        | Names and the dialog's buttons                                         | No effect: browsers use their own language                 |
 | `hour24`                    | Yes, through the locale's hour cycle         | Yes                                                                    | No effect: the browser follows its own setting             |
-| `minuteInterval`            | Yes                                          | No effect                                                              | No effect                                                  |
+| `minuteIntervalIOS`         | Yes                                          | No effect                                                              | No effect                                                  |
 | `title`                     | In the bar above the wheels                  | Above the dialog                                                       | No effect                                                  |
 | `confirmText`, `cancelText` | Yes; the system's Done and Cancel unless set | Yes; the system's OK and Cancel unless set                             | No effect                                                  |
-| `appearance`                | Yes                                          | The platform's light or dark overlay on the app's theme                | Sets the field's `color-scheme`                            |
+| `dark`                      | Yes                                          | The platform's light or dark overlay on the app's theme                | Sets the field's `color-scheme`                            |
 | `accentColor` (view)        | Yes                                          | No effect: set `colorAccent` in the app's theme                        | Sets the field's `accent-color`                            |
-| `display` (view)            | Yes                                          | No effect                                                              | No effect                                                  |
+| `displayIOS` (view)         | Yes                                          | No effect                                                              | No effect                                                  |
 
 `hour24` left out follows the device's 12 or 24-hour setting, also when
 `locale` is set.
@@ -227,7 +226,7 @@ A view with an invalid prop keeps what it showed and logs a warning.
   so it needs no Material theme. Back or a tap outside returns `null`, and so
   does the app's screen going away while a dialog is open.
 - **On the web** call `pick` from a tap or a key press; a browser opens its
-  picker at no other time, and the call rejects with `not-allowed` otherwise.
+  picker at no other time, and the call rejects with `unavailable` otherwise.
   Browsers report nothing when their picker closes without a choice, so `pick`
   returns `null` when the field loses focus: at the user's next tap or key
   press, or on Escape. A `date-time` choice also arrives then, because the

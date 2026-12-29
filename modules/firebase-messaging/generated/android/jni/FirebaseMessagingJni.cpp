@@ -21,8 +21,8 @@ struct Bridge {
   jmethodID unsubscribe_;
   jmethodID registeredSubscribe;
   jmethodID registeredUnsubscribe;
-  jmethodID messageSubscribe;
-  jmethodID messageUnsubscribe;
+  jmethodID receivedSubscribe;
+  jmethodID receivedUnsubscribe;
 };
 
 // Looked up on first use. A missing class or method throws, and the next
@@ -40,8 +40,8 @@ const Bridge &bridge(JNIEnv *env) {
         env->GetStaticMethodID(cls, "unsubscribe", "([BJJ)V"),
         env->GetStaticMethodID(cls, "registeredSubscribe", "(JJ)V"),
         env->GetStaticMethodID(cls, "registeredUnsubscribe", "(J)V"),
-        env->GetStaticMethodID(cls, "messageSubscribe", "(JJ)V"),
-        env->GetStaticMethodID(cls, "messageUnsubscribe", "(J)V"),
+        env->GetStaticMethodID(cls, "receivedSubscribe", "(JJ)V"),
+        env->GetStaticMethodID(cls, "receivedUnsubscribe", "(J)V"),
     };
     jni::throwPending(env);
     return found;
@@ -133,18 +133,18 @@ void cts_firebase_messaging_registered_unsubscribe(void *cts_context) {
   env->ExceptionClear();
 }
 
-int32_t cts_firebase_messaging_message_subscribe(void *cts_context, void (*cts_emit)(void *, uint8_t *, size_t), uint8_t **cts_error, size_t *cts_error_len) {
+int32_t cts_firebase_messaging_received_subscribe(void *cts_context, void (*cts_emit)(void *, uint8_t *, size_t), uint8_t **cts_error, size_t *cts_error_len) {
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  env->CallStaticVoidMethod(b.cls, b.messageSubscribe, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_emit));
+  env->CallStaticVoidMethod(b.cls, b.receivedSubscribe, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_emit));
   return jni::failure(env, cts_error, cts_error_len);
 }
 
-void cts_firebase_messaging_message_unsubscribe(void *cts_context) {
+void cts_firebase_messaging_received_unsubscribe(void *cts_context) {
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  env->CallStaticVoidMethod(b.cls, b.messageUnsubscribe, reinterpret_cast<jlong>(cts_context));
+  env->CallStaticVoidMethod(b.cls, b.receivedUnsubscribe, reinterpret_cast<jlong>(cts_context));
   env->ExceptionClear();
 }

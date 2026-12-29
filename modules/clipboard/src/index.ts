@@ -11,7 +11,7 @@ export interface CopyOptions {
    */
   sensitive?: boolean | null;
   /** Milliseconds after which iOS removes it. Android and the web keep it. */
-  expiresAfterMs?: number | null;
+  expiresAfterMsIOS?: number | null;
 }
 
 /** What kinds of content the clipboard holds. */
@@ -40,9 +40,13 @@ export type ClipboardErrorCode =
    * The user did not let the app paste, or the app is not in front: Android
    * and browsers give the clipboard only to the app the user looks at.
    */
-  | 'not-allowed'
+  | 'permission-denied'
   /** The file is missing or is not a picture. */
-  | 'image-unreadable'
+  | 'unreadable'
+  /** `expires_after_ms` is below `0`. */
+  | 'invalid-input'
+  /** This browser has no clipboard for pages. */
+  | 'unavailable'
   /** The system reported a failure. */
   | 'failed';
 
@@ -160,7 +164,8 @@ export interface ClipboardModule {
  */
 export const Clipboard: ClipboardModule = requireModule<ClipboardModule>('Clipboard', {ClipboardError}, {
   ClipboardError: {
-    "not-allowed": "The user did not let the app paste, or the app is not in front: Android and browsers give the clipboard only to the app the user looks at.",
-    "image-unreadable": "The file is missing or is not a picture.",
+    "permission-denied": "The user did not let the app paste, or the app is not in front: Android and browsers give the clipboard only to the app the user looks at.",
+    "unreadable": "The file is missing or is not a picture.",
+    "unavailable": "This browser has no clipboard for pages.",
   },
 });

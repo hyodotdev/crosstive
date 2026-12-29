@@ -12,7 +12,7 @@ export type BarStyle =
 /** Code of a {@link SystemUiError}. */
 export type SystemUiErrorCode =
   /** The color is not `#RRGGBB`. */
-  | 'invalid-color';
+  | 'invalid-input';
 
 /** Why a SystemUi operation failed. */
 export declare class SystemUiError extends CrosstiveError {}

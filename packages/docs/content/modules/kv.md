@@ -61,7 +61,7 @@ try {
   Kv.keys();
 } catch (error) {
   if (error instanceof KvError) {
-    console.log(error.code); // "io" or "corrupted"
+    console.log(error.code); // "failed" or "unreadable"
   }
 }
 ```
@@ -78,7 +78,7 @@ what the app can fetch or rebuild.
 
 An iPhone that restarted can start the app in the background
 [before the first unlock](/modules/background-tasks#before-the-first-unlock),
-where every member throws `io`. If your app runs there, such as for a push, catch
+where every member throws `failed`. If your app runs there, such as for a push, catch
 the error, also around a read at the top of a file.
 
 On the web the file is kept in the browser's IndexedDB and stored shortly after

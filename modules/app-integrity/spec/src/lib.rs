@@ -7,7 +7,7 @@
 pub trait AppIntegrity {
     /// Returns whether this device can prove anything: App Attest on iOS, and
     /// Google Play on Android. It is `false` in the iOS simulator.
-    fn available(&self) -> bool;
+    fn is_available(&self) -> bool;
 
     /// Creates a key in the Secure Enclave and returns its ID. Keep the ID:
     /// one key serves for as long as the app is installed.
@@ -65,7 +65,7 @@ pub trait AppIntegrity {
 #[crosstive::error]
 pub enum AppIntegrityError {
     /// The device cannot do it, such as the iOS simulator.
-    Unsupported,
+    Unavailable,
     /// There is no such key, or Apple attested it before or refuses it.
     /// Create another one.
     InvalidKey,
@@ -73,7 +73,7 @@ pub enum AppIntegrityError {
     NotPrepared,
     /// Apple or Google cannot be reached now, or gets too many requests. Try
     /// again later, with the same key.
-    TryLater,
+    Network,
     /// Google Play is missing, turned off, or too old. Ask the user to update
     /// it.
     PlayUnavailable,

@@ -57,7 +57,7 @@ struct PlacedWidgetCodec {
 void WidgetFaceCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
   auto object = crosstive::asObject(rt, value, what);
   crosstive::Opt<crosstive::List<WidgetSizeCodec>>::write(rt, object.getProperty(rt, "sizes"), w, "sizes");
-  crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "fromMs"), w, "fromMs");
+  crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "from"), w, "from");
   crosstive::List<WidgetRowCodec>::write(rt, object.getProperty(rt, "rows"), w, "rows");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "background"), w, "background");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "backgroundDark"), w, "backgroundDark");
@@ -68,7 +68,7 @@ void WidgetFaceCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive
 jsi::Value WidgetFaceCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   jsi::Object object(rt);
   object.setProperty(rt, "sizes", crosstive::Opt<crosstive::List<WidgetSizeCodec>>::read(rt, r));
-  object.setProperty(rt, "fromMs", crosstive::Opt<crosstive::F64>::read(rt, r));
+  object.setProperty(rt, "from", crosstive::Opt<crosstive::F64>::read(rt, r));
   object.setProperty(rt, "rows", crosstive::List<WidgetRowCodec>::read(rt, r));
   object.setProperty(rt, "background", crosstive::Opt<crosstive::Str>::read(rt, r));
   object.setProperty(rt, "backgroundDark", crosstive::Opt<crosstive::Str>::read(rt, r));
@@ -95,10 +95,10 @@ jsi::Value WidgetRowCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
 void WidgetItemCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
   auto object = crosstive::asObject(rt, value, what);
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "text"), w, "text");
-  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "symbol"), w, "symbol");
+  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "symbolIOS"), w, "symbolIOS");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "imageUri"), w, "imageUri");
-  crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "untilMs"), w, "untilMs");
-  crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "sinceMs"), w, "sinceMs");
+  crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "until"), w, "until");
+  crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "since"), w, "since");
   crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "progress"), w, "progress");
   crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "ring"), w, "ring");
   crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "size"), w, "size");
@@ -112,10 +112,10 @@ void WidgetItemCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive
 jsi::Value WidgetItemCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   jsi::Object object(rt);
   object.setProperty(rt, "text", crosstive::Opt<crosstive::Str>::read(rt, r));
-  object.setProperty(rt, "symbol", crosstive::Opt<crosstive::Str>::read(rt, r));
+  object.setProperty(rt, "symbolIOS", crosstive::Opt<crosstive::Str>::read(rt, r));
   object.setProperty(rt, "imageUri", crosstive::Opt<crosstive::Str>::read(rt, r));
-  object.setProperty(rt, "untilMs", crosstive::Opt<crosstive::F64>::read(rt, r));
-  object.setProperty(rt, "sinceMs", crosstive::Opt<crosstive::F64>::read(rt, r));
+  object.setProperty(rt, "until", crosstive::Opt<crosstive::F64>::read(rt, r));
+  object.setProperty(rt, "since", crosstive::Opt<crosstive::F64>::read(rt, r));
   object.setProperty(rt, "progress", crosstive::Opt<crosstive::F64>::read(rt, r));
   object.setProperty(rt, "ring", crosstive::Opt<crosstive::Bool>::read(rt, r));
   object.setProperty(rt, "size", crosstive::Opt<crosstive::F64>::read(rt, r));
@@ -145,15 +145,17 @@ struct WidgetsErrorCodec {
     jsi::Object fields(rt);
     switch (r.take<uint32_t>()) {
       case 0:
-        crosstive::throwError(rt, module, "WidgetsError", "unsupported", std::move(fields));
+        crosstive::throwError(rt, module, "WidgetsError", "unavailable", std::move(fields));
       case 1:
-        crosstive::throwError(rt, module, "WidgetsError", "unknown-widget", std::move(fields));
+        crosstive::throwError(rt, module, "WidgetsError", "not-found", std::move(fields));
       case 2:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
-        crosstive::throwError(rt, module, "WidgetsError", "invalid-content", std::move(fields));
+        crosstive::throwError(rt, module, "WidgetsError", "invalid-input", std::move(fields));
       case 3:
-        crosstive::throwError(rt, module, "WidgetsError", "image-unreadable", std::move(fields));
+        crosstive::throwError(rt, module, "WidgetsError", "unreadable", std::move(fields));
       case 4:
+        crosstive::throwError(rt, module, "WidgetsError", "busy", std::move(fields));
+      case 5:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "WidgetsError", "failed", std::move(fields));
       default:

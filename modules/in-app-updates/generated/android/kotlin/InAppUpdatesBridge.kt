@@ -50,12 +50,12 @@ internal object InAppUpdatesBridge {
         inAppUpdatesErrorOr { module.install(); ByteArray(0) }
     }
 
-    private val progressSources = EventSources()
+    private val progressedSources = EventSources()
 
     @JvmStatic
-    fun progressSubscribe(context: Long, emit: Long) =
-        progressSources.subscribe(context, emit, module.progress()) { updateProgress(it) }
+    fun progressedSubscribe(context: Long, emit: Long) =
+        progressedSources.subscribe(context, emit, module.progressed()) { updateProgress(it) }
 
     @JvmStatic
-    fun progressUnsubscribe(context: Long) = progressSources.unsubscribe(context)
+    fun progressedUnsubscribe(context: Long) = progressedSources.unsubscribe(context)
 }

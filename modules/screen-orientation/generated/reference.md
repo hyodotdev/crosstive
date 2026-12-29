@@ -123,5 +123,5 @@ Why a ScreenOrientation operation failed.
 | `code` | Fields | Description |
 | --- | --- | --- |
 | `busy` |  | The app is not on screen. |
-| `unsupported` |  | The device or the app's configuration does not allow this lock, as on an iPad that shows apps side by side, or the browser has no lock. |
+| `unavailable` |  | The device or the app's configuration does not allow this lock, as on an iPad that shows apps side by side, or the browser has no lock. |
 | `failed` | `message: string` | The system reported a failure. |

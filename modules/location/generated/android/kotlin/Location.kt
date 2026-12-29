@@ -25,7 +25,7 @@ data class Position(
      */
     val course: Double?,
     /** When the device was there, in milliseconds since 1970. */
-    val time: Double,
+    val at: Double,
 )
 
 /** The parts of an address the system knows. */
@@ -105,7 +105,7 @@ data class LocationLoss(
 )
 
 /** Whether the app may read the location. */
-enum class LocationAccess {
+enum class LocationPermission {
     /** It may. */
     GRANTED,
     /** It may not. The user said no, or closed the question. */
@@ -136,7 +136,10 @@ enum class LocationLossReason {
 sealed class LocationError : Exception() {
     /** The user did not allow the location. */
     class PermissionDenied : LocationError()
-    /** The device could not find its position, or location is off. */
+    /**
+     * The device could not find its position, location is off, or the device
+     * has no address lookup.
+     */
     class Unavailable : LocationError()
     /**
      * The address lookup could not reach the network, or iOS needed it to
@@ -165,22 +168,22 @@ interface LocationSpec {
      * returns the answer. With `precise`, Android offers the exact position
      * beside the approximate one; iOS and browsers always do.
      */
-    suspend fun requestPermission(options: LocationPermissionOptions?): LocationAccess
+    suspend fun requestPermission(options: LocationPermissionOptions?): LocationPermission
 
     /** Returns the access without asking. */
-    suspend fun permission(): LocationAccess
+    suspend fun permission(): LocationPermission
 
     /**
      * Whether the app gets the exact position rather than an area of a few
      * kilometers. The user chooses, also later in the settings.
      */
-    suspend fun precise(): Boolean
+    suspend fun isPrecise(): Boolean
 
     /**
      * Whether location is turned on for the device. Browsers answer whether
      * the page may use it at all.
      */
-    suspend fun servicesEnabled(): Boolean
+    suspend fun isTurnedOn(): Boolean
 
     /** Finds the device once, which can take half a minute indoors. */
     @Throws(LocationError::class)
@@ -259,7 +262,7 @@ internal fun WireWriter.position(value: Position) {
     option(value.altitude) { f64(it) }
     option(value.speed) { f64(it) }
     option(value.course) { f64(it) }
-    f64(value.time)
+    f64(value.at)
 }
 
 internal fun WireReader.position(): Position = Position(
@@ -269,7 +272,7 @@ internal fun WireReader.position(): Position = Position(
     altitude = option { f64() },
     speed = option { f64() },
     course = option { f64() },
-    time = f64(),
+    at = f64(),
 )
 
 internal fun WireWriter.address(value: Address) {
@@ -350,10 +353,10 @@ internal fun WireReader.locationLoss(): LocationLoss = LocationLoss(
     message = string(),
 )
 
-internal fun WireWriter.locationAccess(value: LocationAccess) = i32(value.ordinal)
+internal fun WireWriter.locationPermission(value: LocationPermission) = i32(value.ordinal)
 
-internal fun WireReader.locationAccess(): LocationAccess =
-    LocationAccess.entries.getOrNull(i32()) ?: throw WireException("unknown `LocationAccess` variant")
+internal fun WireReader.locationPermission(): LocationPermission =
+    LocationPermission.entries.getOrNull(i32()) ?: throw WireException("unknown `LocationPermission` variant")
 
 internal fun WireWriter.locationAccuracy(value: LocationAccuracy) = i32(value.ordinal)
 

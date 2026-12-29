@@ -33,7 +33,7 @@ void cts_spotlight_remove(const uint8_t *ids, size_t ids_len, void *cts_context,
 
 void cts_spotlight_remove_group(const uint8_t *group, size_t group_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
-void cts_spotlight_remove_all(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+void cts_spotlight_clear(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
 int32_t cts_spotlight_opened_subscribe(void *cts_context, void (*cts_emit)(void *context, uint8_t *data, size_t size), uint8_t **cts_error, size_t *cts_error_len);
 void cts_spotlight_opened_unsubscribe(void *cts_context);

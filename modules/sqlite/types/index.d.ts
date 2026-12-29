@@ -33,15 +33,12 @@ export interface RunResult {
 /** Code of a {@link SqliteError}. */
 export type SqliteErrorCode =
   /**
-   * The database name is empty, starts with `.`, or holds something
-   * other than letters, digits, `-`, `_`, and `.`.
+   * The database name is empty, starts with `.`, or holds something other
+   * than letters, digits, `-`, `_`, and `.`; the SQL is not one statement;
+   * its parameters do not fit its `?`; or the file to export to has no
+   * directory.
    */
-  | 'invalid-name'
-  /**
-   * The number of parameters is not the number of `?`, or a parameter
-   * is a list or an object without `base64`.
-   */
-  | 'invalid-parameter'
+  | 'invalid-input'
   /** A row broke a constraint of its table, such as `UNIQUE`. */
   | 'constraint'
   /**
@@ -51,11 +48,8 @@ export type SqliteErrorCode =
   | 'newer-database'
   /** A database with this name is there already. */
   | 'exists'
-  /**
-   * The file to import is missing, cut short, or no SQLite database,
-   * or the file to export to has no directory.
-   */
-  | 'invalid-file'
+  /** The file to import is missing, cut short, or no SQLite database. */
+  | 'unreadable'
   /** SQLite reported another failure, such as a mistake in the SQL. */
   | 'failed'
   /** This browser keeps no files for the site. */

@@ -148,12 +148,34 @@
           ]
         },
         {
-          "name": "IconUnreadable",
+          "name": "Unreadable",
           "docs": "`icon_android` is not a picture the app can read."
         },
         {
-          "name": "Refused",
-          "docs": "The system refused, such as when the app sets them too often in the\nbackground, or an `id` or a `title` is empty."
+          "name": "InvalidInput",
+          "docs": "An `id` or a `title` is empty.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "Which one."
+            }
+          ]
+        },
+        {
+          "name": "Failed",
+          "docs": "The system refused, such as when the app sets them too often in the\nbackground.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What it reported."
+            }
+          ]
         }
       ]
     }

@@ -93,6 +93,6 @@ Why an ImageManipulator operation failed.
 | `code` | Fields | Description |
 | --- | --- | --- |
 | `unreadable` |  | The file is missing or is not a picture. |
-| `invalid-step` | `message: string` | A step of `edit` cannot be done, such as a part outside of the picture. |
-| `unsupported-format` |  | This device cannot write the format. |
+| `invalid-input` | `message: string` | A step of `edit` cannot be done, such as a part outside of the picture. |
+| `unavailable` |  | This device cannot write the format. |
 | `failed` | `message: string` | The result could not be written. |

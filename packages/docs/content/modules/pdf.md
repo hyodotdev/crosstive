@@ -174,7 +174,7 @@ The three functions reject with a `PdfError`.
 | `not-found`      | There is no such file, or the app cannot read or load it                     |
 | `wrong-password` | The file needs a password, and it is missing or wrong                        |
 | `unreadable`     | It is not a PDF, or it is damaged                                            |
-| `no-such-page`   | The file has fewer pages                                                     |
+| `invalid-input`  | The file has fewer pages                                                     |
 | `unavailable`    | This Android version cannot read text or locked files                        |
 | `failed`         | Something else, such as a full disk; `message` says what the system reported |
 

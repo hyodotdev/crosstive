@@ -11,7 +11,7 @@
   "docs": "Blurs what lies behind a part of the screen, and draws it as glass.\nImplemented in Swift and Kotlin, and in TypeScript on the web.",
   "members": [
     {
-      "name": "glass_available",
+      "name": "is_glass_available",
       "kind": "sync",
       "docs": "Whether `GlassView` draws the system's Liquid Glass here: iOS and\nApple TV from version 26. Elsewhere it draws a blur.",
       "params": [],
@@ -20,7 +20,7 @@
       }
     },
     {
-      "name": "blur_available",
+      "name": "is_blur_available",
       "kind": "sync",
       "docs": "Whether the views blur what lies behind them here. `false` on\nAndroid 11 and older and in a browser without `backdrop-filter`,\nwhere they draw a denser color instead.",
       "params": [],
@@ -161,7 +161,7 @@
           "docs": "Where each color is, in the same order. Evenly spread unless set."
         },
         {
-          "name": "transition",
+          "name": "transition_ms",
           "type": {
             "kind": "option",
             "of": {

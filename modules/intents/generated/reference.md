@@ -43,9 +43,9 @@ What to open. Android's documentation names what each screen takes.
 | `data` | `string \| null` | What to do it with: a URI such as `"geo:37.57,126.98"`. The other app may read a `file://` or `content://` one. |
 | `mimeType` | `string \| null` | The type of the data, such as `"application/pdf"`. Found out for a file unless set. |
 | `packageName` | `string \| null` | The app that has to open it, such as `"com.google.android.apps.maps"`. Android chooses unless set. |
-| `className` | `string \| null` | The full name of the screen's class in that app. Without `packageName` the call fails with the code `internal`. |
+| `className` | `string \| null` | The full name of the screen's class in that app. Without `packageName` the call fails with `"invalid-input"`. |
 | `categories` | `string[] \| null` | Further categories, such as `"android.intent.category.HOME"`. |
-| `extras` | `Record<string, Json> \| null` | More values, by their full names. A whole number goes as an `int`, or as a `long` when it is too large for one, and a list of texts as a `String[]`. A list of numbers goes as an `ArrayList<Integer>`, a `long[]`, or a `double[]`. Any other list fails with the code `internal`. |
+| `extras` | `Record<string, Json> \| null` | More values, by their full names. A whole number goes as an `int`, or as a `long` when it is too large for one, and a list of texts as a `String[]`. A list of numbers goes as an `ArrayList<Integer>`, a `long[]`, or a `double[]`. Any other list fails with `"invalid-input"`. |
 | `flags` | `number \| null` | Flags of `android.content.Intent`, added up. With `0x10000000`, a new task, there is no answer to wait for. |
 
 #### `IntentResult`
@@ -67,7 +67,8 @@ Why an Intents operation failed.
 
 | `code` | Fields | Description |
 | --- | --- | --- |
-| `no-app` |  | No app opens this. |
-| `not-allowed` | `message: string` | The screen is not open to other apps, or needs a permission this app does not have. |
+| `unavailable` |  | No app opens this. |
+| `permission-denied` | `message: string` | The screen is not open to other apps, or needs a permission this app does not have. |
 | `busy` |  | The app is not on screen, or a screen that `start` opened still is. |
-| `file-unreadable` |  | `data` names a file that is not there or cannot be read. |
+| `invalid-input` | `message: string` | A value of the intent is wrong. |
+| `unreadable` |  | `data` names a file that is not there or cannot be read. |

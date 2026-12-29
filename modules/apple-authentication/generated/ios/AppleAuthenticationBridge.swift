@@ -48,7 +48,7 @@ public func cts_apple_authentication_credential_state(_ a0: UnsafePointer<UInt8>
     calls.start {
         guard let module = completion.module(instance) else { return }
         do throws(AppleAuthenticationError) {
-            completion.resolve(try await module.credentialState(user: v0))
+            completion.resolve(try await module.credentialState(id: v0))
         } catch {
             completion.reject(error)
         }

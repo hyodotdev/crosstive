@@ -6,14 +6,25 @@ import io.github.hyodotdev.crosstive.WireException
 import io.github.hyodotdev.crosstive.WireReader
 import io.github.hyodotdev.crosstive.WireWriter
 
+/** What the user may choose. */
+data class PickOptions(
+    /** Photos, videos, or both. `Images` unless set. */
+    val media: PickedMedia?,
+    /** The most they may choose, `1` unless set. `0` means no limit. */
+    val limit: UInt?,
+)
+
 /** What the camera takes. */
 data class CaptureOptions(
     /** A photo or a video. `Image` unless set. */
     val kind: AssetKind?,
-    /** Whether the front camera opens first. Android apps may ignore it. */
-    val front: Boolean?,
-    /** The longest video, in seconds. The system's limit unless set. */
-    val maxSeconds: UInt?,
+    /**
+     * The camera that opens first. `Back` unless set. Android apps may ignore
+     * it.
+     */
+    val side: CameraSide?,
+    /** The longest video, in milliseconds. The system's limit unless set. */
+    val maxDurationMs: Double?,
 )
 
 /** Width and height of a crop, relative to each other. */
@@ -45,6 +56,14 @@ data class Asset(
      */
     val videoUri: String?,
 )
+
+/** A camera of the device. */
+enum class CameraSide {
+    /** The one that faces away from the user. */
+    BACK,
+    /** The one that faces the user. */
+    FRONT,
+}
 
 /** What the picker offers. */
 enum class PickedMedia {
@@ -98,11 +117,11 @@ interface ImagePickerSpec {
     /**
      * Shows the picker and returns copies of what the user chose, in the
      * order they chose it. The list is empty when they closed the picker.
-     * `limit` is the most they may choose; `0` means no limit. A browser
-     * lists files in its own order, and only those up to `limit` are returned.
+     * A browser lists files in its own order, and only those up to `limit`
+     * are returned.
      */
     @Throws(ImagePickerError::class)
-    suspend fun pick(media: PickedMedia, limit: UInt): List<Asset>
+    suspend fun pick(options: PickOptions): List<Asset>
 
     /**
      * Shows the picker for one photo, then lets the user crop it. Returns
@@ -137,16 +156,26 @@ interface ImagePickerSpec {
     fun javaScriptStopped() = Unit
 }
 
+internal fun WireWriter.pickOptions(value: PickOptions) {
+    option(value.media) { pickedMedia(it) }
+    option(value.limit) { u32(it) }
+}
+
+internal fun WireReader.pickOptions(): PickOptions = PickOptions(
+    media = option { pickedMedia() },
+    limit = option { u32() },
+)
+
 internal fun WireWriter.captureOptions(value: CaptureOptions) {
     option(value.kind) { assetKind(it) }
-    option(value.front) { bool(it) }
-    option(value.maxSeconds) { u32(it) }
+    option(value.side) { cameraSide(it) }
+    option(value.maxDurationMs) { f64(it) }
 }
 
 internal fun WireReader.captureOptions(): CaptureOptions = CaptureOptions(
     kind = option { assetKind() },
-    front = option { bool() },
-    maxSeconds = option { u32() },
+    side = option { cameraSide() },
+    maxDurationMs = option { f64() },
 )
 
 internal fun WireWriter.aspect(value: Aspect) {
@@ -176,6 +205,11 @@ internal fun WireReader.asset(): Asset = Asset(
     durationMs = option { f64() },
     videoUri = option { string() },
 )
+
+internal fun WireWriter.cameraSide(value: CameraSide) = i32(value.ordinal)
+
+internal fun WireReader.cameraSide(): CameraSide =
+    CameraSide.entries.getOrNull(i32()) ?: throw WireException("unknown `CameraSide` variant")
 
 internal fun WireWriter.pickedMedia(value: PickedMedia) = i32(value.ordinal)
 

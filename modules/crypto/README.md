@@ -17,7 +17,7 @@ const textDigest = Crypto.digest("sha256", "hello"); // hashes the UTF-8 bytes
 try {
   Crypto.randomBytes(2 ** 24);
 } catch (error) {
-  if (error instanceof CryptoError && error.code === "length-too-large") {
+  if (error instanceof CryptoError && error.code === "too-large") {
     console.log(error.max); // 1048576
   }
 }

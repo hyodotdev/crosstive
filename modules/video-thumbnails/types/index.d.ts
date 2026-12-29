@@ -8,7 +8,7 @@ export interface ThumbnailOptions {
    * Where the frame is, in milliseconds from the start. The first frame
    * when missing, and one near the end for a time past it.
    */
-  timeMs?: number | null;
+  positionMs?: number | null;
   /**
    * Longest side of the picture in pixels. The video's own size when
    * missing.

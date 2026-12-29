@@ -62,7 +62,7 @@ Available on Android and iOS only. On other platforms it rejects with a
 #### `setAlarmAt`
 
 ```ts
-Alarms.setAlarmAt(alarm: Alarm, dateMs: number): Promise<void>
+Alarms.setAlarmAt(alarm: Alarm, at: number): Promise<void>
 ```
 
 Rings once, at a moment given in milliseconds since 1970.
@@ -72,10 +72,10 @@ Throws [`AlarmsError`](#alarmserror).
 Available on Android and iOS only. On other platforms it rejects with a
 `CrosstiveError` with code `unavailable`.
 
-#### `startTimer`
+#### `setTimer`
 
 ```ts
-Alarms.startTimer(alarm: Alarm, seconds: number): Promise<void>
+Alarms.setTimer(alarm: Alarm, durationMs: number): Promise<void>
 ```
 
 Rings after a while, and shows the time that is left until then on the
@@ -212,7 +212,7 @@ An alarm or a timer that the app set.
 | `id` | `string` | The one given to it. |
 | `title` | `string` | The one given to it. |
 | `state` | `AlarmState` | What it does now. |
-| `ringsAtMs` | `number \| null` | When it rings next, in milliseconds since 1970. `null` while it is paused or rings, and on iOS after a pause or a snooze. |
+| `ringsAt` | `number \| null` | When it rings next, in milliseconds since 1970. `null` while it is paused or rings, and on iOS after a pause or a snooze. |
 
 #### `AlarmChange`
 
@@ -267,9 +267,10 @@ Why an Alarms operation failed.
 | `code` | Fields | Description |
 | --- | --- | --- |
 | `unavailable` |  | This device has no alarms for apps, such as an iPhone before iOS 26. |
-| `not-allowed` |  | The app may not ring. Call `requestPermission` first. |
+| `permission-denied` |  | The app may not ring. Call `requestPermission` first. |
 | `invalid-input` | `message: string` | A value cannot be used. |
-| `no-such-alarm` |  | There is no alarm with this `id` in a state for this. |
+| `not-found` |  | There is no alarm with this `id` in a state for this. |
 | `too-many` |  | The app has as many alarms as the system allows. |
-| `sound-unreadable` |  | The sound could not be read. |
+| `unreadable` |  | The sound could not be read. |
+| `busy` |  | The app is not on screen, where the system asks the user. |
 | `failed` | `message: string` | The operating system reported a failure. |

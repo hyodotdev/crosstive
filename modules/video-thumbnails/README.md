@@ -8,10 +8,10 @@ A JPEG of one frame of a video, implemented in Swift and Kotlin, and in TypeScri
 import { ImagePicker } from "@crosstive/image-picker";
 import { VideoThumbnails } from "@crosstive/video-thumbnails";
 
-const [video] = await ImagePicker.pick("videos", 1); // undefined when closed
+const [video] = await ImagePicker.pick({ media: "videos", limit: 1 }); // undefined when closed
 if (video) {
   const { uri, width, height } = await VideoThumbnails.generate(video.uri, {
-    timeMs: 1000,
+    positionMs: 1000,
     maxSize: 480,
   });
 }

@@ -30,7 +30,7 @@ const Bridge &bridge(JNIEnv *env) {
     Bridge found{
         cls,
         env->GetStaticMethodID(cls, "javaScriptStopped", "()V"),
-        env->GetStaticMethodID(cls, "pick", "([BIJJ)V"),
+        env->GetStaticMethodID(cls, "pick", "([BJJ)V"),
         env->GetStaticMethodID(cls, "pickCropped", "([BJJ)V"),
         env->GetStaticMethodID(cls, "capture", "([BJJ)V"),
         env->GetStaticMethodID(cls, "pendingResultAndroid", "(JJ)V"),
@@ -55,12 +55,12 @@ void cts_image_picker_javascript_stopped(void) {
   env->ExceptionClear();
 }
 
-void cts_image_picker_pick(const uint8_t *a0, size_t a0_len, uint32_t a1, void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
+void cts_image_picker_pick(const uint8_t *a0, size_t a0_len, void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
   jbyteArray v0 = jni::toBytes(env, a0, a0_len);
-  env->CallStaticVoidMethod(b.cls, b.pick_, v0, static_cast<jint>(a1), reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  env->CallStaticVoidMethod(b.cls, b.pick_, v0, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
   // The call only starts the member; a failure here means it never started.
   uint8_t *error = nullptr;
   size_t error_len = 0;

@@ -42,7 +42,7 @@ data class VideoProps(
     /** Speed, where `1` is normal. `1` unless set, and for `0` or less. */
     val rate: Double?,
     /** Whether the video starts again when it ends. `false` unless set. */
-    val repeat: Boolean?,
+    val repeats: Boolean?,
     /**
      * Whether the system's controls show over the video. `false` unless
      * set.
@@ -83,8 +83,8 @@ data class VideoProps(
      * set.
      */
     val keepsAwake: Boolean?,
-    /** Seconds from the start where playback begins. */
-    val startAt: Double?,
+    /** Milliseconds from the start where playback begins. */
+    val startPositionMs: Double?,
 )
 
 /** A video as the system's controls show it. */
@@ -97,14 +97,14 @@ data class VideoDetails(
     val album: String?,
     /** The picture: a `file://` URI or an `https://` URL. */
     val artwork: String?,
-    /** Shows buttons that go back and ahead by this many seconds. */
-    val skipSeconds: Double?,
+    /** Shows buttons that go back and ahead by this many milliseconds. */
+    val skipMs: Double?,
 )
 
 /** A video that can play. */
 data class VideoLoad(
-    /** Length in seconds, or `0` for a live stream. */
-    val duration: Double,
+    /** Length in milliseconds, or `None` for a live stream. */
+    val durationMs: Double?,
     /** Width of the picture, in pixels, as shown after rotation. */
     val width: UInt,
     /** Height of the picture, in pixels, as shown after rotation. */
@@ -115,15 +115,15 @@ data class VideoLoad(
 
 /** Where playback is. */
 data class VideoProgress(
-    /** Seconds from the start. */
-    val position: Double,
+    /** Milliseconds from the start. */
+    val positionMs: Double,
     /**
-     * Seconds from the start that are loaded and can play without
+     * Milliseconds from the start that are loaded and can play without
      * waiting.
      */
-    val buffered: Double,
-    /** Length in seconds, or `0` for a live stream. */
-    val duration: Double,
+    val bufferedMs: Double,
+    /** Length in milliseconds, or `None` for a live stream. */
+    val durationMs: Double?,
 )
 
 /** What the player is doing. */
@@ -134,8 +134,8 @@ data class VideoStateChange(
 
 /** A position in a video. */
 data class VideoPosition(
-    /** Seconds from the start. */
-    val position: Double,
+    /** Milliseconds from the start. */
+    val positionMs: Double,
 )
 
 /** Whether a video is on the whole screen. */
@@ -217,8 +217,8 @@ interface VideoSpec {
     /** Shows [props]: the first ones right after the constructor, then every change. */
     fun update(props: VideoProps)
 
-    /** Moves to `seconds` from the start. `seeked` follows. */
-    fun seek(seconds: Double)
+    /** Moves to `position_ms` milliseconds from the start. `seeked` follows. */
+    fun seekTo(positionMs: Double)
 
     /** Shows the video over the whole screen with the system's controls. */
     fun enterFullscreen()
@@ -256,12 +256,12 @@ class VideoEvents internal constructor(private val viewId: Int?) {
         viewId?.let { VideoChannels.stateChanged.send(VideoStateChangedEvent(it, event)) }
     }
 
-    /** A `seek` landed. */
+    /** A `seek_to` landed. */
     fun seeked(event: VideoPosition) {
         viewId?.let { VideoChannels.seeked.send(VideoSeekedEvent(it, event)) }
     }
 
-    /** The video reached its end. Not sent while `repeat` is `true`. */
+    /** The video reached its end. Not sent while `repeats` is `true`. */
     fun ended(event: VideoPosition) {
         viewId?.let { VideoChannels.ended.send(VideoEndedEvent(it, event)) }
     }
@@ -343,7 +343,7 @@ internal fun WireWriter.videoProps(value: VideoProps) {
     option(value.muted) { bool(it) }
     option(value.volume) { f64(it) }
     option(value.rate) { f64(it) }
-    option(value.repeat) { bool(it) }
+    option(value.repeats) { bool(it) }
     option(value.controls) { bool(it) }
     option(value.contentFit) { videoFit(it) }
     option(value.progressIntervalMs) { u32(it) }
@@ -352,7 +352,7 @@ internal fun WireWriter.videoProps(value: VideoProps) {
     option(value.nowPlaying) { videoDetails(it) }
     option(value.audioMix) { videoAudioMix(it) }
     option(value.keepsAwake) { bool(it) }
-    option(value.startAt) { f64(it) }
+    option(value.startPositionMs) { f64(it) }
 }
 
 internal fun WireReader.videoProps(): VideoProps = VideoProps(
@@ -364,7 +364,7 @@ internal fun WireReader.videoProps(): VideoProps = VideoProps(
     muted = option { bool() },
     volume = option { f64() },
     rate = option { f64() },
-    repeat = option { bool() },
+    repeats = option { bool() },
     controls = option { bool() },
     contentFit = option { videoFit() },
     progressIntervalMs = option { u32() },
@@ -373,7 +373,7 @@ internal fun WireReader.videoProps(): VideoProps = VideoProps(
     nowPlaying = option { videoDetails() },
     audioMix = option { videoAudioMix() },
     keepsAwake = option { bool() },
-    startAt = option { f64() },
+    startPositionMs = option { f64() },
 )
 
 internal fun WireWriter.videoDetails(value: VideoDetails) {
@@ -381,7 +381,7 @@ internal fun WireWriter.videoDetails(value: VideoDetails) {
     option(value.artist) { string(it) }
     option(value.album) { string(it) }
     option(value.artwork) { string(it) }
-    option(value.skipSeconds) { f64(it) }
+    option(value.skipMs) { f64(it) }
 }
 
 internal fun WireReader.videoDetails(): VideoDetails = VideoDetails(
@@ -389,33 +389,33 @@ internal fun WireReader.videoDetails(): VideoDetails = VideoDetails(
     artist = option { string() },
     album = option { string() },
     artwork = option { string() },
-    skipSeconds = option { f64() },
+    skipMs = option { f64() },
 )
 
 internal fun WireWriter.videoLoad(value: VideoLoad) {
-    f64(value.duration)
+    option(value.durationMs) { f64(it) }
     u32(value.width)
     u32(value.height)
     bool(value.live)
 }
 
 internal fun WireReader.videoLoad(): VideoLoad = VideoLoad(
-    duration = f64(),
+    durationMs = option { f64() },
     width = u32(),
     height = u32(),
     live = bool(),
 )
 
 internal fun WireWriter.videoProgress(value: VideoProgress) {
-    f64(value.position)
-    f64(value.buffered)
-    f64(value.duration)
+    f64(value.positionMs)
+    f64(value.bufferedMs)
+    option(value.durationMs) { f64(it) }
 }
 
 internal fun WireReader.videoProgress(): VideoProgress = VideoProgress(
-    position = f64(),
-    buffered = f64(),
-    duration = f64(),
+    positionMs = f64(),
+    bufferedMs = f64(),
+    durationMs = option { f64() },
 )
 
 internal fun WireWriter.videoStateChange(value: VideoStateChange) {
@@ -427,11 +427,11 @@ internal fun WireReader.videoStateChange(): VideoStateChange = VideoStateChange(
 )
 
 internal fun WireWriter.videoPosition(value: VideoPosition) {
-    f64(value.position)
+    f64(value.positionMs)
 }
 
 internal fun WireReader.videoPosition(): VideoPosition = VideoPosition(
-    position = f64(),
+    positionMs = f64(),
 )
 
 internal fun WireWriter.videoFullscreen(value: VideoFullscreen) {

@@ -199,7 +199,7 @@ export async function answerCrashReporting(agreed: boolean) {
   if (agreed) {
     await FirebaseCrashlytics.sendUnsentReports(); // what waited until now
   } else if (await FirebaseCrashlytics.hasUnsentReports()) {
-    await FirebaseCrashlytics.deleteUnsentReports();
+    await FirebaseCrashlytics.removeUnsentReports();
   }
 }
 ```
@@ -207,7 +207,7 @@ export async function answerCrashReporting(agreed: boolean) {
 `setCollectionEnabled` overrides the `crosstive.json` value and persists. Firebase
 applies it fully at the next start. With collection off, `sendUnsentReports`
 sends what waits once; `hasUnsentReports` answers `false` after it or after
-`deleteUnsentReports`.
+`removeUnsentReports`.
 
 ## Test the setup
 
@@ -218,7 +218,7 @@ which would catch the crash itself, call:
 FirebaseCrashlytics.crash();
 ```
 
-The app closes. Start it again: `crashedLastRun()` resolves `true`, and the
+The app closes. Start it again: `didCrashLastRun()` resolves `true`, and the
 crash appears in the console within a few minutes. Remove the call before you
 ship.
 
@@ -239,7 +239,7 @@ ship.
 - **`setAttributes`** sets keys that every later report carries, up to 64;
   Crashlytics ignores keys beyond that and cuts keys and values at 1024
   characters.
-- **`crashedLastRun`** tells whether the previous run crashed, such as to ask
+- **`didCrashLastRun`** tells whether the previous run crashed, such as to ask
   the user for feedback.
 
 ## Errors

@@ -22,7 +22,7 @@ This file holds what is specific to SpeechRecognition.
   again, and joins what each round heard. It wants the main thread for
   everything.
 - **Google's recognizer answers `checkRecognitionSupport` twice**, first with an
-  error, so `locales` waits for a list.
+  error, so `languages` waits for a list.
 - **The permission** covers both questions of older iOS versions. From iOS 26
   on, the module asks for the microphone only, and for speech recognition just
   before it falls back to the older recognizer.

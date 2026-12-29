@@ -61,14 +61,14 @@ void cts_web_views_web_view_view_event_loaded_unsubscribe(void *cts_context);
 int32_t cts_web_views_web_view_view_event_failed_subscribe(void *cts_context, void (*cts_emit)(void *context, uint8_t *data, size_t size), uint8_t **cts_error, size_t *cts_error_len);
 void cts_web_views_web_view_view_event_failed_unsubscribe(void *cts_context);
 
-int32_t cts_web_views_web_view_view_event_message_subscribe(void *cts_context, void (*cts_emit)(void *context, uint8_t *data, size_t size), uint8_t **cts_error, size_t *cts_error_len);
-void cts_web_views_web_view_view_event_message_unsubscribe(void *cts_context);
+int32_t cts_web_views_web_view_view_event_message_received_subscribe(void *cts_context, void (*cts_emit)(void *context, uint8_t *data, size_t size), uint8_t **cts_error, size_t *cts_error_len);
+void cts_web_views_web_view_view_event_message_received_unsubscribe(void *cts_context);
 
 int32_t cts_web_views_web_view_view_event_link_left_subscribe(void *cts_context, void (*cts_emit)(void *context, uint8_t *data, size_t size), uint8_t **cts_error, size_t *cts_error_len);
 void cts_web_views_web_view_view_event_link_left_unsubscribe(void *cts_context);
 
-int32_t cts_web_views_web_view_view_event_download_subscribe(void *cts_context, void (*cts_emit)(void *context, uint8_t *data, size_t size), uint8_t **cts_error, size_t *cts_error_len);
-void cts_web_views_web_view_view_event_download_unsubscribe(void *cts_context);
+int32_t cts_web_views_web_view_view_event_download_started_subscribe(void *cts_context, void (*cts_emit)(void *context, uint8_t *data, size_t size), uint8_t **cts_error, size_t *cts_error_len);
+void cts_web_views_web_view_view_event_download_started_unsubscribe(void *cts_context);
 
 int32_t cts_web_views_web_view_view_event_sized_subscribe(void *cts_context, void (*cts_emit)(void *context, uint8_t *data, size_t size), uint8_t **cts_error, size_t *cts_error_len);
 void cts_web_views_web_view_view_event_sized_unsubscribe(void *cts_context);

@@ -712,13 +712,19 @@ extension WorkoutKind: Wire {
 /// Why a health operation failed.
 public enum HealthError: Error, Equatable, Sendable {
     /// The device keeps no health data, or Health Connect is missing.
-    case unsupported
+    case unavailable
     /// The user did not allow it.
     case permissionDenied
     /// The app is not set up for this kind of data.
     ///
     /// - `message`: What is missing.
     case notConfigured(message: String)
+    /// A value of the call is wrong, such as a range that ends before it starts.
+    ///
+    /// - `message`: Which one, and why.
+    case invalidInput(message: String)
+    /// The app is not on screen, or asks already.
+    case busy
     /// The system locks the data while the phone is locked.
     case locked
     /// The system reported a failure.
@@ -730,14 +736,19 @@ public enum HealthError: Error, Equatable, Sendable {
 extension HealthError: Wire {
     public init(from reader: inout WireReader) throws {
         switch try UInt32(from: &reader) {
-        case 0: self = .unsupported
+        case 0: self = .unavailable
         case 1: self = .permissionDenied
         case 2:
             self = .notConfigured(
                 message: try String(from: &reader)
             )
-        case 3: self = .locked
-        case 4:
+        case 3:
+            self = .invalidInput(
+                message: try String(from: &reader)
+            )
+        case 4: self = .busy
+        case 5: self = .locked
+        case 6:
             self = .failed(
                 message: try String(from: &reader)
             )
@@ -747,17 +758,22 @@ extension HealthError: Wire {
 
     public func write(to writer: inout WireWriter) {
         switch self {
-        case .unsupported:
+        case .unavailable:
             UInt32(0).write(to: &writer)
         case .permissionDenied:
             UInt32(1).write(to: &writer)
         case let .notConfigured(message):
             UInt32(2).write(to: &writer)
             message.write(to: &writer)
-        case .locked:
+        case let .invalidInput(message):
             UInt32(3).write(to: &writer)
-        case let .failed(message):
+            message.write(to: &writer)
+        case .busy:
             UInt32(4).write(to: &writer)
+        case .locked:
+            UInt32(5).write(to: &writer)
+        case let .failed(message):
+            UInt32(6).write(to: &writer)
             message.write(to: &writer)
         }
     }

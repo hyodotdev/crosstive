@@ -11,15 +11,15 @@ public struct PermissionOptions: Equatable, Sendable {
     public var badge: Bool?
     /// Sounds. `true` when missing.
     public var sound: Bool?
-    /// iOS grants `provisional` without a prompt. `false` when missing.
+    /// iOS grants `Provisional` without a prompt. `false` when missing.
     /// Android ignores it.
-    public var provisional: Bool?
+    public var provisionalIOS: Bool?
 
-    public init(alert: Bool?, badge: Bool?, sound: Bool?, provisional: Bool?) {
+    public init(alert: Bool?, badge: Bool?, sound: Bool?, provisionalIOS: Bool?) {
         self.alert = alert
         self.badge = badge
         self.sound = sound
-        self.provisional = provisional
+        self.provisionalIOS = provisionalIOS
     }
 }
 
@@ -28,14 +28,14 @@ extension PermissionOptions: Wire {
         alert = try Optional<Bool>(from: &reader)
         badge = try Optional<Bool>(from: &reader)
         sound = try Optional<Bool>(from: &reader)
-        provisional = try Optional<Bool>(from: &reader)
+        provisionalIOS = try Optional<Bool>(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
         alert.write(to: &writer)
         badge.write(to: &writer)
         sound.write(to: &writer)
-        provisional.write(to: &writer)
+        provisionalIOS.write(to: &writer)
     }
 }
 
@@ -61,9 +61,9 @@ public struct NotificationContent: Equatable, Sendable {
     public var group: String?
     /// The Android channel. `default` when missing, which the module creates
     /// with the name "General".
-    public var channelId: String?
+    public var channelIdAndroid: String?
 
-    public init(id: String?, title: String?, subtitle: String?, body: String?, data: [String: String]?, imageUri: String?, sound: Bool?, badge: UInt32?, group: String?, channelId: String?) {
+    public init(id: String?, title: String?, subtitle: String?, body: String?, data: [String: String]?, imageUri: String?, sound: Bool?, badge: UInt32?, group: String?, channelIdAndroid: String?) {
         self.id = id
         self.title = title
         self.subtitle = subtitle
@@ -73,7 +73,7 @@ public struct NotificationContent: Equatable, Sendable {
         self.sound = sound
         self.badge = badge
         self.group = group
-        self.channelId = channelId
+        self.channelIdAndroid = channelIdAndroid
     }
 }
 
@@ -88,7 +88,7 @@ extension NotificationContent: Wire {
         sound = try Optional<Bool>(from: &reader)
         badge = try Optional<UInt32>(from: &reader)
         group = try Optional<String>(from: &reader)
-        channelId = try Optional<String>(from: &reader)
+        channelIdAndroid = try Optional<String>(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
@@ -101,20 +101,20 @@ extension NotificationContent: Wire {
         sound.write(to: &writer)
         badge.write(to: &writer)
         group.write(to: &writer)
-        channelId.write(to: &writer)
+        channelIdAndroid.write(to: &writer)
     }
 }
 
 /// Which parts of a notification show while the app is in front.
 public struct ForegroundPresentation: Equatable, Sendable {
-    /// The banner, and the entry in the notification list.
-    public var banner: Bool
-    /// The sound.
-    public var sound: Bool
-    /// The number on the app's icon.
-    public var badge: Bool
+    /// The banner, and the entry in the notification list. `true` unless set.
+    public var banner: Bool?
+    /// The sound. `true` unless set.
+    public var sound: Bool?
+    /// The number on the app's icon. `true` unless set.
+    public var badge: Bool?
 
-    public init(banner: Bool, sound: Bool, badge: Bool) {
+    public init(banner: Bool?, sound: Bool?, badge: Bool?) {
         self.banner = banner
         self.sound = sound
         self.badge = badge
@@ -123,9 +123,9 @@ public struct ForegroundPresentation: Equatable, Sendable {
 
 extension ForegroundPresentation: Wire {
     public init(from reader: inout WireReader) throws {
-        banner = try Bool(from: &reader)
-        sound = try Bool(from: &reader)
-        badge = try Bool(from: &reader)
+        banner = try Optional<Bool>(from: &reader)
+        sound = try Optional<Bool>(from: &reader)
+        badge = try Optional<Bool>(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
@@ -138,7 +138,7 @@ extension ForegroundPresentation: Wire {
 /// A group of notifications the user controls as one in the Android
 /// settings.
 public struct NotificationChannel: Equatable, Sendable {
-    /// The id `NotificationContent.channel_id` names.
+    /// The id `NotificationContent.channel_id_android` names.
     public var id: String
     /// The name the user sees in the settings.
     public var name: String
@@ -320,14 +320,17 @@ extension ChannelImportance: Wire {
 /// Why a Notifications operation failed.
 public enum NotificationsError: Error, Equatable, Sendable {
     /// The user has not allowed notifications.
-    case notPermitted
+    case permissionDenied
     /// The picture at `image_uri` could not be read.
-    case imageUnreadable
+    case unreadable
+    /// No channel has this `channel_id_android`. Create it with
+    /// `set_channel_android` first.
+    case notFound
     /// The device has no push service: an iOS simulator without one, or an
     /// app without the push entitlement.
     ///
     /// - `message`: What iOS reported.
-    case pushUnavailable(message: String)
+    case unavailable(message: String)
     /// The system refused the notification.
     ///
     /// - `message`: What it reported.
@@ -337,13 +340,14 @@ public enum NotificationsError: Error, Equatable, Sendable {
 extension NotificationsError: Wire {
     public init(from reader: inout WireReader) throws {
         switch try UInt32(from: &reader) {
-        case 0: self = .notPermitted
-        case 1: self = .imageUnreadable
-        case 2:
-            self = .pushUnavailable(
+        case 0: self = .permissionDenied
+        case 1: self = .unreadable
+        case 2: self = .notFound
+        case 3:
+            self = .unavailable(
                 message: try String(from: &reader)
             )
-        case 3:
+        case 4:
             self = .failed(
                 message: try String(from: &reader)
             )
@@ -353,15 +357,17 @@ extension NotificationsError: Wire {
 
     public func write(to writer: inout WireWriter) {
         switch self {
-        case .notPermitted:
+        case .permissionDenied:
             UInt32(0).write(to: &writer)
-        case .imageUnreadable:
+        case .unreadable:
             UInt32(1).write(to: &writer)
-        case let .pushUnavailable(message):
+        case .notFound:
             UInt32(2).write(to: &writer)
+        case let .unavailable(message):
+            UInt32(3).write(to: &writer)
             message.write(to: &writer)
         case let .failed(message):
-            UInt32(3).write(to: &writer)
+            UInt32(4).write(to: &writer)
             message.write(to: &writer)
         }
     }
@@ -397,7 +403,7 @@ public protocol NotificationsSpec: AnyObject {
     /// Shows a notification at a time, also when the app is closed, and
     /// returns its id. A time in the past shows it now. Android may show it
     /// a few minutes late to save battery.
-    func schedule(content: NotificationContent, atMs: Double) async throws(NotificationsError) -> String
+    func schedule(content: NotificationContent, at: Double) async throws(NotificationsError) -> String
 
     /// Ids of the notifications that are scheduled and not shown yet.
     func scheduled() async -> [String]

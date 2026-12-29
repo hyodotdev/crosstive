@@ -13,13 +13,15 @@ import { Nfc, NfcError } from "@crosstive/nfc";
 
 export async function readTag() {
   try {
-    const { records } = await Nfc.read({
-      message: "Hold the tag to the top of the phone",
-      doneMessage: "Got it",
+    const tag = await Nfc.read({
+      messageIOS: "Hold the tag to the top of the phone",
+      doneMessageIOS: "Got it",
     });
-    for (const { text, url } of records) console.log(text ?? url);
+    if (!tag) return; // the user closed the sheet
+    for (const { text, url } of tag.records) console.log(text ?? url);
   } catch (error) {
-    if (error instanceof NfcError && error.code === "cancelled") return;
+    if (error instanceof NfcError && error.code === "tag-lost")
+      return readTag();
     throw error;
   }
 }
@@ -65,9 +67,9 @@ have no reader. `unavailable` is also what every simulator tells.
 ## Read a tag
 
 `read` waits until the user holds a tag to the phone, and returns what is on it.
-iOS shows its own sheet with your `message` meanwhile. Android and the web show
+iOS shows its own sheet with your `messageIOS` meanwhile. Android and the web show
 nothing: draw your own hint, with a button that calls `close`, which ends the wait
-with `cancelled`. On Android it fails with `off` when
+and returns `null`, as when the user closes the sheet. On Android it fails with `off` when
 the user turns NFC off meanwhile.
 
 ```tsx
@@ -84,11 +86,11 @@ export function CheckIn({ onCard }: { onCard: (id: string) => void }) {
   const start = async () => {
     setWaiting(true);
     try {
-      const { id } = await Nfc.read({ message: "Hold your card to the phone" });
-      if (id !== null) onCard(id);
+      const tag = await Nfc.read({ messageIOS: "Hold your card to the phone" });
+      if (tag?.id) onCard(tag.id);
     } catch (error) {
       if (!(error instanceof NfcError)) throw error;
-      if (error.code !== "cancelled") Alert.alert(error.message);
+      Alert.alert(error.message);
     } finally {
       setWaiting(false);
     }
@@ -123,8 +125,8 @@ identifies a card but proves nothing.
 
 ```ts
 await Nfc.write([{ url: "https://example.com/table/12" }], {
-  message: "Hold a new tag to the phone",
-  doneMessage: "Table 12 is ready",
+  messageIOS: "Hold a new tag to the phone",
+  doneMessageIOS: "Table 12 is ready",
 });
 ```
 
@@ -142,9 +144,9 @@ await Nfc.write([
 With `locks`, nobody can ever change the tag again, also not you. It cannot be
 undone, so write tags that you hand out with it, and your own without.
 
-An empty list fails with `failed`, and leaves the tag as it is.
+An empty list fails with `invalid-input`, and leaves the tag as it is.
 
-`too-long` means that the tag is too small, `read-only` that it is locked, and
+`too-large` means that the tag is too small, `read-only` that it is locked, and
 `tag-lost` that it was taken away before the end; ask the user to hold it longer.
 
 ## Talk to a card
@@ -154,16 +156,17 @@ language, such as the ISO 7816 commands (APDUs) of access cards:
 
 ```ts
 if (Platform.OS === "web") return;
-await Nfc.open({
-  message: "Hold your card to the phone",
-  doneMessage: "Keep holding it",
+const card = await Nfc.open({
+  messageIOS: "Hold your card to the phone",
+  doneMessageIOS: "Keep holding it",
 });
+if (!card) return; // the user closed the sheet
 try {
   const command = new Uint8Array([0x00, 0xa4, 0x04, 0x00, 0x00]);
   const answer = new Uint8Array(await Nfc.send(command));
   console.log(answer.slice(-2)); // [0x90, 0x00]: the card agreed
 } finally {
-  await Nfc.close({ message: "Done" });
+  await Nfc.close({ messageIOS: "Done" });
 }
 ```
 
@@ -193,4 +196,4 @@ app read payment cards.
   that you just wrote does not open. A `read` or `write` within 2 seconds finds it
   again; for a later one, the user takes it away and holds it to the phone once more.
 - **The web** cannot tell whether a tag is locked or how much it holds, so
-  `writable` is `true` and `capacity` is `0`. `write` returns no records there.
+  `writable` is `true` and `capacity` is `null`. `write` returns no records there.

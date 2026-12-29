@@ -132,21 +132,21 @@ extension ChosenDevice: Wire {
 
 /// How to connect.
 public struct ConnectOptions: Equatable, Sendable {
-    /// Gives up after this many seconds. `15` unless set.
-    public var timeout: Double?
+    /// Gives up after this many milliseconds. `15000` unless set.
+    public var timeoutMs: Double?
 
-    public init(timeout: Double?) {
-        self.timeout = timeout
+    public init(timeoutMs: Double?) {
+        self.timeoutMs = timeoutMs
     }
 }
 
 extension ConnectOptions: Wire {
     public init(from reader: inout WireReader) throws {
-        timeout = try Optional<Double>(from: &reader)
+        timeoutMs = try Optional<Double>(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
-        timeout.write(to: &writer)
+        timeoutMs.write(to: &writer)
     }
 }
 
@@ -249,13 +249,13 @@ public struct ValueChange: Equatable, Sendable {
     /// The UUID of the value in lower case.
     public var value: String
     /// The content.
-    public var bytes: Data
+    public var data: Data
 
-    public init(device: String, service: String, value: String, bytes: Data) {
+    public init(device: String, service: String, value: String, data: Data) {
         self.device = device
         self.service = service
         self.value = value
-        self.bytes = bytes
+        self.data = data
     }
 }
 
@@ -264,14 +264,14 @@ extension ValueChange: Wire {
         device = try String(from: &reader)
         service = try String(from: &reader)
         value = try String(from: &reader)
-        bytes = try Data(from: &reader)
+        data = try Data(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
         device.write(to: &writer)
         service.write(to: &writer)
         value.write(to: &writer)
-        bytes.write(to: &writer)
+        data.write(to: &writer)
     }
 }
 
@@ -343,19 +343,19 @@ extension BluetoothState: Wire {
 }
 
 /// Whether the app may use Bluetooth.
-public enum BluetoothAccess: Equatable, Sendable {
+public enum BluetoothPermission: Equatable, Sendable {
     /// It may.
     case granted
     /// It may not.
     case denied
 }
 
-extension BluetoothAccess: Wire {
+extension BluetoothPermission: Wire {
     public init(from reader: inout WireReader) throws {
         switch try UInt32(from: &reader) {
         case 0: self = .granted
         case 1: self = .denied
-        default: throw WireError("unknown `BluetoothAccess` variant")
+        default: throw WireError("unknown `BluetoothPermission` variant")
         }
     }
 
@@ -376,17 +376,18 @@ public enum BluetoothError: Error, Equatable, Sendable {
     /// Bluetooth is off.
     case off
     /// The device or browser has no Bluetooth Low Energy.
-    case unsupported
-    /// The user closed the list without a choice.
-    case cancelled
-    /// No device with this `id` was found or chosen.
-    case noSuchDevice
+    case unavailable
+    /// No device with this `id` was found or chosen, or it has no such value,
+    /// or does not allow this with it.
+    case notFound
     /// The device is not connected.
     case notConnected
-    /// The device has no such value, or it does not allow this.
-    case noSuchValue
     /// The device did not answer in time.
     case timedOut
+    /// The id of a service or a value is not a UUID.
+    ///
+    /// - `message`: Which one, and why.
+    case invalidInput(message: String)
     /// The system reported a failure.
     ///
     /// - `message`: What it reported.
@@ -398,13 +399,15 @@ extension BluetoothError: Wire {
         switch try UInt32(from: &reader) {
         case 0: self = .permissionDenied
         case 1: self = .off
-        case 2: self = .unsupported
-        case 3: self = .cancelled
-        case 4: self = .noSuchDevice
-        case 5: self = .notConnected
-        case 6: self = .noSuchValue
-        case 7: self = .timedOut
-        case 8:
+        case 2: self = .unavailable
+        case 3: self = .notFound
+        case 4: self = .notConnected
+        case 5: self = .timedOut
+        case 6:
+            self = .invalidInput(
+                message: try String(from: &reader)
+            )
+        case 7:
             self = .failed(
                 message: try String(from: &reader)
             )
@@ -418,20 +421,19 @@ extension BluetoothError: Wire {
             UInt32(0).write(to: &writer)
         case .off:
             UInt32(1).write(to: &writer)
-        case .unsupported:
+        case .unavailable:
             UInt32(2).write(to: &writer)
-        case .cancelled:
+        case .notFound:
             UInt32(3).write(to: &writer)
-        case .noSuchDevice:
-            UInt32(4).write(to: &writer)
         case .notConnected:
-            UInt32(5).write(to: &writer)
-        case .noSuchValue:
-            UInt32(6).write(to: &writer)
+            UInt32(4).write(to: &writer)
         case .timedOut:
-            UInt32(7).write(to: &writer)
+            UInt32(5).write(to: &writer)
+        case let .invalidInput(message):
+            UInt32(6).write(to: &writer)
+            message.write(to: &writer)
         case let .failed(message):
-            UInt32(8).write(to: &writer)
+            UInt32(7).write(to: &writer)
             message.write(to: &writer)
         }
     }
@@ -460,7 +462,7 @@ public protocol BluetoothSpec: AnyObject {
     /// Asks for Bluetooth the first time and returns the user's answer. Later
     /// calls return it without asking. A browser asks in `choose_web` instead, so
     /// this returns `Granted` there.
-    func requestPermission() async throws(BluetoothError) -> BluetoothAccess
+    func requestPermission() async throws(BluetoothError) -> BluetoothPermission
 
     /// Looks for devices until `stop_scan`, and gives them to `found`. A
     /// second call takes the place of the first.
@@ -495,7 +497,7 @@ public protocol BluetoothSpec: AnyObject {
 
     /// Writes a value of a connected device, and resolves once the device
     /// confirmed it, or once it is sent when the value takes no confirmation.
-    func write(value: ValueId, bytes: Data) async throws(BluetoothError)
+    func write(value: ValueId, data: Data) async throws(BluetoothError)
 
     /// Gives each change of a value to `value_changed`, until `unwatch` or the
     /// end of the connection.

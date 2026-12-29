@@ -17,7 +17,7 @@ try {
   Kv.keys();
 } catch (error) {
   if (error instanceof KvError) {
-    console.log(error.code); // 'io' | 'corrupted'
+    console.log(error.code); // 'failed' | 'unreadable'
   }
 }
 ```

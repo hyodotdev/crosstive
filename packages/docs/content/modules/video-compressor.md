@@ -12,10 +12,10 @@ npx crosstive add video-compressor image-picker
 import { ImagePicker } from "@crosstive/image-picker";
 import { VideoCompressor } from "@crosstive/video-compressor";
 
-const progress = VideoCompressor.onProgress(({ fraction }) => {
-  console.log(`${Math.round(fraction * 100)}%`); // a few times a second
+const progress = VideoCompressor.onProgressed(({ progress }) => {
+  console.log(`${Math.round(progress * 100)}%`); // a few times a second
 });
-const [video] = await ImagePicker.pick("videos", 1); // undefined when closed
+const [video] = await ImagePicker.pick({ media: "videos", limit: 1 }); // undefined when closed
 if (video) {
   const small = await VideoCompressor.compress(video.uri, { maxSize: 1280 });
   console.log(small.uri, small.size); // also width, height, and durationMs
@@ -95,11 +95,11 @@ export function VideoUpload() {
   const [percent, setPercent] = useState<number | null>(null);
 
   const send = async () => {
-    const progress = VideoCompressor.onProgress(({ fraction }) =>
-      setPercent(Math.round(fraction * 100)),
+    const progress = VideoCompressor.onProgressed(({ progress }) =>
+      setPercent(Math.round(progress * 100)),
     );
     try {
-      const [video] = await ImagePicker.pick("videos", 1);
+      const [video] = await ImagePicker.pick({ media: "videos", limit: 1 });
       if (!video) return; // the user closed the picker
       // Files under 5 MB go up as they are.
       const small = await VideoCompressor.compress(video.uri, {
@@ -148,7 +148,7 @@ On the web and Apple TV, where `Platform.OS === "web" || Platform.isTV`, upload
 - **`uri` is a `file://` URI.** A file that is missing, or holds no video,
   fails with `unreadable`.
 - **The web and Apple TV** have no implementation: `metadata` and `compress`
-  reject with `unavailable`, and `onProgress` never fires.
+  reject with `unavailable`, and `onProgressed` never fires.
 - **On iOS** the app has about half a minute in the background. A longer
   `compress` then ends with `failed`: start it again when the app is back.
 - **Android** may encode at a slightly different size or bit rate when the

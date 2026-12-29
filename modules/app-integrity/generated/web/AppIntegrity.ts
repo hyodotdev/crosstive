@@ -9,7 +9,7 @@ const module: PlatformModule = {
   name: 'AppIntegrity',
   implementation: {},
   members: [
-    {kind: 'unavailable', name: 'available', call: 'sync'},
+    {kind: 'unavailable', name: 'isAvailable', call: 'sync'},
     {kind: 'unavailable', name: 'createKeyIOS', call: 'async'},
     {kind: 'unavailable', name: 'attestKeyIOS', call: 'async'},
     {kind: 'unavailable', name: 'signIOS', call: 'async'},

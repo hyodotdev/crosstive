@@ -29,6 +29,8 @@ npm run android
 `npx crosstive doctor` reports a package left behind as
 `modules/runtime-version-mismatch`.
 
+From 0.2 or older, [Upgrade to 0.3](/guides/upgrading-0-3) lists every name that changed.
+
 ## Take a fix to one module
 
 A module or a library can be released alone, for the `crosstive` that is out. Its card

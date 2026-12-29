@@ -50,9 +50,9 @@ data class TextFrame(
 /** Why a picture could not be read. */
 sealed class TextRecognitionError : Exception() {
     /** There is no picture at the URI, or it cannot be opened. */
-    class ImageUnreadable : TextRecognitionError()
+    class Unreadable : TextRecognitionError()
     /** None of the languages is one of `languages`. */
-    class UnknownLanguage : TextRecognitionError()
+    class UnsupportedLanguage : TextRecognitionError()
     /**
      * Android could not download the reader: the device is offline, or has
      * no Google Play services.
@@ -139,10 +139,10 @@ internal fun WireReader.textFrame(): TextFrame = TextFrame(
 
 internal fun WireWriter.textRecognitionError(value: TextRecognitionError) {
     when (value) {
-        is TextRecognitionError.ImageUnreadable -> {
+        is TextRecognitionError.Unreadable -> {
             i32(0)
         }
-        is TextRecognitionError.UnknownLanguage -> {
+        is TextRecognitionError.UnsupportedLanguage -> {
             i32(1)
         }
         is TextRecognitionError.Unavailable -> {
@@ -156,8 +156,8 @@ internal fun WireWriter.textRecognitionError(value: TextRecognitionError) {
 }
 
 internal fun WireReader.textRecognitionError(): TextRecognitionError = when (i32()) {
-    0 -> TextRecognitionError.ImageUnreadable()
-    1 -> TextRecognitionError.UnknownLanguage()
+    0 -> TextRecognitionError.Unreadable()
+    1 -> TextRecognitionError.UnsupportedLanguage()
     2 -> TextRecognitionError.Unavailable()
     3 -> TextRecognitionError.Failed(
         message = string(),

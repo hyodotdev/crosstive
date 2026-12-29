@@ -15,7 +15,7 @@ namespace jni = crosstive::jni;
 struct Bridge {
   jclass cls;
   jmethodID javaScriptStopped;
-  jmethodID available_;
+  jmethodID isAvailable_;
   jmethodID requestPermission_;
   jmethodID permission_;
   jmethodID setInterval_;
@@ -48,7 +48,7 @@ const Bridge &bridge(JNIEnv *env) {
     Bridge found{
         cls,
         env->GetStaticMethodID(cls, "javaScriptStopped", "()V"),
-        env->GetStaticMethodID(cls, "available", "([BJJ)V"),
+        env->GetStaticMethodID(cls, "isAvailable", "([BJJ)V"),
         env->GetStaticMethodID(cls, "requestPermission", "([BJJ)V"),
         env->GetStaticMethodID(cls, "permission", "([BJJ)V"),
         env->GetStaticMethodID(cls, "setInterval", "([BI)V"),
@@ -91,12 +91,12 @@ void cts_sensors_javascript_stopped(void) {
   env->ExceptionClear();
 }
 
-void cts_sensors_available(const uint8_t *a0, size_t a0_len, void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
+void cts_sensors_is_available(const uint8_t *a0, size_t a0_len, void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
   jbyteArray v0 = jni::toBytes(env, a0, a0_len);
-  env->CallStaticVoidMethod(b.cls, b.available_, v0, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  env->CallStaticVoidMethod(b.cls, b.isAvailable_, v0, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
   // The call only starts the member; a failure here means it never started.
   uint8_t *error = nullptr;
   size_t error_len = 0;

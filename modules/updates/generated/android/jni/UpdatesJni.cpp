@@ -20,8 +20,8 @@ struct Bridge {
   jmethodID download_;
   jmethodID reload_;
   jmethodID setChannel_;
-  jmethodID progressSubscribe;
-  jmethodID progressUnsubscribe;
+  jmethodID progressedSubscribe;
+  jmethodID progressedUnsubscribe;
   jmethodID downloadedSubscribe;
   jmethodID downloadedUnsubscribe;
 };
@@ -40,8 +40,8 @@ const Bridge &bridge(JNIEnv *env) {
         env->GetStaticMethodID(cls, "download", "(JJ)V"),
         env->GetStaticMethodID(cls, "reload", "(JJ)V"),
         env->GetStaticMethodID(cls, "setChannel", "([BJJ)V"),
-        env->GetStaticMethodID(cls, "progressSubscribe", "(JJ)V"),
-        env->GetStaticMethodID(cls, "progressUnsubscribe", "(J)V"),
+        env->GetStaticMethodID(cls, "progressedSubscribe", "(JJ)V"),
+        env->GetStaticMethodID(cls, "progressedUnsubscribe", "(J)V"),
         env->GetStaticMethodID(cls, "downloadedSubscribe", "(JJ)V"),
         env->GetStaticMethodID(cls, "downloadedUnsubscribe", "(J)V"),
     };
@@ -130,19 +130,19 @@ void cts_updates_set_channel(const uint8_t *a0, size_t a0_len, void *cts_context
   }
 }
 
-int32_t cts_updates_progress_subscribe(void *cts_context, void (*cts_emit)(void *, uint8_t *, size_t), uint8_t **cts_error, size_t *cts_error_len) {
+int32_t cts_updates_progressed_subscribe(void *cts_context, void (*cts_emit)(void *, uint8_t *, size_t), uint8_t **cts_error, size_t *cts_error_len) {
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  env->CallStaticVoidMethod(b.cls, b.progressSubscribe, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_emit));
+  env->CallStaticVoidMethod(b.cls, b.progressedSubscribe, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_emit));
   return jni::failure(env, cts_error, cts_error_len);
 }
 
-void cts_updates_progress_unsubscribe(void *cts_context) {
+void cts_updates_progressed_unsubscribe(void *cts_context) {
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  env->CallStaticVoidMethod(b.cls, b.progressUnsubscribe, reinterpret_cast<jlong>(cts_context));
+  env->CallStaticVoidMethod(b.cls, b.progressedUnsubscribe, reinterpret_cast<jlong>(cts_context));
   env->ExceptionClear();
 }
 

@@ -96,7 +96,7 @@ Why a Crypto operation failed.
 
 | `code` | Fields | Description |
 | --- | --- | --- |
-| `length-too-large` | `max: number` | The requested length is above the limit for one call. |
-| `invalid-key` |  | The key of `encrypt` or `decrypt` does not have 16 or 32 bytes. |
+| `too-large` | `max: number` | The requested length is above the limit for one call. |
+| `invalid-input` | `message: string` | The key of `encrypt` or `decrypt` does not have 16 or 32 bytes. |
 | `decryption-failed` |  | The data is not what `encrypt` returned with this key, or it was changed. |
-| `random-unavailable` | `message: string` | The operating system could not provide random bytes. |
+| `failed` | `message: string` | The operating system could not provide random bytes. |

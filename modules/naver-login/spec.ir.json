@@ -83,7 +83,7 @@
           "docs": "Signed token a server verifies. Missing when the app does not use\nOpenID Connect."
         },
         {
-          "name": "expires_at",
+          "name": "access_token_expires_at",
           "type": {
             "kind": "f64"
           },
@@ -143,7 +143,7 @@
           "docs": "URL of the profile image."
         },
         {
-          "name": "mobile",
+          "name": "phone_number",
           "type": {
             "kind": "option",
             "of": {

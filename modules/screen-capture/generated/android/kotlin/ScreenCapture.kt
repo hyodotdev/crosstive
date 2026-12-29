@@ -96,7 +96,7 @@ interface ScreenCaptureSpec {
      * Whether the screen is being recorded or mirrored now. Android
      * answers from Android 15 on and `false` before.
      */
-    suspend fun recording(): Boolean
+    suspend fun isRecording(): Boolean
 
     /**
      * Draws one view of the app, or all of it, into a picture file in the

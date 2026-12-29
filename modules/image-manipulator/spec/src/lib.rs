@@ -112,12 +112,12 @@ pub enum ImageManipulatorError {
     /// The file is missing or is not a picture.
     Unreadable,
     /// A step of `edit` cannot be done, such as a part outside of the picture.
-    InvalidStep {
+    InvalidInput {
         /// Which step, and why.
         message: String,
     },
     /// This device cannot write the format.
-    UnsupportedFormat,
+    Unavailable,
     /// The result could not be written.
     Failed {
         /// What the operating system or the browser reported.

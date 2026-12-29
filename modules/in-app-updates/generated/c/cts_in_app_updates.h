@@ -31,8 +31,8 @@ void cts_in_app_updates_start(const uint8_t *flow, size_t flow_len, void *cts_co
 
 void cts_in_app_updates_install(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
-int32_t cts_in_app_updates_progress_subscribe(void *cts_context, void (*cts_emit)(void *context, uint8_t *data, size_t size), uint8_t **cts_error, size_t *cts_error_len);
-void cts_in_app_updates_progress_unsubscribe(void *cts_context);
+int32_t cts_in_app_updates_progressed_subscribe(void *cts_context, void (*cts_emit)(void *context, uint8_t *data, size_t size), uint8_t **cts_error, size_t *cts_error_len);
+void cts_in_app_updates_progressed_unsubscribe(void *cts_context);
 
 #ifdef __cplusplus
 }

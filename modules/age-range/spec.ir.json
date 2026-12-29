@@ -108,7 +108,7 @@
           "docs": "Whether a guardian limits who the user communicates with. Always\n`false` on Android."
         },
         {
-          "name": "change_approval",
+          "name": "change_approval_android",
           "type": {
             "kind": "option",
             "of": {
@@ -119,7 +119,7 @@
           "docs": "On Android, whether a guardian allows the last significant change of\nthe app. Nothing where no such change needs it."
         },
         {
-          "name": "install_id",
+          "name": "install_id_android",
           "type": {
             "kind": "option",
             "of": {
@@ -197,15 +197,24 @@
       "docs": "Why an AgeRange operation failed.",
       "variants": [
         {
-          "name": "NotVisible",
+          "name": "Busy",
           "docs": "The app is not on screen, so the question cannot be shown."
         },
         {
-          "name": "InvalidAges",
-          "docs": "`ages` are not one to three ages at least two years apart."
+          "name": "InvalidInput",
+          "docs": "`ages` are not one to three ages at least two years apart.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "Which value, and why."
+            }
+          ]
         },
         {
-          "name": "Unsupported",
+          "name": "Unavailable",
           "docs": "The system is too old, or Google Play does not support the device."
         },
         {
@@ -217,7 +226,7 @@
           "docs": "Google Play is missing or too old, or did not install the app."
         },
         {
-          "name": "TryLater",
+          "name": "Network",
           "docs": "Apple or Google cannot be reached now. Try again later."
         },
         {

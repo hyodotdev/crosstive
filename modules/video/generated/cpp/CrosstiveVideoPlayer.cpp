@@ -135,7 +135,7 @@ void VideoPropsCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive
   crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "muted"), w, "muted");
   crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "volume"), w, "volume");
   crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "rate"), w, "rate");
-  crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "repeat"), w, "repeat");
+  crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "repeats"), w, "repeats");
   crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "controls"), w, "controls");
   crosstive::Opt<VideoFitCodec>::write(rt, object.getProperty(rt, "contentFit"), w, "contentFit");
   crosstive::Opt<crosstive::U32>::write(rt, object.getProperty(rt, "progressIntervalMs"), w, "progressIntervalMs");
@@ -144,7 +144,7 @@ void VideoPropsCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive
   crosstive::Opt<VideoDetailsCodec>::write(rt, object.getProperty(rt, "nowPlaying"), w, "nowPlaying");
   crosstive::Opt<VideoAudioMixCodec>::write(rt, object.getProperty(rt, "audioMix"), w, "audioMix");
   crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "keepsAwake"), w, "keepsAwake");
-  crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "startAt"), w, "startAt");
+  crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "startPositionMs"), w, "startPositionMs");
 }
 
 jsi::Value VideoPropsCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
@@ -157,7 +157,7 @@ jsi::Value VideoPropsCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   object.setProperty(rt, "muted", crosstive::Opt<crosstive::Bool>::read(rt, r));
   object.setProperty(rt, "volume", crosstive::Opt<crosstive::F64>::read(rt, r));
   object.setProperty(rt, "rate", crosstive::Opt<crosstive::F64>::read(rt, r));
-  object.setProperty(rt, "repeat", crosstive::Opt<crosstive::Bool>::read(rt, r));
+  object.setProperty(rt, "repeats", crosstive::Opt<crosstive::Bool>::read(rt, r));
   object.setProperty(rt, "controls", crosstive::Opt<crosstive::Bool>::read(rt, r));
   object.setProperty(rt, "contentFit", crosstive::Opt<VideoFitCodec>::read(rt, r));
   object.setProperty(rt, "progressIntervalMs", crosstive::Opt<crosstive::U32>::read(rt, r));
@@ -166,7 +166,7 @@ jsi::Value VideoPropsCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   object.setProperty(rt, "nowPlaying", crosstive::Opt<VideoDetailsCodec>::read(rt, r));
   object.setProperty(rt, "audioMix", crosstive::Opt<VideoAudioMixCodec>::read(rt, r));
   object.setProperty(rt, "keepsAwake", crosstive::Opt<crosstive::Bool>::read(rt, r));
-  object.setProperty(rt, "startAt", crosstive::Opt<crosstive::F64>::read(rt, r));
+  object.setProperty(rt, "startPositionMs", crosstive::Opt<crosstive::F64>::read(rt, r));
   return object;
 }
 
@@ -176,7 +176,7 @@ void VideoDetailsCodec::write(jsi::Runtime &rt, const jsi::Value &value, crossti
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "artist"), w, "artist");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "album"), w, "album");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "artwork"), w, "artwork");
-  crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "skipSeconds"), w, "skipSeconds");
+  crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "skipMs"), w, "skipMs");
 }
 
 jsi::Value VideoDetailsCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
@@ -185,13 +185,13 @@ jsi::Value VideoDetailsCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   object.setProperty(rt, "artist", crosstive::Opt<crosstive::Str>::read(rt, r));
   object.setProperty(rt, "album", crosstive::Opt<crosstive::Str>::read(rt, r));
   object.setProperty(rt, "artwork", crosstive::Opt<crosstive::Str>::read(rt, r));
-  object.setProperty(rt, "skipSeconds", crosstive::Opt<crosstive::F64>::read(rt, r));
+  object.setProperty(rt, "skipMs", crosstive::Opt<crosstive::F64>::read(rt, r));
   return object;
 }
 
 void VideoLoadCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
   auto object = crosstive::asObject(rt, value, what);
-  crosstive::F64::write(rt, object.getProperty(rt, "duration"), w, "duration");
+  crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "durationMs"), w, "durationMs");
   crosstive::U32::write(rt, object.getProperty(rt, "width"), w, "width");
   crosstive::U32::write(rt, object.getProperty(rt, "height"), w, "height");
   crosstive::Bool::write(rt, object.getProperty(rt, "live"), w, "live");
@@ -199,7 +199,7 @@ void VideoLoadCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive:
 
 jsi::Value VideoLoadCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   jsi::Object object(rt);
-  object.setProperty(rt, "duration", crosstive::F64::read(rt, r));
+  object.setProperty(rt, "durationMs", crosstive::Opt<crosstive::F64>::read(rt, r));
   object.setProperty(rt, "width", crosstive::U32::read(rt, r));
   object.setProperty(rt, "height", crosstive::U32::read(rt, r));
   object.setProperty(rt, "live", crosstive::Bool::read(rt, r));
@@ -208,16 +208,16 @@ jsi::Value VideoLoadCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
 
 void VideoProgressCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
   auto object = crosstive::asObject(rt, value, what);
-  crosstive::F64::write(rt, object.getProperty(rt, "position"), w, "position");
-  crosstive::F64::write(rt, object.getProperty(rt, "buffered"), w, "buffered");
-  crosstive::F64::write(rt, object.getProperty(rt, "duration"), w, "duration");
+  crosstive::F64::write(rt, object.getProperty(rt, "positionMs"), w, "positionMs");
+  crosstive::F64::write(rt, object.getProperty(rt, "bufferedMs"), w, "bufferedMs");
+  crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "durationMs"), w, "durationMs");
 }
 
 jsi::Value VideoProgressCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   jsi::Object object(rt);
-  object.setProperty(rt, "position", crosstive::F64::read(rt, r));
-  object.setProperty(rt, "buffered", crosstive::F64::read(rt, r));
-  object.setProperty(rt, "duration", crosstive::F64::read(rt, r));
+  object.setProperty(rt, "positionMs", crosstive::F64::read(rt, r));
+  object.setProperty(rt, "bufferedMs", crosstive::F64::read(rt, r));
+  object.setProperty(rt, "durationMs", crosstive::Opt<crosstive::F64>::read(rt, r));
   return object;
 }
 
@@ -234,12 +234,12 @@ jsi::Value VideoStateChangeCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
 
 void VideoPositionCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
   auto object = crosstive::asObject(rt, value, what);
-  crosstive::F64::write(rt, object.getProperty(rt, "position"), w, "position");
+  crosstive::F64::write(rt, object.getProperty(rt, "positionMs"), w, "positionMs");
 }
 
 jsi::Value VideoPositionCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   jsi::Object object(rt);
-  object.setProperty(rt, "position", crosstive::F64::read(rt, r));
+  object.setProperty(rt, "positionMs", crosstive::F64::read(rt, r));
   return object;
 }
 
@@ -428,12 +428,12 @@ jsi::Value videoViewDrop_(jsi::Runtime &rt, react::TurboModule &turboModule, con
   return jsi::Value::undefined();
 }
 
-jsi::Value videoViewCallSeek_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
-  crosstive::requireArgs(rt, count, 2, "VideoPlayer.videoViewCallSeek");
+jsi::Value videoViewCallSeekTo_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+  crosstive::requireArgs(rt, count, 2, "VideoPlayer.videoViewCallSeekTo");
   auto a0 = crosstive::I32::fromJs(rt, args[0], "viewId");
-  auto a1 = crosstive::F64::fromJs(rt, args[1], "seconds");
+  auto a1 = crosstive::F64::fromJs(rt, args[1], "positionMs");
   crosstive::Owned error(Abi::free);
-  int32_t status = cts_video_player_video_view_call_seek(a0, a1, error.ptr(), error.len());
+  int32_t status = cts_video_player_video_view_call_seek_to(a0, a1, error.ptr(), error.len());
   if (status != crosstive::kOk) {
     crosstive::fail<Abi, crosstive::NoError>(rt, status, error);
   }
@@ -528,7 +528,7 @@ CrosstiveVideoPlayer::CrosstiveVideoPlayer(std::shared_ptr<facebook::react::Call
   session = std::make_shared<crosstive::Session<&cts_video_player_javascript_stopped>>();
   methodMap_["videoViewProps"] = MethodMetadata{2, crosstive::generated::video_player::videoViewProps_};
   methodMap_["videoViewDrop"] = MethodMetadata{1, crosstive::generated::video_player::videoViewDrop_};
-  methodMap_["videoViewCallSeek"] = MethodMetadata{2, crosstive::generated::video_player::videoViewCallSeek_};
+  methodMap_["videoViewCallSeekTo"] = MethodMetadata{2, crosstive::generated::video_player::videoViewCallSeekTo_};
   methodMap_["videoViewCallEnterFullscreen"] = MethodMetadata{1, crosstive::generated::video_player::videoViewCallEnterFullscreen_};
   methodMap_["videoViewCallExitFullscreen"] = MethodMetadata{1, crosstive::generated::video_player::videoViewCallExitFullscreen_};
   methodMap_["videoViewCallEnterPictureInPicture"] = MethodMetadata{1, crosstive::generated::video_player::videoViewCallEnterPictureInPicture_};

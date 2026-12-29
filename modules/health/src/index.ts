@@ -248,11 +248,15 @@ export type WorkoutKind =
 /** Code of a {@link HealthError}. */
 export type HealthErrorCode =
   /** The device keeps no health data, or Health Connect is missing. */
-  | 'unsupported'
+  | 'unavailable'
   /** The user did not allow it. */
   | 'permission-denied'
   /** The app is not set up for this kind of data. */
   | 'not-configured'
+  /** A value of the call is wrong, such as a range that ends before it starts. */
+  | 'invalid-input'
+  /** The app is not on screen, or asks already. */
+  | 'busy'
   /** The system locks the data while the phone is locked. */
   | 'locked'
   /** The system reported a failure. */
@@ -414,8 +418,9 @@ export interface HealthModule {
  */
 export const Health: HealthModule = requireModule<HealthModule>('Health', {HealthError}, {
   HealthError: {
-    "unsupported": "The device keeps no health data, or Health Connect is missing.",
+    "unavailable": "The device keeps no health data, or Health Connect is missing.",
     "permission-denied": "The user did not allow it.",
+    "busy": "The app is not on screen, or asks already.",
     "locked": "The system locks the data while the phone is locked.",
   },
 });

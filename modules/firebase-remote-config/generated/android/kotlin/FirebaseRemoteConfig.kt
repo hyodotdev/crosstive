@@ -18,9 +18,9 @@ sealed class FirebaseRemoteConfigError : Exception() {
     /** `crosstive.json` lacks the values of your Firebase project. */
     class NotConfigured : FirebaseRemoteConfigError()
     /** The app asked too often. The values it has stay in use. */
-    class Throttled(
+    class RateLimited(
         /** When Firebase answers again, in milliseconds since 1970. */
-        val retryAtMs: Double?,
+        val retryAt: Double?,
     ) : FirebaseRemoteConfigError()
     /** Firebase could not be reached. The values the app has stay in use. */
     class Network(
@@ -118,9 +118,9 @@ internal fun WireWriter.firebaseRemoteConfigError(value: FirebaseRemoteConfigErr
         is FirebaseRemoteConfigError.NotConfigured -> {
             i32(0)
         }
-        is FirebaseRemoteConfigError.Throttled -> {
+        is FirebaseRemoteConfigError.RateLimited -> {
             i32(1)
-            option(value.retryAtMs) { f64(it) }
+            option(value.retryAt) { f64(it) }
         }
         is FirebaseRemoteConfigError.Network -> {
             i32(2)
@@ -135,8 +135,8 @@ internal fun WireWriter.firebaseRemoteConfigError(value: FirebaseRemoteConfigErr
 
 internal fun WireReader.firebaseRemoteConfigError(): FirebaseRemoteConfigError = when (i32()) {
     0 -> FirebaseRemoteConfigError.NotConfigured()
-    1 -> FirebaseRemoteConfigError.Throttled(
-        retryAtMs = option { f64() },
+    1 -> FirebaseRemoteConfigError.RateLimited(
+        retryAt = option { f64() },
     )
     2 -> FirebaseRemoteConfigError.Network(
         message = string(),

@@ -70,7 +70,7 @@ pub enum ComposerError {
     /// The app is not on screen, or another one is open.
     Busy,
     /// An attachment is not a `file://` URI of a file the app can read.
-    InvalidAttachment {
+    InvalidInput {
         /// Which one, and why.
         message: String,
     },

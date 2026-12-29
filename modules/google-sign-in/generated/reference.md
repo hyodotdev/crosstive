@@ -34,16 +34,16 @@ Throws [`GoogleSignInError`](#googlesigninerror).
 Available on Android and iOS only. On other platforms it rejects with a
 `CrosstiveError` with code `unavailable`.
 
-#### `revoke`
+#### `unlink`
 
 ```ts
-GoogleSignIn.revoke(): Promise<void>
+GoogleSignIn.unlink(): Promise<void>
 ```
 
 Takes back what the user allowed the app, and signs out. Google asks
 again at the next sign-in. Call it when the user deletes their account.
 It is about the account that signed in last on this device, and fails
-with `"signed-out"` when there is none.
+with `"not-signed-in"` when there is none.
 
 Throws [`GoogleSignInError`](#googlesigninerror).
 
@@ -72,7 +72,7 @@ A signed-in Google account.
 | `name` | `string \| null` | Full name. |
 | `givenName` | `string \| null` | Given name. |
 | `familyName` | `string \| null` | Family name. |
-| `photoUrl` | `string \| null` | URL of the profile photo. |
+| `profileImageUrl` | `string \| null` | URL of the profile photo. |
 
 ### Errors
 
@@ -85,6 +85,6 @@ Why a GoogleSignIn operation failed.
 | `not-configured` |  | The client ID in `crosstive.json` is empty text. Only an Android app can be built that way; a build stops without the client ID. |
 | `busy` |  | The app is not on screen, or a sign-in is already open. |
 | `unavailable` |  | The device cannot sign in: it has no Google Play services, or no Google account can be added. |
-| `signed-out` |  | No account is signed in on this device. Sign in first. |
+| `not-signed-in` |  | No account is signed in on this device. Sign in first. |
 | `network` |  | The network could not be reached. |
 | `failed` | `message: string` | Google reported a failure. |

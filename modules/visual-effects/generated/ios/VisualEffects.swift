@@ -80,13 +80,13 @@ public struct MeshGradientViewProps: Equatable, Sendable {
     /// Milliseconds in which new colors and points of the same grid move in.
     /// They change at once unless set, on iOS 17 and older, and when the user
     /// asked for less motion.
-    public var transition: UInt32?
+    public var transitionMs: UInt32?
 
-    public init(columns: UInt32, colors: [String], points: [MeshPoint]?, transition: UInt32?) {
+    public init(columns: UInt32, colors: [String], points: [MeshPoint]?, transitionMs: UInt32?) {
         self.columns = columns
         self.colors = colors
         self.points = points
-        self.transition = transition
+        self.transitionMs = transitionMs
     }
 }
 
@@ -95,14 +95,14 @@ extension MeshGradientViewProps: Wire {
         columns = try UInt32(from: &reader)
         colors = try Array<String>(from: &reader)
         points = try Optional<Array<MeshPoint>>(from: &reader)
-        transition = try Optional<UInt32>(from: &reader)
+        transitionMs = try Optional<UInt32>(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
         columns.write(to: &writer)
         colors.write(to: &writer)
         points.write(to: &writer)
-        transition.write(to: &writer)
+        transitionMs.write(to: &writer)
     }
 }
 
@@ -294,12 +294,12 @@ public protocol VisualEffectsSpec: AnyObject {
 
     /// Whether `GlassView` draws the system's Liquid Glass here: iOS and
     /// Apple TV from version 26. Elsewhere it draws a blur.
-    func glassAvailable() -> Bool
+    func isGlassAvailable() -> Bool
 
     /// Whether the views blur what lies behind them here. `false` on
     /// Android 11 and older and in a browser without `backdrop-filter`,
     /// where they draw a denser color instead.
-    func blurAvailable() -> Bool
+    func isBlurAvailable() -> Bool
 
     /// Runs when the JavaScript that used the module is gone, such as on a
     /// reload. Stop what it started; the next JavaScript gets the same instance.

@@ -118,8 +118,8 @@ public protocol FirebaseAnalyticsSpec: AnyObject {
     func setDefaultEventParams(params: [String: Json]) async throws(FirebaseAnalyticsError)
 
     /// Sets how long the app may stay away before a new session starts,
-    /// in seconds. 30 minutes unless set.
-    func setSessionTimeout(seconds: Double) async throws(FirebaseAnalyticsError)
+    /// in milliseconds. 30 minutes unless set.
+    func setSessionTimeout(timeoutMs: Double) async throws(FirebaseAnalyticsError)
 
     /// Turns collection on or off. The choice is kept across starts.
     func setCollectionEnabled(enabled: Bool) async throws(FirebaseAnalyticsError)

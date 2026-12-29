@@ -29,12 +29,12 @@ allows what `crosstive.json` sets:
 
 | `orientation`     | iPhone allows                | A lock to landscape on an iPhone |
 | ----------------- | ---------------------------- | -------------------------------- |
-| unset, `portrait` | portrait                     | `unsupported`                    |
-| `landscape`       | both landscapes              | works; portrait is `unsupported` |
+| unset, `portrait` | portrait                     | `unavailable`                    |
+| `landscape`       | both landscapes              | works; portrait is `unavailable` |
 | `default`         | portrait and both landscapes | works                            |
 
 An iPhone never turns upside down in a React Native app, so `portrait-down` is
-`unsupported` there.
+`unavailable` there.
 
 An iPad allows all four ways, but ignores locks while it can show the app
 beside others. Up to iPadOS 18 without Stage Manager, an app that gives up
@@ -86,7 +86,7 @@ and on Android also the user's auto-rotate setting: with auto-rotate off,
 
 `supports(lock)` answers whether `lock` would accept that lock now, with the
 same checks and without changing anything. It is `false` while the app is not
-on screen and wherever `lock` would reject with `unsupported`. Use it to offer
+on screen and wherever `lock` would reject with `unavailable`. Use it to offer
 a control only where it works:
 
 ```tsx
@@ -128,7 +128,7 @@ export function useOrientationLock(lock: OrientationLock) {
     if (Platform.isTV) return; // a television does not turn
     ScreenOrientation.lock(lock).catch((error) => {
       if (!(error instanceof ScreenOrientationError)) throw error;
-      // `unsupported`: an iPad beside other apps, a browser outside full
+      // `unavailable`: an iPad beside other apps, a browser outside full
       // screen, or a lock crosstive.json does not allow. The screen keeps
       // turning with the device, so the layout must handle both shapes.
       // `busy`: the app left the screen before the effect ran.
@@ -192,7 +192,7 @@ The module watches the system only while a listener is subscribed.
 | `code`        | When                                                                                                                                                                                                                      |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `busy`        | `lock` while the app is not on screen, as in the background; on the web, while the page is hidden.                                                                                                                        |
-| `unsupported` | `lock` that the app's settings or the device do not allow: a way `crosstive.json` leaves out on iOS, an iPad or Android window beside other apps, a large Android screen that ignores locks, or a browser without a lock. |
+| `unavailable` | `lock` that the app's settings or the device do not allow: a way `crosstive.json` leaves out on iOS, an iPad or Android window beside other apps, a large Android screen that ignores locks, or a browser without a lock. |
 | `failed`      | iOS or the browser refused the lock for another reason; `message` says what it reported.                                                                                                                                  |
 
 A refused `lock` leaves the lock that was in effect. `unlock`,
@@ -220,13 +220,13 @@ A refused `lock` leaves the lock that was in effect. `unlock`,
   tablet.
 - **Android 16** ignores locks on screens at least 600 dp wide, such as
   tablets and unfolded foldables, for an app that targets Android 16 or later;
-  `lock` rejects with `unsupported` there. Games are exempt, and an app that
+  `lock` rejects with `unavailable` there. Games are exempt, and an app that
   targets exactly Android 16 may opt out with the
   `android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY` property.
   Split screen and windows also ignore locks.
 - **On the web** a lock needs a phone or tablet browser with the page in full
   screen (`element.requestFullscreen()`); a desktop browser, Safari on iPhone,
-  and a page outside full screen reject with `unsupported`. Leaving full
+  and a page outside full screen reject with `unavailable`. Leaving full
   screen drops the lock, and `currentLock()` returns `null` again. The web has
   no lock for `all-but-down`. Without the Screen Orientation API the module
   reads portrait or landscape from the window's shape.

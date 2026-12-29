@@ -29,7 +29,7 @@
       "params": [],
       "returns": {
         "kind": "enum",
-        "name": "ContactAccess"
+        "name": "ContactsPermission"
       },
       "error": "ContactsError",
       "requires": [
@@ -54,7 +54,7 @@
       "params": [],
       "returns": {
         "kind": "enum",
-        "name": "ContactAccess"
+        "name": "ContactsPermission"
       }
     },
     {
@@ -117,7 +117,7 @@
       "error": "ContactsError"
     },
     {
-      "name": "picture",
+      "name": "image",
       "kind": "async",
       "docs": "The picture of a contact as a `file://` URI in the cache directory,\nor nothing when it has none.",
       "params": [
@@ -366,7 +366,7 @@
           "docs": "Birthday as `1990-04-01`, or `--04-01` without a year."
         },
         {
-          "name": "has_picture",
+          "name": "has_image",
           "type": {
             "kind": "bool"
           },
@@ -666,7 +666,7 @@
   ],
   "enums": [
     {
-      "name": "ContactAccess",
+      "name": "ContactsPermission",
       "docs": "The access the user gave to the contacts.",
       "variants": [
         {
@@ -706,7 +706,7 @@
           "docs": "The app is not on screen, or another screen of this module is open."
         },
         {
-          "name": "InvalidContact",
+          "name": "InvalidInput",
           "docs": "A birthday is not in its form, or a contact to add has no field.",
           "fields": [
             {
@@ -717,6 +717,10 @@
               "docs": "Which field, and why."
             }
           ]
+        },
+        {
+          "name": "Unavailable",
+          "docs": "The device has no contacts app."
         },
         {
           "name": "Failed",

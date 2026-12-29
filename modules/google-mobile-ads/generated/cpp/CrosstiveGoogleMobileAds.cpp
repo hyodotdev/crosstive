@@ -128,7 +128,7 @@ struct BannerAdFailedEventCodec {
   static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
 };
 
-struct BannerAdImpressionEventCodec {
+struct BannerAdImpressionRecordedEventCodec {
   static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
   static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
 };
@@ -153,7 +153,7 @@ struct NativeAdFailedEventCodec {
   static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
 };
 
-struct NativeAdImpressionEventCodec {
+struct NativeAdImpressionRecordedEventCodec {
   static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
   static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
 };
@@ -353,7 +353,7 @@ void NativeAdContentCodec::write(jsi::Runtime &rt, const jsi::Value &value, cros
   crosstive::Str::write(rt, object.getProperty(rt, "headline"), w, "headline");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "advertiser"), w, "advertiser");
   crosstive::Bool::write(rt, object.getProperty(rt, "hasVideo"), w, "hasVideo");
-  crosstive::F64::write(rt, object.getProperty(rt, "mediaAspectRatio"), w, "mediaAspectRatio");
+  crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "mediaAspectRatio"), w, "mediaAspectRatio");
   crosstive::F64::write(rt, object.getProperty(rt, "height"), w, "height");
 }
 
@@ -362,7 +362,7 @@ jsi::Value NativeAdContentCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   object.setProperty(rt, "headline", crosstive::Str::read(rt, r));
   object.setProperty(rt, "advertiser", crosstive::Opt<crosstive::Str>::read(rt, r));
   object.setProperty(rt, "hasVideo", crosstive::Bool::read(rt, r));
-  object.setProperty(rt, "mediaAspectRatio", crosstive::F64::read(rt, r));
+  object.setProperty(rt, "mediaAspectRatio", crosstive::Opt<crosstive::F64>::read(rt, r));
   object.setProperty(rt, "height", crosstive::F64::read(rt, r));
   return object;
 }
@@ -408,13 +408,13 @@ jsi::Value BannerAdFailedEventCodec::read(jsi::Runtime &rt, crosstive::Reader &r
   return object;
 }
 
-void BannerAdImpressionEventCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
+void BannerAdImpressionRecordedEventCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
   auto object = crosstive::asObject(rt, value, what);
   crosstive::I32::write(rt, object.getProperty(rt, "viewId"), w, "viewId");
   AdUnitCodec::write(rt, object.getProperty(rt, "value"), w, "value");
 }
 
-jsi::Value BannerAdImpressionEventCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
+jsi::Value BannerAdImpressionRecordedEventCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   jsi::Object object(rt);
   object.setProperty(rt, "viewId", crosstive::I32::read(rt, r));
   object.setProperty(rt, "value", AdUnitCodec::read(rt, r));
@@ -473,13 +473,13 @@ jsi::Value NativeAdFailedEventCodec::read(jsi::Runtime &rt, crosstive::Reader &r
   return object;
 }
 
-void NativeAdImpressionEventCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
+void NativeAdImpressionRecordedEventCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
   auto object = crosstive::asObject(rt, value, what);
   crosstive::I32::write(rt, object.getProperty(rt, "viewId"), w, "viewId");
   AdUnitCodec::write(rt, object.getProperty(rt, "value"), w, "value");
 }
 
-jsi::Value NativeAdImpressionEventCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
+jsi::Value NativeAdImpressionRecordedEventCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   jsi::Object object(rt);
   object.setProperty(rt, "viewId", crosstive::I32::read(rt, r));
   object.setProperty(rt, "value", AdUnitCodec::read(rt, r));
@@ -512,23 +512,26 @@ jsi::Value NativeAdPaidEventCodec::read(jsi::Runtime &rt, crosstive::Reader &r) 
   return object;
 }
 
-struct AdsErrorCodec {
+struct GoogleMobileAdsErrorCodec {
   [[noreturn]] static void raise(jsi::Runtime &rt, const char *module, crosstive::Reader &r) {
     jsi::Object fields(rt);
     switch (r.take<uint32_t>()) {
       case 0:
-        crosstive::throwError(rt, module, "AdsError", "not-configured", std::move(fields));
+        crosstive::throwError(rt, module, "GoogleMobileAdsError", "not-configured", std::move(fields));
       case 1:
-        crosstive::throwError(rt, module, "AdsError", "busy", std::move(fields));
+        crosstive::throwError(rt, module, "GoogleMobileAdsError", "busy", std::move(fields));
       case 2:
-        crosstive::throwError(rt, module, "AdsError", "not-loaded", std::move(fields));
+        crosstive::throwError(rt, module, "GoogleMobileAdsError", "not-loaded", std::move(fields));
       case 3:
         fields.setProperty(rt, "errorCode", crosstive::I32::read(rt, r));
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
-        crosstive::throwError(rt, module, "AdsError", "load-failed", std::move(fields));
+        crosstive::throwError(rt, module, "GoogleMobileAdsError", "load-failed", std::move(fields));
       case 4:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
-        crosstive::throwError(rt, module, "AdsError", "failed", std::move(fields));
+        crosstive::throwError(rt, module, "GoogleMobileAdsError", "invalid-input", std::move(fields));
+      case 5:
+        fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
+        crosstive::throwError(rt, module, "GoogleMobileAdsError", "failed", std::move(fields));
       default:
         crosstive::malformed();
     }
@@ -539,12 +542,12 @@ using PaidEvent = crosstive::Event<Abi, AdRevenueCodec>;
 using ClickedEvent = crosstive::Event<Abi, AdUnitCodec>;
 using BannerAdViewEventLoadedEvent = crosstive::Event<Abi, BannerAdLoadedEventCodec>;
 using BannerAdViewEventFailedEvent = crosstive::Event<Abi, BannerAdFailedEventCodec>;
-using BannerAdViewEventImpressionEvent = crosstive::Event<Abi, BannerAdImpressionEventCodec>;
+using BannerAdViewEventImpressionRecordedEvent = crosstive::Event<Abi, BannerAdImpressionRecordedEventCodec>;
 using BannerAdViewEventClickedEvent = crosstive::Event<Abi, BannerAdClickedEventCodec>;
 using BannerAdViewEventPaidEvent = crosstive::Event<Abi, BannerAdPaidEventCodec>;
 using NativeAdViewEventLoadedEvent = crosstive::Event<Abi, NativeAdLoadedEventCodec>;
 using NativeAdViewEventFailedEvent = crosstive::Event<Abi, NativeAdFailedEventCodec>;
-using NativeAdViewEventImpressionEvent = crosstive::Event<Abi, NativeAdImpressionEventCodec>;
+using NativeAdViewEventImpressionRecordedEvent = crosstive::Event<Abi, NativeAdImpressionRecordedEventCodec>;
 using NativeAdViewEventClickedEvent = crosstive::Event<Abi, NativeAdClickedEventCodec>;
 using NativeAdViewEventPaidEvent = crosstive::Event<Abi, NativeAdPaidEventCodec>;
 
@@ -564,7 +567,7 @@ struct CrosstiveGoogleMobileAds::Events {
   crosstive::generated::google_mobile_ads::BannerAdViewEventFailedEvent bannerAdViewEventFailed{&cts_google_mobile_ads_banner_ad_view_event_failed_subscribe, &cts_google_mobile_ads_banner_ad_view_event_failed_unsubscribe};
 #endif
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS
-  crosstive::generated::google_mobile_ads::BannerAdViewEventImpressionEvent bannerAdViewEventImpression{&cts_google_mobile_ads_banner_ad_view_event_impression_subscribe, &cts_google_mobile_ads_banner_ad_view_event_impression_unsubscribe};
+  crosstive::generated::google_mobile_ads::BannerAdViewEventImpressionRecordedEvent bannerAdViewEventImpressionRecorded{&cts_google_mobile_ads_banner_ad_view_event_impression_recorded_subscribe, &cts_google_mobile_ads_banner_ad_view_event_impression_recorded_unsubscribe};
 #endif
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS
   crosstive::generated::google_mobile_ads::BannerAdViewEventClickedEvent bannerAdViewEventClicked{&cts_google_mobile_ads_banner_ad_view_event_clicked_subscribe, &cts_google_mobile_ads_banner_ad_view_event_clicked_unsubscribe};
@@ -579,7 +582,7 @@ struct CrosstiveGoogleMobileAds::Events {
   crosstive::generated::google_mobile_ads::NativeAdViewEventFailedEvent nativeAdViewEventFailed{&cts_google_mobile_ads_native_ad_view_event_failed_subscribe, &cts_google_mobile_ads_native_ad_view_event_failed_unsubscribe};
 #endif
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS
-  crosstive::generated::google_mobile_ads::NativeAdViewEventImpressionEvent nativeAdViewEventImpression{&cts_google_mobile_ads_native_ad_view_event_impression_subscribe, &cts_google_mobile_ads_native_ad_view_event_impression_unsubscribe};
+  crosstive::generated::google_mobile_ads::NativeAdViewEventImpressionRecordedEvent nativeAdViewEventImpressionRecorded{&cts_google_mobile_ads_native_ad_view_event_impression_recorded_subscribe, &cts_google_mobile_ads_native_ad_view_event_impression_recorded_unsubscribe};
 #endif
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS
   crosstive::generated::google_mobile_ads::NativeAdViewEventClickedEvent nativeAdViewEventClicked{&cts_google_mobile_ads_native_ad_view_event_clicked_subscribe, &cts_google_mobile_ads_native_ad_view_event_clicked_unsubscribe};
@@ -596,7 +599,7 @@ jsi::Value start_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::
   crosstive::requireArgs(rt, count, 0, "GoogleMobileAds.start");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_google_mobile_ads_start(context, &crosstive::complete<Abi, crosstive::Unit, AdsErrorCodec>);
+    cts_google_mobile_ads_start(context, &crosstive::complete<Abi, crosstive::Unit, GoogleMobileAdsErrorCodec>);
   });
 #else
   return crosstive::rejectUnavailable(rt, Abi::name, "start");
@@ -610,7 +613,7 @@ jsi::Value configure_(jsi::Runtime &rt, react::TurboModule &turboModule, const j
   AdSettingsCodec::write(rt, args[0], a0, "settings");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_google_mobile_ads_configure(a0.data(), a0.size(), context, &crosstive::complete<Abi, crosstive::Unit, AdsErrorCodec>);
+    cts_google_mobile_ads_configure(a0.data(), a0.size(), context, &crosstive::complete<Abi, crosstive::Unit, GoogleMobileAdsErrorCodec>);
   });
 #else
   return crosstive::rejectUnavailable(rt, Abi::name, "configure");
@@ -624,7 +627,7 @@ jsi::Value updateConsent_(jsi::Runtime &rt, react::TurboModule &turboModule, con
   ConsentOptionsCodec::write(rt, crosstive::optionsArg(rt, args, count, 0), a0, "options");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_google_mobile_ads_update_consent(a0.data(), a0.size(), context, &crosstive::complete<Abi, ConsentStateCodec, AdsErrorCodec>);
+    cts_google_mobile_ads_update_consent(a0.data(), a0.size(), context, &crosstive::complete<Abi, ConsentStateCodec, GoogleMobileAdsErrorCodec>);
   });
 #else
   return crosstive::rejectUnavailable(rt, Abi::name, "updateConsent");
@@ -636,7 +639,7 @@ jsi::Value showConsentForm_(jsi::Runtime &rt, react::TurboModule &turboModule, c
   crosstive::requireArgs(rt, count, 0, "GoogleMobileAds.showConsentForm");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_google_mobile_ads_show_consent_form(context, &crosstive::complete<Abi, ConsentStateCodec, AdsErrorCodec>);
+    cts_google_mobile_ads_show_consent_form(context, &crosstive::complete<Abi, ConsentStateCodec, GoogleMobileAdsErrorCodec>);
   });
 #else
   return crosstive::rejectUnavailable(rt, Abi::name, "showConsentForm");
@@ -648,7 +651,7 @@ jsi::Value showPrivacyOptions_(jsi::Runtime &rt, react::TurboModule &turboModule
   crosstive::requireArgs(rt, count, 0, "GoogleMobileAds.showPrivacyOptions");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_google_mobile_ads_show_privacy_options(context, &crosstive::complete<Abi, ConsentStateCodec, AdsErrorCodec>);
+    cts_google_mobile_ads_show_privacy_options(context, &crosstive::complete<Abi, ConsentStateCodec, GoogleMobileAdsErrorCodec>);
   });
 #else
   return crosstive::rejectUnavailable(rt, Abi::name, "showPrivacyOptions");
@@ -689,23 +692,23 @@ jsi::Value load_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::V
   AdRequestCodec::write(rt, crosstive::optionsArg(rt, args, count, 2), a2, "options");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_google_mobile_ads_load(a0.data(), a0.size(), crosstive::utf8(a1), a1.size(), a2.data(), a2.size(), context, &crosstive::complete<Abi, crosstive::Unit, AdsErrorCodec>);
+    cts_google_mobile_ads_load(a0.data(), a0.size(), crosstive::utf8(a1), a1.size(), a2.data(), a2.size(), context, &crosstive::complete<Abi, crosstive::Unit, GoogleMobileAdsErrorCodec>);
   });
 #else
   return crosstive::rejectUnavailable(rt, Abi::name, "load");
 #endif
 }
 
-jsi::Value loaded_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+jsi::Value isLoaded_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS
-  crosstive::requireArgs(rt, count, 1, "GoogleMobileAds.loaded");
+  crosstive::requireArgs(rt, count, 1, "GoogleMobileAds.isLoaded");
   std::string a0 = crosstive::Str::fromJs(rt, args[0], "unitId");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_google_mobile_ads_loaded(crosstive::utf8(a0), a0.size(), context, &crosstive::complete<Abi, crosstive::Bool, crosstive::NoError>);
+    cts_google_mobile_ads_is_loaded(crosstive::utf8(a0), a0.size(), context, &crosstive::complete<Abi, crosstive::Bool, crosstive::NoError>);
   });
 #else
-  return crosstive::rejectUnavailable(rt, Abi::name, "loaded");
+  return crosstive::rejectUnavailable(rt, Abi::name, "isLoaded");
 #endif
 }
 
@@ -715,7 +718,7 @@ jsi::Value show_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::V
   std::string a0 = crosstive::Str::fromJs(rt, args[0], "unitId");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_google_mobile_ads_show(crosstive::utf8(a0), a0.size(), context, &crosstive::complete<Abi, crosstive::Opt<AdRewardCodec>, AdsErrorCodec>);
+    cts_google_mobile_ads_show(crosstive::utf8(a0), a0.size(), context, &crosstive::complete<Abi, crosstive::Opt<AdRewardCodec>, GoogleMobileAdsErrorCodec>);
   });
 #else
   return crosstive::rejectUnavailable(rt, Abi::name, "show");
@@ -727,7 +730,7 @@ jsi::Value openAdInspector_(jsi::Runtime &rt, react::TurboModule &turboModule, c
   crosstive::requireArgs(rt, count, 0, "GoogleMobileAds.openAdInspector");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_google_mobile_ads_open_ad_inspector(context, &crosstive::complete<Abi, crosstive::Unit, AdsErrorCodec>);
+    cts_google_mobile_ads_open_ad_inspector(context, &crosstive::complete<Abi, crosstive::Unit, GoogleMobileAdsErrorCodec>);
   });
 #else
   return crosstive::rejectUnavailable(rt, Abi::name, "openAdInspector");
@@ -821,11 +824,11 @@ jsi::Value onBannerAdViewEventFailed_(jsi::Runtime &rt, react::TurboModule &turb
 #endif
 }
 
-jsi::Value onBannerAdViewEventImpression_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+jsi::Value onBannerAdViewEventImpressionRecorded_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS
-  crosstive::requireArgs(rt, count, 1, "GoogleMobileAds.onBannerAdViewEventImpression");
+  crosstive::requireArgs(rt, count, 1, "GoogleMobileAds.onBannerAdViewEventImpressionRecorded");
   auto &module = static_cast<CrosstiveGoogleMobileAds &>(turboModule);
-  return module.events->bannerAdViewEventImpression.add(rt, module.invoker(), args[0]);
+  return module.events->bannerAdViewEventImpressionRecorded.add(rt, module.invoker(), args[0]);
 #else
   return crosstive::silentSubscription(rt);
 #endif
@@ -918,11 +921,11 @@ jsi::Value onNativeAdViewEventFailed_(jsi::Runtime &rt, react::TurboModule &turb
 #endif
 }
 
-jsi::Value onNativeAdViewEventImpression_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+jsi::Value onNativeAdViewEventImpressionRecorded_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS
-  crosstive::requireArgs(rt, count, 1, "GoogleMobileAds.onNativeAdViewEventImpression");
+  crosstive::requireArgs(rt, count, 1, "GoogleMobileAds.onNativeAdViewEventImpressionRecorded");
   auto &module = static_cast<CrosstiveGoogleMobileAds &>(turboModule);
-  return module.events->nativeAdViewEventImpression.add(rt, module.invoker(), args[0]);
+  return module.events->nativeAdViewEventImpressionRecorded.add(rt, module.invoker(), args[0]);
 #else
   return crosstive::silentSubscription(rt);
 #endif
@@ -963,7 +966,7 @@ CrosstiveGoogleMobileAds::CrosstiveGoogleMobileAds(std::shared_ptr<facebook::rea
   methodMap_["consent"] = MethodMetadata{0, crosstive::generated::google_mobile_ads::consent_};
   methodMap_["resetConsent"] = MethodMetadata{0, crosstive::generated::google_mobile_ads::resetConsent_};
   methodMap_["load"] = MethodMetadata{3, crosstive::generated::google_mobile_ads::load_};
-  methodMap_["loaded"] = MethodMetadata{1, crosstive::generated::google_mobile_ads::loaded_};
+  methodMap_["isLoaded"] = MethodMetadata{1, crosstive::generated::google_mobile_ads::isLoaded_};
   methodMap_["show"] = MethodMetadata{1, crosstive::generated::google_mobile_ads::show_};
   methodMap_["openAdInspector"] = MethodMetadata{0, crosstive::generated::google_mobile_ads::openAdInspector_};
   methodMap_["onPaid"] = MethodMetadata{1, crosstive::generated::google_mobile_ads::onPaid_};
@@ -973,7 +976,7 @@ CrosstiveGoogleMobileAds::CrosstiveGoogleMobileAds(std::shared_ptr<facebook::rea
   methodMap_["bannerAdViewCallReload"] = MethodMetadata{1, crosstive::generated::google_mobile_ads::bannerAdViewCallReload_};
   methodMap_["onBannerAdViewEventLoaded"] = MethodMetadata{1, crosstive::generated::google_mobile_ads::onBannerAdViewEventLoaded_};
   methodMap_["onBannerAdViewEventFailed"] = MethodMetadata{1, crosstive::generated::google_mobile_ads::onBannerAdViewEventFailed_};
-  methodMap_["onBannerAdViewEventImpression"] = MethodMetadata{1, crosstive::generated::google_mobile_ads::onBannerAdViewEventImpression_};
+  methodMap_["onBannerAdViewEventImpressionRecorded"] = MethodMetadata{1, crosstive::generated::google_mobile_ads::onBannerAdViewEventImpressionRecorded_};
   methodMap_["onBannerAdViewEventClicked"] = MethodMetadata{1, crosstive::generated::google_mobile_ads::onBannerAdViewEventClicked_};
   methodMap_["onBannerAdViewEventPaid"] = MethodMetadata{1, crosstive::generated::google_mobile_ads::onBannerAdViewEventPaid_};
   methodMap_["nativeAdViewProps"] = MethodMetadata{2, crosstive::generated::google_mobile_ads::nativeAdViewProps_};
@@ -981,7 +984,7 @@ CrosstiveGoogleMobileAds::CrosstiveGoogleMobileAds(std::shared_ptr<facebook::rea
   methodMap_["nativeAdViewCallReload"] = MethodMetadata{1, crosstive::generated::google_mobile_ads::nativeAdViewCallReload_};
   methodMap_["onNativeAdViewEventLoaded"] = MethodMetadata{1, crosstive::generated::google_mobile_ads::onNativeAdViewEventLoaded_};
   methodMap_["onNativeAdViewEventFailed"] = MethodMetadata{1, crosstive::generated::google_mobile_ads::onNativeAdViewEventFailed_};
-  methodMap_["onNativeAdViewEventImpression"] = MethodMetadata{1, crosstive::generated::google_mobile_ads::onNativeAdViewEventImpression_};
+  methodMap_["onNativeAdViewEventImpressionRecorded"] = MethodMetadata{1, crosstive::generated::google_mobile_ads::onNativeAdViewEventImpressionRecorded_};
   methodMap_["onNativeAdViewEventClicked"] = MethodMetadata{1, crosstive::generated::google_mobile_ads::onNativeAdViewEventClicked_};
   methodMap_["onNativeAdViewEventPaid"] = MethodMetadata{1, crosstive::generated::google_mobile_ads::onNativeAdViewEventPaid_};
 }

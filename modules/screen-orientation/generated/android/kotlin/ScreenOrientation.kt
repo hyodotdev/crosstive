@@ -54,7 +54,7 @@ sealed class ScreenOrientationError : Exception() {
      * on an iPad that shows apps side by side, or the browser has no
      * lock.
      */
-    class Unsupported : ScreenOrientationError()
+    class Unavailable : ScreenOrientationError()
     /** The system reported a failure. */
     class Failed(
         /** What it reported. */
@@ -131,7 +131,7 @@ internal fun WireWriter.screenOrientationError(value: ScreenOrientationError) {
         is ScreenOrientationError.Busy -> {
             i32(0)
         }
-        is ScreenOrientationError.Unsupported -> {
+        is ScreenOrientationError.Unavailable -> {
             i32(1)
         }
         is ScreenOrientationError.Failed -> {
@@ -143,7 +143,7 @@ internal fun WireWriter.screenOrientationError(value: ScreenOrientationError) {
 
 internal fun WireReader.screenOrientationError(): ScreenOrientationError = when (i32()) {
     0 -> ScreenOrientationError.Busy()
-    1 -> ScreenOrientationError.Unsupported()
+    1 -> ScreenOrientationError.Unavailable()
     2 -> ScreenOrientationError.Failed(
         message = string(),
     )

@@ -7,16 +7,14 @@ import {c, type PlatformModule, type WebView} from 'crosstive/src/web';
 import type {DatePickerModule, DatePickerViewEvents, DatePickerViewHandle, DatePickerViewProps} from '../../src';
 import * as web from '../../web';
 
-const PickOptions: c.Codec = c.record([['mode', () => c.option(DateMode)], ['value', () => c.option(c.string)], ['minimum', () => c.option(c.string)], ['maximum', () => c.option(c.string)], ['locale', () => c.option(c.string)], ['hour24', () => c.option(c.bool)], ['minuteInterval', () => c.option(c.u32)], ['title', () => c.option(c.string)], ['confirmText', () => c.option(c.string)], ['cancelText', () => c.option(c.string)], ['appearance', () => c.option(PickerAppearance)]]);
+const PickOptions: c.Codec = c.record([['mode', () => c.option(DateMode)], ['value', () => c.option(c.string)], ['minimum', () => c.option(c.string)], ['maximum', () => c.option(c.string)], ['locale', () => c.option(c.string)], ['hour24', () => c.option(c.bool)], ['minuteIntervalIOS', () => c.option(c.u32)], ['title', () => c.option(c.string)], ['confirmText', () => c.option(c.string)], ['cancelText', () => c.option(c.string)], ['dark', () => c.option(c.bool)]]);
 
 const DateMode: c.Codec = c.plainEnum(['date', 'time', 'date-time']);
 
-const PickerAppearance: c.Codec = c.plainEnum(['light', 'dark']);
-
 const DatePickerError = c.error('DatePickerError', [
   ['busy', []],
-  ['not-allowed', []],
-  ['invalid-value', [['message', () => c.string]]],
+  ['unavailable', []],
+  ['invalid-input', [['message', () => c.string]]],
 ]);
 
 const module: PlatformModule = {

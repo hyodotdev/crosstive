@@ -12,7 +12,7 @@ export type BarStyle =
 /** Code of a {@link SystemUiError}. */
 export type SystemUiErrorCode =
   /** The color is not `#RRGGBB`. */
-  | 'invalid-color';
+  | 'invalid-input';
 
 /** Why a SystemUi operation failed. */
 export class SystemUiError extends CrosstiveError {}
@@ -69,8 +69,4 @@ export interface SystemUiModule {
  * What the system draws behind and around the app. Implemented in Swift and
  * Kotlin, and in TypeScript on the web.
  */
-export const SystemUi: SystemUiModule = requireModule<SystemUiModule>('SystemUi', {SystemUiError}, {
-  SystemUiError: {
-    "invalid-color": "The color is not `#RRGGBB`.",
-  },
-});
+export const SystemUi: SystemUiModule = requireModule<SystemUiModule>('SystemUi', {SystemUiError});

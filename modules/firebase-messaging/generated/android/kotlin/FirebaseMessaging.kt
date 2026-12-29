@@ -108,7 +108,7 @@ interface FirebaseMessagingSpec {
      * Collected while at least one listener is subscribed, and cancelled when
      * the last one leaves.
      */
-    fun message(): Flow<RemoteMessage>
+    fun received(): Flow<RemoteMessage>
 
     /**
      * Runs when the JavaScript that used the module is gone, such as on a

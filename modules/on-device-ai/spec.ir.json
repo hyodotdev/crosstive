@@ -22,7 +22,7 @@
     {
       "name": "prepare",
       "kind": "async",
-      "docs": "Gets the model ready, so the next call answers sooner. Downloads it\nwhen `availability` is `Downloadable`, which can take minutes, and\nemits `download_progress`. Call it when the user opens the screen\nthat needs it. A browser downloads only after the user pressed\nsomething. iOS downloads its model by itself, so there it fails with\n`NotReady` until that is done.",
+      "docs": "Gets the model ready, so the next call answers sooner. Downloads it\nwhen `availability` is `Downloadable`, which can take minutes, and\nemits `download_progressed`. Call it when the user opens the screen\nthat needs it. A browser downloads only after the user pressed\nsomething. iOS downloads its model by itself, so there it fails with\n`NotReady` until that is done.",
       "params": [],
       "returns": {
         "kind": "unit"
@@ -30,7 +30,7 @@
       "error": "OnDeviceAiError"
     },
     {
-      "name": "download_progress",
+      "name": "download_progressed",
       "kind": "event",
       "docs": "How far the download of `prepare` is.",
       "params": [],
@@ -64,7 +64,7 @@
       "error": "OnDeviceAiError"
     },
     {
-      "name": "text",
+      "name": "text_changed",
       "kind": "event",
       "docs": "The text of the running `generate` so far, each time it grows. The\nlast one is the whole answer and comes before `generate` returns.",
       "params": [],
@@ -236,7 +236,7 @@
           "docs": "Bytes downloaded, or nothing where the system does not tell."
         },
         {
-          "name": "fraction",
+          "name": "progress",
           "type": {
             "kind": "option",
             "of": {
@@ -383,7 +383,7 @@
           "docs": "The user has Apple Intelligence turned off in Settings."
         },
         {
-          "name": "Unsupported",
+          "name": "Unavailable",
           "docs": "This device, system version, or browser has none."
         }
       ]
@@ -448,18 +448,14 @@
         },
         {
           "name": "Busy",
-          "docs": "Another answer is being written."
+          "docs": "Another answer is being written, or the app is not in front, where\nAndroid lets it use the model."
         },
         {
           "name": "Cancelled",
           "docs": "`cancel` stopped the answer."
         },
         {
-          "name": "InBackground",
-          "docs": "The app is not in front, where Android lets it use the model."
-        },
-        {
-          "name": "TooLong",
+          "name": "TooLarge",
           "docs": "The input, or the input with its answer, is longer than the model can\nhold. Send less of it."
         },
         {

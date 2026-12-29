@@ -25,7 +25,7 @@ void cts_barcode_scanner_free(uint8_t *data, size_t size);
 // Tells the module that the JavaScript runtime using it is gone.
 void cts_barcode_scanner_javascript_stopped(void);
 
-void cts_barcode_scanner_available(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+void cts_barcode_scanner_is_available(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
 void cts_barcode_scanner_request_permission(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 

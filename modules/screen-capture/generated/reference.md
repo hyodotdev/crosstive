@@ -42,10 +42,10 @@ The tags that prevent capture now, in the order they were prevented.
 Available on Android and iOS only. On other platforms it rejects with a
 `CrosstiveError` with code `unavailable`.
 
-#### `recording`
+#### `isRecording`
 
 ```ts
-ScreenCapture.recording(): Promise<boolean>
+ScreenCapture.isRecording(): Promise<boolean>
 ```
 
 Whether the screen is being recorded or mirrored now. Android

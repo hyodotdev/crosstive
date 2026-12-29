@@ -8,7 +8,7 @@ Smaller, cropped, turned, or mirrored copies of pictures as JPEG, PNG, or WebP, 
 import { ImageManipulator } from "@crosstive/image-manipulator";
 import { ImagePicker } from "@crosstive/image-picker";
 
-const [photo] = await ImagePicker.pick("images", 1); // undefined when closed
+const [photo] = await ImagePicker.pick({ limit: 1 }); // undefined when closed
 if (photo) {
   // A JPEG at most 1080 pixels wide, at 80 percent quality.
   const small = await ImageManipulator.resize(photo.uri, 1080, 0.8);

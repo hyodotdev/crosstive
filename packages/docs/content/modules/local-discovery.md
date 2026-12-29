@@ -65,7 +65,7 @@ it Bonjour on iOS and network service discovery on Android, and both find each o
   ```
 
   The user is asked at the first search. A type that is not in the list fails with
-  `not-allowed`, and so does every search after the user said no.
+  `permission-denied`, and so does every search after the user said no.
 
 - **Android** needs nothing from you: the build adds the permissions.
 - **The web** cannot look around the network, so every call fails with `unavailable`

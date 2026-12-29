@@ -34,9 +34,9 @@ public struct RecordingOptions: Equatable, Sendable {
     /// How the sound is kept. `Standard` unless set. A browser records in its
     /// own way.
     public var quality: RecordingQuality?
-    /// Ends the recording after this many seconds, which
+    /// Ends the recording after this many milliseconds, which
     /// `recording_interrupted` tells.
-    public var maxDuration: Double?
+    public var maxDurationMs: Double?
     /// The `id` of a microphone. The system chooses unless set, and when it is
     /// gone.
     public var microphone: String?
@@ -46,9 +46,9 @@ public struct RecordingOptions: Equatable, Sendable {
     /// own sign.
     public var backgroundNotification: RecordingNotification?
 
-    public init(quality: RecordingQuality?, maxDuration: Double?, microphone: String?, backgroundNotification: RecordingNotification?) {
+    public init(quality: RecordingQuality?, maxDurationMs: Double?, microphone: String?, backgroundNotification: RecordingNotification?) {
         self.quality = quality
-        self.maxDuration = maxDuration
+        self.maxDurationMs = maxDurationMs
         self.microphone = microphone
         self.backgroundNotification = backgroundNotification
     }
@@ -57,14 +57,14 @@ public struct RecordingOptions: Equatable, Sendable {
 extension RecordingOptions: Wire {
     public init(from reader: inout WireReader) throws {
         quality = try Optional<RecordingQuality>(from: &reader)
-        maxDuration = try Optional<Double>(from: &reader)
+        maxDurationMs = try Optional<Double>(from: &reader)
         microphone = try Optional<String>(from: &reader)
         backgroundNotification = try Optional<RecordingNotification>(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
         quality.write(to: &writer)
-        maxDuration.write(to: &writer)
+        maxDurationMs.write(to: &writer)
         microphone.write(to: &writer)
         backgroundNotification.write(to: &writer)
     }
@@ -178,48 +178,48 @@ public struct Recording: Equatable, Sendable {
     /// `file://` URI of the recording. On the web, a `blob:` URL that lasts
     /// as long as the page.
     public var uri: String
-    /// Length in seconds.
-    public var duration: Double
+    /// Length in milliseconds.
+    public var durationMs: Double
 
-    public init(uri: String, duration: Double) {
+    public init(uri: String, durationMs: Double) {
         self.uri = uri
-        self.duration = duration
+        self.durationMs = durationMs
     }
 }
 
 extension Recording: Wire {
     public init(from reader: inout WireReader) throws {
         uri = try String(from: &reader)
-        duration = try Double(from: &reader)
+        durationMs = try Double(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
         uri.write(to: &writer)
-        duration.write(to: &writer)
+        durationMs.write(to: &writer)
     }
 }
 
 /// The state of a recording in progress.
 public struct RecordingProgress: Equatable, Sendable {
     /// Seconds recorded so far.
-    public var duration: Double
+    public var durationMs: Double
     /// Loudness of the last moment, from `0.0` (silence) to `1.0`.
     public var level: Float
 
-    public init(duration: Double, level: Float) {
-        self.duration = duration
+    public init(durationMs: Double, level: Float) {
+        self.durationMs = durationMs
         self.level = level
     }
 }
 
 extension RecordingProgress: Wire {
     public init(from reader: inout WireReader) throws {
-        duration = try Double(from: &reader)
+        durationMs = try Double(from: &reader)
         level = try Float(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
-        duration.write(to: &writer)
+        durationMs.write(to: &writer)
         level.write(to: &writer)
     }
 }
@@ -227,24 +227,24 @@ extension RecordingProgress: Wire {
 /// A recording that ended before it was stopped.
 public struct RecordingInterruption: Equatable, Sendable {
     /// Seconds recorded until then.
-    public var duration: Double
+    public var durationMs: Double
     /// Why it ended, for logs. The text differs between platforms.
     public var message: String
 
-    public init(duration: Double, message: String) {
-        self.duration = duration
+    public init(durationMs: Double, message: String) {
+        self.durationMs = durationMs
         self.message = message
     }
 }
 
 extension RecordingInterruption: Wire {
     public init(from reader: inout WireReader) throws {
-        duration = try Double(from: &reader)
+        durationMs = try Double(from: &reader)
         message = try String(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
-        duration.write(to: &writer)
+        durationMs.write(to: &writer)
         message.write(to: &writer)
     }
 }
@@ -294,24 +294,24 @@ extension Track: Wire {
 public struct Sound: Equatable, Sendable {
     /// Identifies the sound in the other calls.
     public var id: UInt32
-    /// Length in seconds of the first track. `0` for a live stream.
-    public var duration: Double
+    /// Length of the first track in milliseconds. `None` for a live stream.
+    public var durationMs: Double?
 
-    public init(id: UInt32, duration: Double) {
+    public init(id: UInt32, durationMs: Double?) {
         self.id = id
-        self.duration = duration
+        self.durationMs = durationMs
     }
 }
 
 extension Sound: Wire {
     public init(from reader: inout WireReader) throws {
         id = try UInt32(from: &reader)
-        duration = try Double(from: &reader)
+        durationMs = try Optional<Double>(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
         id.write(to: &writer)
-        duration.write(to: &writer)
+        durationMs.write(to: &writer)
     }
 }
 
@@ -382,22 +382,22 @@ extension AudioMode: Wire {
 
 /// Which buttons the controls have, besides play, pause, and the position.
 public struct ControlOptions: Equatable, Sendable {
-    /// Shows buttons that go this many seconds back and ahead, for speech, in
-    /// place of the ones for the tracks.
-    public var skipSeconds: Double?
+    /// Shows buttons that go this many milliseconds back and ahead, for
+    /// speech, in place of the ones for the tracks.
+    public var skipMs: Double?
 
-    public init(skipSeconds: Double?) {
-        self.skipSeconds = skipSeconds
+    public init(skipMs: Double?) {
+        self.skipMs = skipMs
     }
 }
 
 extension ControlOptions: Wire {
     public init(from reader: inout WireReader) throws {
-        skipSeconds = try Optional<Double>(from: &reader)
+        skipMs = try Optional<Double>(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
-        skipSeconds.write(to: &writer)
+        skipMs.write(to: &writer)
     }
 }
 
@@ -407,11 +407,11 @@ public struct PlaybackStatus: Equatable, Sendable {
     public var sound: UInt32
     /// The position of the track among the sound's, from `0`.
     public var track: UInt32
-    /// Seconds from the start of the track.
-    public var position: Double
-    /// Length of the track in seconds. `0` for a live stream, and until the
-    /// track is loaded.
-    public var duration: Double
+    /// Milliseconds from the start of the track.
+    public var positionMs: Double
+    /// Length of the track in milliseconds. `None` for a live stream, and
+    /// until the track is loaded.
+    public var durationMs: Double?
     /// Whether it is playing now, or waiting for the network to go on.
     public var playing: Bool
     /// Whether it is waiting for the network.
@@ -419,11 +419,11 @@ public struct PlaybackStatus: Equatable, Sendable {
     /// Whether it played to the end.
     public var finished: Bool
 
-    public init(sound: UInt32, track: UInt32, position: Double, duration: Double, playing: Bool, waiting: Bool, finished: Bool) {
+    public init(sound: UInt32, track: UInt32, positionMs: Double, durationMs: Double?, playing: Bool, waiting: Bool, finished: Bool) {
         self.sound = sound
         self.track = track
-        self.position = position
-        self.duration = duration
+        self.positionMs = positionMs
+        self.durationMs = durationMs
         self.playing = playing
         self.waiting = waiting
         self.finished = finished
@@ -434,8 +434,8 @@ extension PlaybackStatus: Wire {
     public init(from reader: inout WireReader) throws {
         sound = try UInt32(from: &reader)
         track = try UInt32(from: &reader)
-        position = try Double(from: &reader)
-        duration = try Double(from: &reader)
+        positionMs = try Double(from: &reader)
+        durationMs = try Optional<Double>(from: &reader)
         playing = try Bool(from: &reader)
         waiting = try Bool(from: &reader)
         finished = try Bool(from: &reader)
@@ -444,8 +444,8 @@ extension PlaybackStatus: Wire {
     public func write(to writer: inout WireWriter) {
         sound.write(to: &writer)
         track.write(to: &writer)
-        position.write(to: &writer)
-        duration.write(to: &writer)
+        positionMs.write(to: &writer)
+        durationMs.write(to: &writer)
         playing.write(to: &writer)
         waiting.write(to: &writer)
         finished.write(to: &writer)
@@ -478,23 +478,23 @@ extension PlaybackFailure: Wire {
 }
 
 /// Whether the app may record.
-public enum MicrophoneAccess: Equatable, Sendable {
+public enum MicrophonePermission: Equatable, Sendable {
     /// It may.
     case granted
     /// It may not. The user said no, or closed the question.
     case denied
-    /// The user was not asked yet. `request_recording_permission` never
+    /// The user was not asked yet. `request_permission` never
     /// returns it.
     case notAsked
 }
 
-extension MicrophoneAccess: Wire {
+extension MicrophonePermission: Wire {
     public init(from reader: inout WireReader) throws {
         switch try UInt32(from: &reader) {
         case 0: self = .granted
         case 1: self = .denied
         case 2: self = .notAsked
-        default: throw WireError("unknown `MicrophoneAccess` variant")
+        default: throw WireError("unknown `MicrophonePermission` variant")
         }
     }
 
@@ -616,14 +616,16 @@ public enum AudioError: Error, Equatable, Sendable {
     case busy
     /// No recording is in progress.
     case notRecording
-    /// No loaded sound has this id.
-    case notLoaded
-    /// The sound has no track at this position, or `load_tracks` got none.
-    case noSuchTrack
+    /// No loaded sound has this id, or it has no track at this position.
+    case notFound
     /// The sound could not be opened.
     ///
     /// - `message`: What the operating system reported.
-    case cannotLoad(message: String)
+    case unreadable(message: String)
+    /// `load_tracks` got no track, or a sample rate is out of range.
+    ///
+    /// - `message`: Which one, and why.
+    case invalidInput(message: String)
     /// The operating system reported a failure.
     ///
     /// - `message`: What it reported.
@@ -636,10 +638,13 @@ extension AudioError: Wire {
         case 0: self = .permissionDenied
         case 1: self = .busy
         case 2: self = .notRecording
-        case 3: self = .notLoaded
-        case 4: self = .noSuchTrack
+        case 3: self = .notFound
+        case 4:
+            self = .unreadable(
+                message: try String(from: &reader)
+            )
         case 5:
-            self = .cannotLoad(
+            self = .invalidInput(
                 message: try String(from: &reader)
             )
         case 6:
@@ -658,11 +663,12 @@ extension AudioError: Wire {
             UInt32(1).write(to: &writer)
         case .notRecording:
             UInt32(2).write(to: &writer)
-        case .notLoaded:
+        case .notFound:
             UInt32(3).write(to: &writer)
-        case .noSuchTrack:
+        case let .unreadable(message):
             UInt32(4).write(to: &writer)
-        case let .cannotLoad(message):
+            message.write(to: &writer)
+        case let .invalidInput(message):
             UInt32(5).write(to: &writer)
             message.write(to: &writer)
         case let .failed(message):
@@ -685,12 +691,12 @@ public protocol AudioSpec: AnyObject {
 #if os(iOS)
     /// Asks for the microphone the first time and returns the user's answer.
     /// Later calls return it without asking.
-    func requestRecordingPermission() async throws(AudioError) -> MicrophoneAccess
+    func requestPermission() async throws(AudioError) -> MicrophonePermission
 #endif
 
 #if os(iOS)
     /// Returns the access to the microphone without asking.
-    func recordingPermission() async throws(AudioError) -> MicrophoneAccess
+    func permission() async throws(AudioError) -> MicrophonePermission
 #endif
 
 #if os(iOS)
@@ -725,12 +731,12 @@ public protocol AudioSpec: AnyObject {
     ///
     /// Called when the first listener subscribes. The stream ends when the
     /// last one leaves; stop the source in the stream's `onTermination`.
-    func recordingProgress() -> AsyncStream<RecordingProgress>
+    func recordingProgressed() -> AsyncStream<RecordingProgress>
 #endif
 
 #if os(iOS)
     /// Emits when a recording ends before `stop_recording`, such as when a
-    /// phone call or another app takes the microphone, or at `max_duration`.
+    /// phone call or another app takes the microphone, or at `max_duration_ms`.
     /// `stop_recording` then returns what was recorded.
     ///
     /// Called when the first listener subscribes. The stream ends when the
@@ -794,8 +800,9 @@ public protocol AudioSpec: AnyObject {
     /// Pauses the sound and keeps its position.
     func pause(sound: UInt32) throws(AudioError)
 
-    /// Moves the sound to `seconds` from the start of its track.
-    func seek(sound: UInt32, seconds: Double) throws(AudioError)
+    /// Moves the sound to `position_ms` milliseconds from the start of its
+    /// track.
+    func seekTo(sound: UInt32, positionMs: Double) throws(AudioError)
 
     /// Changes how the sound plays, also while it does. What is not set stays
     /// as it is.

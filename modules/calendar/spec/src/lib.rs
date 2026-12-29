@@ -11,7 +11,7 @@ pub trait Calendar {
     /// Opens the system's screen for a new event, filled in, for the user
     /// to save. Needs no permission, except on iOS 15 and 16, which ask for
     /// it. Returns whether they saved it; Android does not tell and returns
-    /// `None`, and does not take `reminders`. iOS 15 and 16 look up guests in
+    /// `None`, and does not take `reminder_minutes`. iOS 15 and 16 look up guests in
     /// the contacts, and stop an app without the text for them.
     #[crosstive::requires(ios = "NSContactsUsageDescription")]
     async fn show_new(&self, event: EventDetails) -> Result<Option<bool>, CalendarError>;
@@ -25,10 +25,10 @@ pub trait Calendar {
         android = "android.permission.READ_CALENDAR",
         android = "android.permission.WRITE_CALENDAR"
     )]
-    async fn request_permission(&self) -> Result<CalendarAccess, CalendarError>;
+    async fn request_permission(&self) -> Result<CalendarPermission, CalendarError>;
 
     /// The access the user gave so far, without asking.
-    async fn permission(&self) -> CalendarAccess;
+    async fn permission(&self) -> CalendarPermission;
 
     /// The calendars on the device, the default one for new events first.
     async fn calendars(&self) -> Result<Vec<DeviceCalendar>, CalendarError>;
@@ -69,7 +69,7 @@ pub trait Calendar {
 
 /// The access the user gave to the calendars.
 #[crosstive::enumeration]
-pub enum CalendarAccess {
+pub enum CalendarPermission {
     /// Read and change every event.
     Granted,
     /// Add events, and read none. iOS 17 or later.
@@ -151,12 +151,12 @@ pub struct EventDetails {
     /// Text about it.
     pub notes: Option<String>,
     /// A link. iOS only.
-    pub url: Option<String>,
+    pub url_ios: Option<String>,
     /// The calendar it goes into. A new event goes into the default one
     /// unless set.
     pub calendar_id: Option<String>,
     /// Minutes before the start at which the user is reminded.
-    pub reminders: Option<Vec<u32>>,
+    pub reminder_minutes: Option<Vec<u32>>,
     /// How it repeats. A new event happens once unless set. A `count` of 1
     /// makes a repeating event happen once.
     pub repeats: Option<RecurrenceDetails>,
@@ -225,9 +225,9 @@ pub struct CalendarEvent {
     /// Text about it.
     pub notes: Option<String>,
     /// A link. iOS only.
-    pub url: Option<String>,
+    pub url_ios: Option<String>,
     /// Minutes before the start at which the user is reminded.
-    pub reminders: Vec<u32>,
+    pub reminder_minutes: Vec<u32>,
     /// The time zone it is written in. None for an all-day event.
     pub time_zone: Option<String>,
     /// Whether it repeats.
@@ -254,17 +254,14 @@ pub enum CalendarError {
     ReadOnly,
     /// The app is not on screen, or the screen is already open.
     Busy,
-    /// A title, a time, a day, a time zone, or a recurrence is missing or
-    /// wrong, or does not go with the options.
-    InvalidEvent {
+    /// A title, a time, a day, a time zone, a recurrence, or a color is
+    /// missing or wrong, or does not go with the options.
+    InvalidInput {
         /// Which field, and why.
         message: String,
     },
-    /// The title of a new calendar is empty, or its color is not `#RRGGBB`.
-    InvalidCalendar {
-        /// Which field, and why.
-        message: String,
-    },
+    /// The device has no calendar app.
+    Unavailable,
     /// The operating system reported a failure.
     Failed {
         /// What it reported.

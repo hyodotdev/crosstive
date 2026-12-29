@@ -24,7 +24,7 @@ export interface UnpackOptions {
    * The most bytes to write. A small ZIP file from someone else can hold
    * more than the device has room for. No limit unless set.
    */
-  maxSize?: number | null;
+  maxBytes?: number | null;
 }
 
 /** One file or directory in a ZIP file. */
@@ -38,7 +38,7 @@ export interface ZipEntry {
   /** Size in bytes in the ZIP file. */
   compressedSize: number;
   /** Whether it needs a password. */
-  isEncrypted: boolean;
+  encrypted: boolean;
 }
 
 /** How far a call is. */
@@ -54,7 +54,7 @@ export interface ZipProgress {
 /** Code of a {@link ZipError}. */
 export type ZipErrorCode =
   /** The argument is not a `file://` URI or an absolute path. */
-  | 'invalid-uri'
+  | 'invalid-input'
   /**
    * There is no file or directory at the URI, or no such name in the ZIP
    * file.
@@ -66,10 +66,10 @@ export type ZipErrorCode =
    * The file is not a ZIP file, is damaged, or uses a format the module does
    * not read.
    */
-  | 'invalid-zip'
+  | 'unreadable'
   /** The files need a password, and it is missing or wrong. */
   | 'wrong-password'
-  /** The files are larger than `maxSize`. What was written before stays. */
+  /** The files are larger than `maxBytes`. What was written before stays. */
   | 'too-large'
   /** The operating system reported another failure, such as a full disk. */
   | 'failed';
@@ -117,7 +117,7 @@ export interface ZipModule {
   read(from: string, name: string, password?: string | null): Promise<ArrayBuffer>;
 
   /** How far `pack` and `unpack` are. */
-  onProgress(listener: (event: ZipProgress) => void): Subscription;
+  onProgressed(listener: (event: ZipProgress) => void): Subscription;
 }
 
 /**
@@ -126,11 +126,10 @@ export interface ZipModule {
  */
 export const Zip: ZipModule = requireModule<ZipModule>('Zip', {ZipError}, {
   ZipError: {
-    "invalid-uri": "The argument is not a `file://` URI or an absolute path.",
     "not-found": "There is no file or directory at the URI, or no such name in the ZIP file.",
     "permission-denied": "The app may not read or write there.",
-    "invalid-zip": "The file is not a ZIP file, is damaged, or uses a format the module does not read.",
+    "unreadable": "The file is not a ZIP file, is damaged, or uses a format the module does not read.",
     "wrong-password": "The files need a password, and it is missing or wrong.",
-    "too-large": "The files are larger than `maxSize`. What was written before stays.",
+    "too-large": "The files are larger than `maxBytes`. What was written before stays.",
   },
 });

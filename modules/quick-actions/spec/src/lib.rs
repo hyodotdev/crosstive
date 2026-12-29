@@ -52,8 +52,16 @@ pub enum QuickActionsError {
         limit: u32,
     },
     /// `icon_android` is not a picture the app can read.
-    IconUnreadable,
+    Unreadable,
+    /// An `id` or a `title` is empty.
+    InvalidInput {
+        /// Which one.
+        message: String,
+    },
     /// The system refused, such as when the app sets them too often in the
-    /// background, or an `id` or a `title` is empty.
-    Refused,
+    /// background.
+    Failed {
+        /// What it reported.
+        message: String,
+    },
 }

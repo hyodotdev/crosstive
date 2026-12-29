@@ -127,7 +127,7 @@ data class WebPage(
     /** Its title, or empty. */
     val title: String,
     /** Whether it is loading. */
-    val isLoading: Boolean,
+    val loading: Boolean,
     /** How much of it is loaded, from `0` to `1`. */
     val progress: Double,
     /** Whether `go_back` has a page to go to. */
@@ -185,7 +185,7 @@ data class WebDownload(
     /** Its MIME type, when the server says so. */
     val mimeType: String?,
     /** Its size, when the server says so. */
-    val bytes: Double?,
+    val size: Double?,
     /** The browser's name to send when the app gets the file. */
     val userAgent: String?,
 )
@@ -250,11 +250,11 @@ data class WebCookie(
 /** Why a page is not there. */
 enum class WebFailureReason {
     /** The device has no connection. */
-    OFFLINE,
+    NETWORK,
     /** No server has this name, or it does not answer. */
     NOT_FOUND,
     /** The server took too long. */
-    TIMEOUT,
+    TIMED_OUT,
     /**
      * The connection is not safe: its certificate is wrong, or the system
      * does not allow `http://`.
@@ -268,7 +268,7 @@ enum class WebFailureReason {
      */
     STOPPED,
     /** Something else. */
-    OTHER,
+    FAILED,
 }
 
 /** Why a view does not go to a link. */
@@ -316,14 +316,13 @@ enum class WebData {
 sealed class WebViewsError : Exception() {
     /**
      * It is not an address, or for a cookie not an `https://` or `http://`
-     * one.
-     */
-    class InvalidUrl : WebViewsError()
-    /**
-     * The name, the value, or the domain is not one a cookie of this address
+     * one, or its name, value, or domain is not one a cookie of this address
      * can have.
      */
-    class InvalidCookie : WebViewsError()
+    class InvalidInput(
+        /** Which value, and why. */
+        override val message: String,
+    ) : WebViewsError()
     /** The device has no web view, such as while Android updates it. */
     class Unavailable : WebViewsError()
 }
@@ -365,8 +364,8 @@ interface WebViewSpec {
     fun runScript(script: String)
 
     /**
-     * Sends `data` to the page, once it is loaded, where it arrives as a `message` event of
-     * `window` with the value in `event.data`. Dropped when the page is not
+     * Sends `data` to the page, once it is loaded, where it arrives as a
+     * message event of `window` with the value in `event.data`. Dropped when the page is not
      * of `message_origins`.
      */
     fun postMessage(data: Json)
@@ -402,8 +401,8 @@ class WebViewEvents internal constructor(private val viewId: Int?) {
     }
 
     /** The page called `crosstive.postMessage(value)`. */
-    fun message(event: WebMessage) {
-        viewId?.let { WebViewChannels.message.send(WebViewMessageEvent(it, event)) }
+    fun messageReceived(event: WebMessage) {
+        viewId?.let { WebViewChannels.messageReceived.send(WebViewMessageReceivedEvent(it, event)) }
     }
 
     /**
@@ -419,8 +418,8 @@ class WebViewEvents internal constructor(private val viewId: Int?) {
      * The page offers a file. Save it with `@crosstive/transfer`. Not sent on
      * the web, where the browser saves it.
      */
-    fun download(event: WebDownload) {
-        viewId?.let { WebViewChannels.download.send(WebViewDownloadEvent(it, event)) }
+    fun downloadStarted(event: WebDownload) {
+        viewId?.let { WebViewChannels.downloadStarted.send(WebViewDownloadStartedEvent(it, event)) }
     }
 
     /**
@@ -438,9 +437,9 @@ internal object WebViewChannels {
     val changed = Broadcast<WebViewChangedEvent>()
     val loaded = Broadcast<WebViewLoadedEvent>()
     val failed = Broadcast<WebViewFailedEvent>()
-    val message = Broadcast<WebViewMessageEvent>()
+    val messageReceived = Broadcast<WebViewMessageReceivedEvent>()
     val linkLeft = Broadcast<WebViewLinkLeftEvent>()
-    val download = Broadcast<WebViewDownloadEvent>()
+    val downloadStarted = Broadcast<WebViewDownloadStartedEvent>()
     val sized = Broadcast<WebViewSizedEvent>()
 }
 
@@ -459,7 +458,7 @@ internal data class WebViewFailedEvent(
     val value: WebFailure,
 )
 
-internal data class WebViewMessageEvent(
+internal data class WebViewMessageReceivedEvent(
     val viewId: Int,
     val value: WebMessage,
 )
@@ -469,7 +468,7 @@ internal data class WebViewLinkLeftEvent(
     val value: WebLink,
 )
 
-internal data class WebViewDownloadEvent(
+internal data class WebViewDownloadStartedEvent(
     val viewId: Int,
     val value: WebDownload,
 )
@@ -574,7 +573,7 @@ internal fun WireReader.webViewProps(): WebViewProps = WebViewProps(
 internal fun WireWriter.webPage(value: WebPage) {
     string(value.url)
     string(value.title)
-    bool(value.isLoading)
+    bool(value.loading)
     f64(value.progress)
     bool(value.canGoBack)
     bool(value.canGoForward)
@@ -583,7 +582,7 @@ internal fun WireWriter.webPage(value: WebPage) {
 internal fun WireReader.webPage(): WebPage = WebPage(
     url = string(),
     title = string(),
-    isLoading = bool(),
+    loading = bool(),
     progress = f64(),
     canGoBack = bool(),
     canGoForward = bool(),
@@ -635,7 +634,7 @@ internal fun WireWriter.webDownload(value: WebDownload) {
     string(value.url)
     string(value.fileName)
     option(value.mimeType) { string(it) }
-    option(value.bytes) { f64(it) }
+    option(value.size) { f64(it) }
     option(value.userAgent) { string(it) }
 }
 
@@ -643,7 +642,7 @@ internal fun WireReader.webDownload(): WebDownload = WebDownload(
     url = string(),
     fileName = string(),
     mimeType = option { string() },
-    bytes = option { f64() },
+    size = option { f64() },
     userAgent = option { string() },
 )
 
@@ -725,12 +724,12 @@ internal fun WireReader.webViewFailedEvent(): WebViewFailedEvent = WebViewFailed
     value = webFailure(),
 )
 
-internal fun WireWriter.webViewMessageEvent(value: WebViewMessageEvent) {
+internal fun WireWriter.webViewMessageReceivedEvent(value: WebViewMessageReceivedEvent) {
     i32(value.viewId)
     webMessage(value.value)
 }
 
-internal fun WireReader.webViewMessageEvent(): WebViewMessageEvent = WebViewMessageEvent(
+internal fun WireReader.webViewMessageReceivedEvent(): WebViewMessageReceivedEvent = WebViewMessageReceivedEvent(
     viewId = i32(),
     value = webMessage(),
 )
@@ -745,12 +744,12 @@ internal fun WireReader.webViewLinkLeftEvent(): WebViewLinkLeftEvent = WebViewLi
     value = webLink(),
 )
 
-internal fun WireWriter.webViewDownloadEvent(value: WebViewDownloadEvent) {
+internal fun WireWriter.webViewDownloadStartedEvent(value: WebViewDownloadStartedEvent) {
     i32(value.viewId)
     webDownload(value.value)
 }
 
-internal fun WireReader.webViewDownloadEvent(): WebViewDownloadEvent = WebViewDownloadEvent(
+internal fun WireReader.webViewDownloadStartedEvent(): WebViewDownloadStartedEvent = WebViewDownloadStartedEvent(
     viewId = i32(),
     value = webDownload(),
 )
@@ -787,21 +786,20 @@ internal fun WireReader.webData(): WebData =
 
 internal fun WireWriter.webViewsError(value: WebViewsError) {
     when (value) {
-        is WebViewsError.InvalidUrl -> {
+        is WebViewsError.InvalidInput -> {
             i32(0)
-        }
-        is WebViewsError.InvalidCookie -> {
-            i32(1)
+            string(value.message)
         }
         is WebViewsError.Unavailable -> {
-            i32(2)
+            i32(1)
         }
     }
 }
 
 internal fun WireReader.webViewsError(): WebViewsError = when (i32()) {
-    0 -> WebViewsError.InvalidUrl()
-    1 -> WebViewsError.InvalidCookie()
-    2 -> WebViewsError.Unavailable()
+    0 -> WebViewsError.InvalidInput(
+        message = string(),
+    )
+    1 -> WebViewsError.Unavailable()
     else -> throw WireException("unknown `WebViewsError` variant")
 }

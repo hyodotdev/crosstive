@@ -56,7 +56,7 @@ pub enum WalletPassesError {
     /// The app is not on screen, or a pass shows already.
     Busy,
     /// A pass could not be read, or is not signed as the wallet needs it.
-    InvalidPass {
+    InvalidInput {
         /// What is wrong with it.
         message: String,
     },

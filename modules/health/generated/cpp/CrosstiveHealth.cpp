@@ -257,15 +257,20 @@ struct HealthErrorCodec {
     jsi::Object fields(rt);
     switch (r.take<uint32_t>()) {
       case 0:
-        crosstive::throwError(rt, module, "HealthError", "unsupported", std::move(fields));
+        crosstive::throwError(rt, module, "HealthError", "unavailable", std::move(fields));
       case 1:
         crosstive::throwError(rt, module, "HealthError", "permission-denied", std::move(fields));
       case 2:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "HealthError", "not-configured", std::move(fields));
       case 3:
-        crosstive::throwError(rt, module, "HealthError", "locked", std::move(fields));
+        fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
+        crosstive::throwError(rt, module, "HealthError", "invalid-input", std::move(fields));
       case 4:
+        crosstive::throwError(rt, module, "HealthError", "busy", std::move(fields));
+      case 5:
+        crosstive::throwError(rt, module, "HealthError", "locked", std::move(fields));
+      case 6:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "HealthError", "failed", std::move(fields));
       default:

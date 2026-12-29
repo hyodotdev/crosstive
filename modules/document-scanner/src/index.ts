@@ -45,7 +45,7 @@ export type DocumentScannerErrorCode =
    * Android the scanner is not part of the app.
    */
   | 'permission-denied'
-  /** This device cannot scan: see `available`. */
+  /** This device cannot scan: see `isAvailable`. */
   | 'unavailable'
   /** The scanner failed, or a page could not be saved. */
   | 'failed';
@@ -70,7 +70,7 @@ export interface DocumentScannerModule {
    * Available on Android and iOS only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
    */
-  available(): Promise<boolean>;
+  isAvailable(): Promise<boolean>;
 
   /**
    * Opens the scanner and returns the pages, or `null` when the user left
@@ -95,6 +95,6 @@ export const DocumentScanner: DocumentScannerModule = requireModule<DocumentScan
   DocumentScannerError: {
     "busy": "The scanner is already open, or the app is not on screen.",
     "permission-denied": "The user does not allow the app to use the camera. iOS only: on Android the scanner is not part of the app.",
-    "unavailable": "This device cannot scan: see `available`.",
+    "unavailable": "This device cannot scan: see `isAvailable`.",
   },
 });

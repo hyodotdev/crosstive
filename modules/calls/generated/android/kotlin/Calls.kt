@@ -100,9 +100,12 @@ sealed class CallsError : Exception() {
     /** This device cannot show calls: a browser, or Android before 8. */
     class Unavailable : CallsError()
     /** The `id` is no UUID, or a text is empty. */
-    class InvalidInput : CallsError()
+    class InvalidInput(
+        /** Which value, and why. */
+        override val message: String,
+    ) : CallsError()
     /** No call has this `id`, or it is over. */
-    class NoSuchCall : CallsError()
+    class NotFound : CallsError()
     /**
      * iOS did not let it ring: the user blocked the caller or turned on Do Not
      * Disturb. Android does not tell.
@@ -113,7 +116,7 @@ sealed class CallsError : Exception() {
      * `voip`, on Android the permission `MANAGE_OWN_CALLS`, which the module
      * brings.
      */
-    class NotAllowed : CallsError()
+    class NotConfigured : CallsError()
     /** The operating system reported a failure. */
     class Failed(
         /** What it reported. */
@@ -313,14 +316,15 @@ internal fun WireWriter.callsError(value: CallsError) {
         }
         is CallsError.InvalidInput -> {
             i32(1)
+            string(value.message)
         }
-        is CallsError.NoSuchCall -> {
+        is CallsError.NotFound -> {
             i32(2)
         }
         is CallsError.Filtered -> {
             i32(3)
         }
-        is CallsError.NotAllowed -> {
+        is CallsError.NotConfigured -> {
             i32(4)
         }
         is CallsError.Failed -> {
@@ -332,10 +336,12 @@ internal fun WireWriter.callsError(value: CallsError) {
 
 internal fun WireReader.callsError(): CallsError = when (i32()) {
     0 -> CallsError.Unavailable()
-    1 -> CallsError.InvalidInput()
-    2 -> CallsError.NoSuchCall()
+    1 -> CallsError.InvalidInput(
+        message = string(),
+    )
+    2 -> CallsError.NotFound()
     3 -> CallsError.Filtered()
-    4 -> CallsError.NotAllowed()
+    4 -> CallsError.NotConfigured()
     5 -> CallsError.Failed(
         message = string(),
     )

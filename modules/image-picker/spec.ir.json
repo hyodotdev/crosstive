@@ -12,19 +12,13 @@
     {
       "name": "pick",
       "kind": "async",
-      "docs": "Shows the picker and returns copies of what the user chose, in the\norder they chose it. The list is empty when they closed the picker.\n`limit` is the most they may choose; `0` means no limit. A browser\nlists files in its own order, and only those up to `limit` are returned.",
+      "docs": "Shows the picker and returns copies of what the user chose, in the\norder they chose it. The list is empty when they closed the picker.\nA browser lists files in its own order, and only those up to `limit`\nare returned.",
       "params": [
         {
-          "name": "media",
+          "name": "options",
           "type": {
-            "kind": "enum",
-            "name": "PickedMedia"
-          }
-        },
-        {
-          "name": "limit",
-          "type": {
-            "kind": "u32"
+            "kind": "record",
+            "name": "PickOptions"
           }
         }
       ],
@@ -115,6 +109,33 @@
   ],
   "records": [
     {
+      "name": "PickOptions",
+      "docs": "What the user may choose.",
+      "fields": [
+        {
+          "name": "media",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "enum",
+              "name": "PickedMedia"
+            }
+          },
+          "docs": "Photos, videos, or both. `Images` unless set."
+        },
+        {
+          "name": "limit",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "u32"
+            }
+          },
+          "docs": "The most they may choose, `1` unless set. `0` means no limit."
+        }
+      ]
+    },
+    {
       "name": "CaptureOptions",
       "docs": "What the camera takes.",
       "fields": [
@@ -130,24 +151,25 @@
           "docs": "A photo or a video. `Image` unless set."
         },
         {
-          "name": "front",
+          "name": "side",
           "type": {
             "kind": "option",
             "of": {
-              "kind": "bool"
+              "kind": "enum",
+              "name": "CameraSide"
             }
           },
-          "docs": "Whether the front camera opens first. Android apps may ignore it."
+          "docs": "The camera that opens first. `Back` unless set. Android apps may ignore\nit."
         },
         {
-          "name": "max_seconds",
+          "name": "max_duration_ms",
           "type": {
             "kind": "option",
             "of": {
-              "kind": "u32"
+              "kind": "f64"
             }
           },
-          "docs": "The longest video, in seconds. The system's limit unless set."
+          "docs": "The longest video, in milliseconds. The system's limit unless set."
         }
       ]
     },
@@ -228,6 +250,20 @@
     }
   ],
   "enums": [
+    {
+      "name": "CameraSide",
+      "docs": "A camera of the device.",
+      "variants": [
+        {
+          "name": "Back",
+          "docs": "The one that faces away from the user."
+        },
+        {
+          "name": "Front",
+          "docs": "The one that faces the user."
+        }
+      ]
+    },
     {
       "name": "PickedMedia",
       "docs": "What the picker offers.",

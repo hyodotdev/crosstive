@@ -56,9 +56,9 @@ public struct Contact: Equatable, Sendable {
     /// Birthday as `1990-04-01`, or `--04-01` without a year.
     public var birthday: String?
     /// Whether it has a picture.
-    public var hasPicture: Bool
+    public var hasImage: Bool
 
-    public init(id: String, name: String, givenName: String?, familyName: String?, company: String?, jobTitle: String?, phones: [LabeledValue], emails: [LabeledValue], addresses: [PostalAddress], birthday: String?, hasPicture: Bool) {
+    public init(id: String, name: String, givenName: String?, familyName: String?, company: String?, jobTitle: String?, phones: [LabeledValue], emails: [LabeledValue], addresses: [PostalAddress], birthday: String?, hasImage: Bool) {
         self.id = id
         self.name = name
         self.givenName = givenName
@@ -69,7 +69,7 @@ public struct Contact: Equatable, Sendable {
         self.emails = emails
         self.addresses = addresses
         self.birthday = birthday
-        self.hasPicture = hasPicture
+        self.hasImage = hasImage
     }
 }
 
@@ -85,7 +85,7 @@ extension Contact: Wire {
         emails = try Array<LabeledValue>(from: &reader)
         addresses = try Array<PostalAddress>(from: &reader)
         birthday = try Optional<String>(from: &reader)
-        hasPicture = try Bool(from: &reader)
+        hasImage = try Bool(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
@@ -99,7 +99,7 @@ extension Contact: Wire {
         emails.write(to: &writer)
         addresses.write(to: &writer)
         birthday.write(to: &writer)
-        hasPicture.write(to: &writer)
+        hasImage.write(to: &writer)
     }
 }
 
@@ -321,7 +321,7 @@ extension ContactsChange: Wire {
 }
 
 /// The access the user gave to the contacts.
-public enum ContactAccess: Equatable, Sendable {
+public enum ContactsPermission: Equatable, Sendable {
     /// Every contact.
     case granted
     /// Only the contacts the user chose. iOS 18 or later.
@@ -332,14 +332,14 @@ public enum ContactAccess: Equatable, Sendable {
     case notAsked
 }
 
-extension ContactAccess: Wire {
+extension ContactsPermission: Wire {
     public init(from reader: inout WireReader) throws {
         switch try UInt32(from: &reader) {
         case 0: self = .granted
         case 1: self = .limited
         case 2: self = .denied
         case 3: self = .notAsked
-        default: throw WireError("unknown `ContactAccess` variant")
+        default: throw WireError("unknown `ContactsPermission` variant")
         }
     }
 
@@ -368,7 +368,9 @@ public enum ContactsError: Error, Equatable, Sendable {
     /// A birthday is not in its form, or a contact to add has no field.
     ///
     /// - `message`: Which field, and why.
-    case invalidContact(message: String)
+    case invalidInput(message: String)
+    /// The device has no contacts app.
+    case unavailable
     /// The operating system reported a failure.
     ///
     /// - `message`: What it reported.
@@ -382,10 +384,11 @@ extension ContactsError: Wire {
         case 1: self = .notFound
         case 2: self = .busy
         case 3:
-            self = .invalidContact(
+            self = .invalidInput(
                 message: try String(from: &reader)
             )
-        case 4:
+        case 4: self = .unavailable
+        case 5:
             self = .failed(
                 message: try String(from: &reader)
             )
@@ -401,11 +404,13 @@ extension ContactsError: Wire {
             UInt32(1).write(to: &writer)
         case .busy:
             UInt32(2).write(to: &writer)
-        case let .invalidContact(message):
+        case let .invalidInput(message):
             UInt32(3).write(to: &writer)
             message.write(to: &writer)
-        case let .failed(message):
+        case .unavailable:
             UInt32(4).write(to: &writer)
+        case let .failed(message):
+            UInt32(5).write(to: &writer)
             message.write(to: &writer)
         }
     }
@@ -432,10 +437,10 @@ public protocol ContactsSpec: AnyObject {
     /// Asks to read and change the contacts the first time, and returns the
     /// access the user gave. Later calls return it without asking, except on
     /// Android, which asks once more after a refusal.
-    func requestPermission() async throws(ContactsError) -> ContactAccess
+    func requestPermission() async throws(ContactsError) -> ContactsPermission
 
     /// The access the user gave so far, without asking.
-    func permission() async -> ContactAccess
+    func permission() async -> ContactsPermission
 
     /// Shows the system's screen in which the user chooses the contacts the
     /// app may read, while the access is `Limited`. Returns the IDs of those
@@ -452,7 +457,7 @@ public protocol ContactsSpec: AnyObject {
 
     /// The picture of a contact as a `file://` URI in the cache directory,
     /// or nothing when it has none.
-    func picture(id: String) async throws(ContactsError) -> String?
+    func image(id: String) async throws(ContactsError) -> String?
 
     /// Adds a contact and returns its ID.
     func add(contact: ContactDetails) async throws(ContactsError) -> String

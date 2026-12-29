@@ -104,7 +104,7 @@ export interface ScreenCaptureModule {
    * Available on Android and iOS only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
    */
-  recording(): Promise<boolean>;
+  isRecording(): Promise<boolean>;
 
   /**
    * Draws one view of the app, or all of it, into a picture file in the

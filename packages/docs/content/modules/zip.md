@@ -77,11 +77,11 @@ if (first !== undefined) {
 ```
 
 `read` holds the whole file in memory. For a ZIP file from someone else, look at the entry's `size`
-first; a file that holds more than its `size` says is `invalid-zip`.
+first; a file that holds more than its `size` says is `unreadable`.
 
 ## Open a ZIP file from someone else
 
-A small ZIP file can hold more than the device has room for. Set `maxSize`, in bytes, to stop with
+A small ZIP file can hold more than the device has room for. Set `maxBytes`, in bytes, to stop with
 `too-large`. This example lets the user pick one:
 
 ```bash
@@ -96,12 +96,12 @@ import { Zip } from "@crosstive/zip";
 const [file] = await DocumentPicker.pick({ types: ["application/zip"] });
 if (file !== undefined) {
   await Zip.unpack(file.uri, `${FileSystem.cacheDirectory()}opened`, {
-    maxSize: 200 * 1024 * 1024,
+    maxBytes: 200 * 1024 * 1024,
   });
 }
 ```
 
-A name that leads outside `to`, such as `../settings`, rejects with `invalid-zip`. Links in a ZIP file
+A name that leads outside `to`, such as `../settings`, rejects with `unreadable`. Links in a ZIP file
 are left out.
 
 In a browser, a picked file is a `blob:` URL: write its bytes to a file first, as
@@ -122,7 +122,7 @@ export function Backup() {
   const [note, setNote] = useState("");
 
   useEffect(() => {
-    const subscription = Zip.onProgress(({ bytes, total }) =>
+    const subscription = Zip.onProgressed(({ bytes, total }) =>
       setNote(`${Math.round((bytes / total) * 100)} %`),
     );
     return () => subscription.remove();
@@ -156,10 +156,10 @@ Every call rejects with a `ZipError`.
 | Code                | When                                                                                                    |
 | ------------------- | ------------------------------------------------------------------------------------------------------- |
 | `not-found`         | Nothing is at the URI, or the ZIP file has no file with that name                                       |
-| `invalid-zip`       | It is not a ZIP file, is damaged, or was compressed with something other than Deflate                   |
+| `unreadable`        | It is not a ZIP file, is damaged, or was compressed with something other than Deflate                   |
 | `wrong-password`    | The files need a password, and it is missing or wrong                                                   |
-| `too-large`         | The files are larger than `maxSize`                                                                     |
-| `invalid-uri`       | It is not a `file://` URI or an absolute path                                                           |
+| `too-large`         | The files are larger than `maxBytes`                                                                    |
+| `invalid-input`     | It is not a `file://` URI or an absolute path                                                           |
 | `permission-denied` | The app may not read or write there                                                                     |
 | `failed`            | Something else, such as a full disk or two files with one name; `message` says what the system reported |
 
@@ -170,4 +170,4 @@ happens.
 
 - **All platforms** run the same Rust code and write the same file. ZIP files over 4 GB work.
 - **The web** has the files of [FileSystem](/modules/file-system), which are in memory. The page does
-  not answer while a large ZIP file is packed, and `progress` arrives at the end.
+  not answer while a large ZIP file is packed, and `progressed` arrives at the end.

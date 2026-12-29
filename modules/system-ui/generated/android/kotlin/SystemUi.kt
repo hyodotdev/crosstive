@@ -17,7 +17,10 @@ enum class BarStyle {
 /** Why a SystemUi operation failed. */
 sealed class SystemUiError : Exception() {
     /** The color is not `#RRGGBB`. */
-    class InvalidColor : SystemUiError()
+    class InvalidInput(
+        /** Which value, and why. */
+        override val message: String,
+    ) : SystemUiError()
 }
 
 /**
@@ -78,13 +81,16 @@ internal fun WireReader.barStyle(): BarStyle =
 
 internal fun WireWriter.systemUiError(value: SystemUiError) {
     when (value) {
-        is SystemUiError.InvalidColor -> {
+        is SystemUiError.InvalidInput -> {
             i32(0)
+            string(value.message)
         }
     }
 }
 
 internal fun WireReader.systemUiError(): SystemUiError = when (i32()) {
-    0 -> SystemUiError.InvalidColor()
+    0 -> SystemUiError.InvalidInput(
+        message = string(),
+    )
     else -> throw WireException("unknown `SystemUiError` variant")
 }

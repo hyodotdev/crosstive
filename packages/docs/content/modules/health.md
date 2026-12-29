@@ -170,7 +170,7 @@ await Health.remove("water", [glass]);
 ```
 
 Give an `end` to what adds up; Android refuses it without. iOS limits how long one
-measurement of some kinds may take, and `add` fails with `failed` for a longer one: add
+measurement of some kinds may take, and `add` fails with `invalid-input` for a longer one: add
 the steps of a month day by day. An app removes only what
 it added itself.
 

@@ -24,7 +24,7 @@ It also takes the props of React Native's `View`, and its size comes from
 | `torch?` | `boolean \| null` | Whether the light stays on. Off unless set. Ignored without one. |
 | `zoom?` | `number \| null` | How far the camera zooms in, within what its `CameraInfo` tells. `1` unless set. |
 | `exposure?` | `number \| null` | How much brighter or darker than measured, in steps of exposure, such as `-1`. Limited to what the camera can. |
-| `fit?` | `PreviewFit \| null` | How the picture fills the view. `"cover"` unless set. |
+| `contentFit?` | `PreviewFit \| null` | How the picture fills the view. `"cover"` unless set. |
 | `mirrored?` | `boolean \| null` | Whether photos and videos of the front camera are mirrored, as the view shows them. On the web only photos. Off unless set. |
 | `photoQuality?` | `number \| null` | The JPEG quality of photos, from `0` to `1`. `0.9` unless set. |
 | `videoQuality?` | `VideoQuality \| null` | The most pixels of a video's height. `"fhd"` unless set. |
@@ -50,7 +50,7 @@ Available on Android, iOS, and Web only. On other platforms it rejects with a
 #### `requestPermission`
 
 ```ts
-Camera.requestPermission(): Promise<CameraAccess>
+Camera.requestPermission(): Promise<CameraPermission>
 ```
 
 Asks the user for the camera, and returns the answer. Once the answer
@@ -67,7 +67,7 @@ Requires `android.permission.CAMERA` on Android and `NSCameraUsageDescription` o
 #### `permission`
 
 ```ts
-Camera.permission(): Promise<CameraAccess>
+Camera.permission(): Promise<CameraPermission>
 ```
 
 Whether the app may use the camera, without asking.
@@ -78,7 +78,7 @@ Available on Android, iOS, and Web only. On other platforms it rejects with a
 #### `requestMicrophonePermission`
 
 ```ts
-Camera.requestMicrophonePermission(): Promise<CameraAccess>
+Camera.requestMicrophonePermission(): Promise<CameraPermission>
 ```
 
 Asks the user for the microphone, which a video with sound needs, and
@@ -94,7 +94,7 @@ Requires `android.permission.RECORD_AUDIO` on Android and `NSMicrophoneUsageDesc
 #### `microphonePermission`
 
 ```ts
-Camera.microphonePermission(): Promise<CameraAccess>
+Camera.microphonePermission(): Promise<CameraPermission>
 ```
 
 Whether the app may use the microphone, without asking.
@@ -190,7 +190,7 @@ What a `CameraView` shows.
 | `torch` | `boolean \| null` | Whether the light stays on. Off unless set. Ignored without one. |
 | `zoom` | `number \| null` | How far the camera zooms in, within what its `CameraInfo` tells. `1` unless set. |
 | `exposure` | `number \| null` | How much brighter or darker than measured, in steps of exposure, such as `-1`. Limited to what the camera can. |
-| `fit` | `PreviewFit \| null` | How the picture fills the view. `"cover"` unless set. |
+| `contentFit` | `PreviewFit \| null` | How the picture fills the view. `"cover"` unless set. |
 | `mirrored` | `boolean \| null` | Whether photos and videos of the front camera are mirrored, as the view shows them. On the web only photos. Off unless set. |
 | `photoQuality` | `number \| null` | The JPEG quality of photos, from `0` to `1`. `0.9` unless set. |
 | `videoQuality` | `VideoQuality \| null` | The most pixels of a video's height. `"fhd"` unless set. |
@@ -241,7 +241,7 @@ How to record a video.
 | Field | Type | Description |
 | --- | --- | --- |
 | `muted` | `boolean \| null` | Whether to record no sound, which needs no microphone. Off unless set. |
-| `maxSeconds` | `number \| null` | The longest it may be, in seconds. No limit unless set. |
+| `maxDurationMs` | `number \| null` | The longest it may be, in milliseconds. No limit unless set. |
 | `maxBytes` | `number \| null` | The most bytes the file may have. No limit unless set. |
 
 #### `Recording`
@@ -251,7 +251,7 @@ A recorded video.
 | Field | Type | Description |
 | --- | --- | --- |
 | `uri` | `string` | The file: an MP4 on Android, a QuickTime movie on iOS, and on the web a `blob:` URL in the browser's format. |
-| `seconds` | `number` | Its length in seconds. |
+| `durationMs` | `number` | Its length in milliseconds. |
 
 #### `CameraFailure`
 
@@ -262,7 +262,7 @@ Why the camera does not run.
 | `reason` | `CameraFailureReason` | What kind of failure it is. |
 | `message` | `string` | What the operating system or the browser reported. |
 
-#### `CameraAccess`
+#### `CameraPermission`
 
 Whether the app may use the camera or the microphone.
 
@@ -329,8 +329,8 @@ A kind of camera failure.
 | --- | --- |
 | `permission-denied` | The user did not allow the camera, or the app did not ask. |
 | `unavailable` | The device has no such camera. |
-| `in-use` | Another app has the camera. It starts again by itself where the system tells when it is free. |
-| `other` | Another failure. |
+| `busy` | Another app has the camera. It starts again by itself where the system tells when it is free. |
+| `failed` | Another failure. |
 
 ### Errors
 
@@ -344,4 +344,5 @@ Why a Camera operation failed.
 | `permission-denied` |  | The app may not use the microphone. Ask with `requestMicrophonePermission`, or record with `muted`. |
 | `busy` |  | A photo or a recording is in progress, or the app is not on screen. |
 | `wrong-mode` |  | `record` needs the mode `"video"`. |
+| `unavailable` |  | A browser lets only a page served over HTTPS use the camera. |
 | `failed` | `message: string` | The camera reported a failure. Try again. |

@@ -17,7 +17,7 @@ const module: PlatformModule = {
     {kind: 'unavailable', name: 'consent', call: 'async'},
     {kind: 'unavailable', name: 'resetConsent', call: 'async'},
     {kind: 'unavailable', name: 'load', call: 'async'},
-    {kind: 'unavailable', name: 'loaded', call: 'async'},
+    {kind: 'unavailable', name: 'isLoaded', call: 'async'},
     {kind: 'unavailable', name: 'show', call: 'async'},
     {kind: 'unavailable', name: 'openAdInspector', call: 'async'},
     {kind: 'unavailable', name: 'onPaid', call: 'event'},

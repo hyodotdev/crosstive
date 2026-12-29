@@ -22,7 +22,7 @@ export function Memory() {
   const [photo, setPhoto] = useState<Asset>();
 
   const choose = async () => {
-    const [chosen] = await ImagePicker.pick("live-photos", 1);
+    const [chosen] = await ImagePicker.pick({ media: "live-photos", limit: 1 });
     if (chosen) setPhoto(chosen);
   };
 
@@ -69,7 +69,7 @@ export function Memory(props: { photo: string; video: string }) {
         style={{ width: 300, height: 400 }}
         photoUri={props.photo}
         videoUri={props.video}
-        fit="cover"
+        contentFit="cover"
         muted
         playsOnPress={false}
       />

@@ -136,14 +136,14 @@ internal object WebViewsBridge {
     @JvmStatic
     fun webViewViewEventFailedUnsubscribe(context: Long) = webViewViewEventFailedSources.unsubscribe(context)
 
-    private val webViewViewEventMessageSources = EventSources()
+    private val webViewViewEventMessageReceivedSources = EventSources()
 
     @JvmStatic
-    fun webViewViewEventMessageSubscribe(context: Long, emit: Long) =
-        webViewViewEventMessageSources.subscribe(context, emit, WebViewChannels.message.flow) { webViewMessageEvent(it) }
+    fun webViewViewEventMessageReceivedSubscribe(context: Long, emit: Long) =
+        webViewViewEventMessageReceivedSources.subscribe(context, emit, WebViewChannels.messageReceived.flow) { webViewMessageReceivedEvent(it) }
 
     @JvmStatic
-    fun webViewViewEventMessageUnsubscribe(context: Long) = webViewViewEventMessageSources.unsubscribe(context)
+    fun webViewViewEventMessageReceivedUnsubscribe(context: Long) = webViewViewEventMessageReceivedSources.unsubscribe(context)
 
     private val webViewViewEventLinkLeftSources = EventSources()
 
@@ -154,14 +154,14 @@ internal object WebViewsBridge {
     @JvmStatic
     fun webViewViewEventLinkLeftUnsubscribe(context: Long) = webViewViewEventLinkLeftSources.unsubscribe(context)
 
-    private val webViewViewEventDownloadSources = EventSources()
+    private val webViewViewEventDownloadStartedSources = EventSources()
 
     @JvmStatic
-    fun webViewViewEventDownloadSubscribe(context: Long, emit: Long) =
-        webViewViewEventDownloadSources.subscribe(context, emit, WebViewChannels.download.flow) { webViewDownloadEvent(it) }
+    fun webViewViewEventDownloadStartedSubscribe(context: Long, emit: Long) =
+        webViewViewEventDownloadStartedSources.subscribe(context, emit, WebViewChannels.downloadStarted.flow) { webViewDownloadStartedEvent(it) }
 
     @JvmStatic
-    fun webViewViewEventDownloadUnsubscribe(context: Long) = webViewViewEventDownloadSources.unsubscribe(context)
+    fun webViewViewEventDownloadStartedUnsubscribe(context: Long) = webViewViewEventDownloadStartedSources.unsubscribe(context)
 
     private val webViewViewEventSizedSources = EventSources()
 

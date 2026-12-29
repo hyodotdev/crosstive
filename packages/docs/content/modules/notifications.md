@@ -63,11 +63,11 @@ Notifications.onOpened(({ notification }) => {
 `permission` returns `not-asked` until the app asks. `requestPermission`
 shows the system's prompt once and returns the answer; after that it returns
 the answer without asking, and only the system settings change it, which
-`openSettings` opens. `show` and `schedule` fail with `not-permitted` until the
+`openSettings` opens. `show` and `schedule` fail with `permission-denied` until the
 user allows notifications. The answer is
 a text, so compare it: `if ("denied")` is true too.
 
-- **`provisional: true`** on iOS delivers quietly to the notification list
+- **`provisionalIOS: true`** on iOS delivers quietly to the notification list
   without a prompt, and returns `provisional`. A later call without it asks.
 - **Android before 13** allows notifications without asking, so the answer is
   `granted` unless the user turned them off.
@@ -75,12 +75,12 @@ a text, so compare it: `if ("denied")` is true too.
 ## Showing and scheduling
 
 `show` returns the notification's id: the `id` you pass, which replaces the
-notification with that id, or a new one. `schedule` shows it at `atMs`, also
+notification with that id, or a new one. `schedule` shows it at `at`, also
 while the app is closed; a time in the past shows it now. `scheduled` lists the
 ids not shown yet, and `cancel` removes one, shown or scheduled.
 
 `data` comes back in `onReceived` and `onOpened`. `imageUri` is a `file://` or
-`https://` picture; one that cannot be read fails with `image-unreadable`.
+`https://` picture; one that cannot be read fails with `unreadable`.
 
 ## Taps and the app in front
 
@@ -89,16 +89,11 @@ before it listened, including the one that started the app, so register it
 early. `actionId` is `null` for a tap on the notification itself.
 
 `onReceived` reports a notification that arrives while the app is in front.
-`setForegroundPresentation` decides how it shows then; every part is on until
-you call it.
+`setForegroundPresentation` decides how it shows then; a part you leave out is on.
 
 ```ts
 // Show the message inside the app instead of a banner.
-Notifications.setForegroundPresentation({
-  banner: false,
-  sound: false,
-  badge: true,
-});
+Notifications.setForegroundPresentation({ banner: false, sound: false });
 Notifications.onReceived((notification) => showToast(notification.title));
 ```
 
@@ -119,7 +114,7 @@ On iOS a push that arrives while the app is in front also reaches
   returns the device token as hex, for a server that sends to APNs itself. It
   needs the Push Notifications capability: turn it on for the App ID in the
   Apple Developer portal, and add the entitlement under `ios.entitlements` in
-  `crosstive.json`. Without it, `pushTokenIOS` fails with `push-unavailable`,
+  `crosstive.json`. Without it, `pushTokenIOS` fails with `unavailable`,
   and so it does after 30 seconds without a network.
 
 ```json
@@ -135,10 +130,10 @@ Xcode signs App Store and TestFlight builds with `production`.
 ## Android channels
 
 Every Android notification belongs to a channel, which the user can mute or
-change in the settings. Without `channelId` a notification uses `default`,
+change in the settings. Without `channelIdAndroid` a notification uses `default`,
 which the module creates with the name "General". Create others with
 `setChannelAndroid` before you use them; a notification for a channel that
-does not exist fails with `failed`. Calling it again for an existing channel
+does not exist fails with `not-found`. Calling it again for an existing channel
 changes only its name and description, because the user owns the rest.
 
 Android 7 has no channels. A notification takes the sound and the banner from the

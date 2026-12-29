@@ -7,15 +7,15 @@ import Foundation
 public struct ThumbnailOptions: Equatable, Sendable {
     /// Where the frame is, in milliseconds from the start. The first frame
     /// when missing, and one near the end for a time past it.
-    public var timeMs: Double?
+    public var positionMs: Double?
     /// Longest side of the picture in pixels. The video's own size when
     /// missing.
     public var maxSize: UInt32?
     /// JPEG quality from `0` to `1`. `0.8` when missing.
     public var quality: Double?
 
-    public init(timeMs: Double?, maxSize: UInt32?, quality: Double?) {
-        self.timeMs = timeMs
+    public init(positionMs: Double?, maxSize: UInt32?, quality: Double?) {
+        self.positionMs = positionMs
         self.maxSize = maxSize
         self.quality = quality
     }
@@ -23,13 +23,13 @@ public struct ThumbnailOptions: Equatable, Sendable {
 
 extension ThumbnailOptions: Wire {
     public init(from reader: inout WireReader) throws {
-        timeMs = try Optional<Double>(from: &reader)
+        positionMs = try Optional<Double>(from: &reader)
         maxSize = try Optional<UInt32>(from: &reader)
         quality = try Optional<Double>(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
-        timeMs.write(to: &writer)
+        positionMs.write(to: &writer)
         maxSize.write(to: &writer)
         quality.write(to: &writer)
     }

@@ -48,18 +48,18 @@ public func cts_on_device_ai_prepare(_ context: UnsafeMutableRawPointer?, _ done
     }
 }
 
-private let downloadProgressSources = EventSources()
+private let downloadProgressedSources = EventSources()
 
-@_cdecl("cts_on_device_ai_download_progress_subscribe")
-public func cts_on_device_ai_download_progress_subscribe(_ context: UnsafeMutableRawPointer?, _ emit: Abi.Emit, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
+@_cdecl("cts_on_device_ai_download_progressed_subscribe")
+public func cts_on_device_ai_download_progressed_subscribe(_ context: UnsafeMutableRawPointer?, _ emit: Abi.Emit, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
     guard let module = Abi.module(instance, errorOut, errorLen) else { return Abi.internalError }
-    downloadProgressSources.subscribe(context, emit, module.downloadProgress())
+    downloadProgressedSources.subscribe(context, emit, module.downloadProgressed())
     return Abi.ok
 }
 
-@_cdecl("cts_on_device_ai_download_progress_unsubscribe")
-public func cts_on_device_ai_download_progress_unsubscribe(_ context: UnsafeMutableRawPointer?) {
-    downloadProgressSources.unsubscribe(context)
+@_cdecl("cts_on_device_ai_download_progressed_unsubscribe")
+public func cts_on_device_ai_download_progressed_unsubscribe(_ context: UnsafeMutableRawPointer?) {
+    downloadProgressedSources.unsubscribe(context)
 }
 
 
@@ -78,18 +78,18 @@ public func cts_on_device_ai_generate(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int,
     }
 }
 
-private let textSources = EventSources()
+private let textChangedSources = EventSources()
 
-@_cdecl("cts_on_device_ai_text_subscribe")
-public func cts_on_device_ai_text_subscribe(_ context: UnsafeMutableRawPointer?, _ emit: Abi.Emit, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
+@_cdecl("cts_on_device_ai_text_changed_subscribe")
+public func cts_on_device_ai_text_changed_subscribe(_ context: UnsafeMutableRawPointer?, _ emit: Abi.Emit, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
     guard let module = Abi.module(instance, errorOut, errorLen) else { return Abi.internalError }
-    textSources.subscribe(context, emit, module.text())
+    textChangedSources.subscribe(context, emit, module.textChanged())
     return Abi.ok
 }
 
-@_cdecl("cts_on_device_ai_text_unsubscribe")
-public func cts_on_device_ai_text_unsubscribe(_ context: UnsafeMutableRawPointer?) {
-    textSources.unsubscribe(context)
+@_cdecl("cts_on_device_ai_text_changed_unsubscribe")
+public func cts_on_device_ai_text_changed_unsubscribe(_ context: UnsafeMutableRawPointer?) {
+    textChangedSources.unsubscribe(context)
 }
 
 

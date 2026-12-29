@@ -100,7 +100,7 @@ pub struct ImageProps {
     pub blur_radius: Option<f64>,
     /// Whether an animated picture plays when it loads or this changes.
     /// `true` unless set.
-    pub autoplay: Option<bool>,
+    pub autoplays: Option<bool>,
     /// Whether a picture larger than the view is decoded at the view's
     /// size, which saves memory. `true` unless set. No effect on the web.
     pub downscale: Option<bool>,
@@ -191,9 +191,9 @@ pub struct ImageProgress {
     /// The `source` asked for.
     pub source: String,
     /// Bytes received.
-    pub loaded: f64,
-    /// Bytes in all, or `0` when the server does not say.
-    pub total: f64,
+    pub bytes: f64,
+    /// Bytes in all, or `None` when the server does not say.
+    pub total: Option<f64>,
 }
 
 /// A picture that loaded.

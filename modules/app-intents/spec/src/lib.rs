@@ -82,7 +82,7 @@ pub struct AskedIntent {
 #[crosstive::error]
 pub enum AppIntentsError {
     /// The device is older than iOS 16.
-    Unsupported,
+    Unavailable,
     /// `crosstive.json` has no intent or list with this name, or the app was
     /// not built since it does.
     NotFound,

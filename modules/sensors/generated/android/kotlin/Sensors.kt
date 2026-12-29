@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.Flow
 /** Whether something is close to the front of the device. */
 data class Proximity(
     /** Whether it is, within a few centimeters. */
-    val isNear: Boolean,
+    val near: Boolean,
     /** When it changed, in milliseconds since 1970. */
     val at: Double,
 )
@@ -99,7 +99,7 @@ enum class Sensor {
 }
 
 /** Whether the app may read a sensor. */
-enum class SensorAccess {
+enum class SensorPermission {
     /** It may. */
     GRANTED,
     /** The user said no. */
@@ -117,7 +117,10 @@ sealed class SensorsError : Exception() {
     /** The app is not on screen. Return to it, and try again. */
     class Busy : SensorsError()
     /** Use an interval of 10 milliseconds or more, and a start before the end. */
-    class InvalidInput : SensorsError()
+    class InvalidInput(
+        /** Which value, and why. */
+        override val message: String,
+    ) : SensorsError()
     /** The sensor could not be read. Try again. */
     class Failed(
         /** What it reported. */
@@ -140,7 +143,7 @@ interface SensorsSpec {
      * browser cannot tell until a reading arrives, and answers for its
      * API.
      */
-    suspend fun available(sensor: Sensor): Boolean
+    suspend fun isAvailable(sensor: Sensor): Boolean
 
     /**
      * Asks the user where the platform wants permission, and returns the
@@ -150,14 +153,14 @@ interface SensorsSpec {
      * returns without asking. Android asks a second time after a refusal.
      */
     @Throws(SensorsError::class)
-    suspend fun requestPermission(sensor: Sensor): SensorAccess
+    suspend fun requestPermission(sensor: Sensor): SensorPermission
 
     /**
      * Whether the app may read the sensor, without asking. `Granted` where
      * the platform wants no permission.
      */
     @Throws(SensorsError::class)
-    suspend fun permission(sensor: Sensor): SensorAccess
+    suspend fun permission(sensor: Sensor): SensorPermission
 
     /**
      * Sets how many milliseconds pass between two readings of a sensor,
@@ -167,7 +170,7 @@ interface SensorsSpec {
      * interval.
      */
     @Throws(SensorsError::class)
-    fun setInterval(sensor: Sensor, milliseconds: UInt)
+    fun setInterval(sensor: Sensor, intervalMs: UInt)
 
     /**
      * Acceleration of the device with gravity, in units of gravity: a
@@ -254,12 +257,12 @@ interface SensorsSpec {
 }
 
 internal fun WireWriter.proximity(value: Proximity) {
-    bool(value.isNear)
+    bool(value.near)
     f64(value.at)
 }
 
 internal fun WireReader.proximity(): Proximity = Proximity(
-    isNear = bool(),
+    near = bool(),
     at = f64(),
 )
 
@@ -326,10 +329,10 @@ internal fun WireWriter.sensor(value: Sensor) = i32(value.ordinal)
 internal fun WireReader.sensor(): Sensor =
     Sensor.entries.getOrNull(i32()) ?: throw WireException("unknown `Sensor` variant")
 
-internal fun WireWriter.sensorAccess(value: SensorAccess) = i32(value.ordinal)
+internal fun WireWriter.sensorPermission(value: SensorPermission) = i32(value.ordinal)
 
-internal fun WireReader.sensorAccess(): SensorAccess =
-    SensorAccess.entries.getOrNull(i32()) ?: throw WireException("unknown `SensorAccess` variant")
+internal fun WireReader.sensorPermission(): SensorPermission =
+    SensorPermission.entries.getOrNull(i32()) ?: throw WireException("unknown `SensorPermission` variant")
 
 internal fun WireWriter.sensorsError(value: SensorsError) {
     when (value) {
@@ -344,6 +347,7 @@ internal fun WireWriter.sensorsError(value: SensorsError) {
         }
         is SensorsError.InvalidInput -> {
             i32(3)
+            string(value.message)
         }
         is SensorsError.Failed -> {
             i32(4)
@@ -356,7 +360,9 @@ internal fun WireReader.sensorsError(): SensorsError = when (i32()) {
     0 -> SensorsError.Unavailable()
     1 -> SensorsError.PermissionDenied()
     2 -> SensorsError.Busy()
-    3 -> SensorsError.InvalidInput()
+    3 -> SensorsError.InvalidInput(
+        message = string(),
+    )
     4 -> SensorsError.Failed(
         message = string(),
     )

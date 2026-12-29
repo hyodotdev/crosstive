@@ -37,7 +37,7 @@ export interface VideoProps {
   /** Speed, where `1` is normal. `1` unless set, and for `0` or less. */
   rate?: number | null;
   /** Whether the video starts again when it ends. `false` unless set. */
-  repeat?: boolean | null;
+  repeats?: boolean | null;
   /**
    * Whether the system's controls show over the video. `false` unless
    * set.
@@ -78,8 +78,8 @@ export interface VideoProps {
    * set.
    */
   keepsAwake?: boolean | null;
-  /** Seconds from the start where playback begins. */
-  startAt?: number | null;
+  /** Milliseconds from the start where playback begins. */
+  startPositionMs?: number | null;
 }
 
 /** A video as the system's controls show it. */
@@ -92,14 +92,14 @@ export interface VideoDetails {
   album?: string | null;
   /** The picture: a `file://` URI or an `https://` URL. */
   artwork?: string | null;
-  /** Shows buttons that go back and ahead by this many seconds. */
-  skipSeconds?: number | null;
+  /** Shows buttons that go back and ahead by this many milliseconds. */
+  skipMs?: number | null;
 }
 
 /** A video that can play. */
 export interface VideoLoad {
-  /** Length in seconds, or `0` for a live stream. */
-  duration: number;
+  /** Length in milliseconds, or `null` for a live stream. */
+  durationMs: number | null;
   /** Width of the picture, in pixels, as shown after rotation. */
   width: number;
   /** Height of the picture, in pixels, as shown after rotation. */
@@ -110,15 +110,15 @@ export interface VideoLoad {
 
 /** Where playback is. */
 export interface VideoProgress {
-  /** Seconds from the start. */
-  position: number;
+  /** Milliseconds from the start. */
+  positionMs: number;
   /**
-   * Seconds from the start that are loaded and can play without
+   * Milliseconds from the start that are loaded and can play without
    * waiting.
    */
-  buffered: number;
-  /** Length in seconds, or `0` for a live stream. */
-  duration: number;
+  bufferedMs: number;
+  /** Length in milliseconds, or `null` for a live stream. */
+  durationMs: number | null;
 }
 
 /** What the player is doing. */
@@ -129,8 +129,8 @@ export interface VideoStateChange {
 
 /** A position in a video. */
 export interface VideoPosition {
-  /** Seconds from the start. */
-  position: number;
+  /** Milliseconds from the start. */
+  positionMs: number;
 }
 
 /** Whether a video is on the whole screen. */
@@ -202,9 +202,9 @@ export interface VideoEvents {
   onProgressed?: (event: VideoProgress) => void;
   /** What the player is doing changed. */
   onStateChanged?: (event: VideoStateChange) => void;
-  /** A `seek` landed. */
+  /** A `seekTo` landed. */
   onSeeked?: (event: VideoPosition) => void;
-  /** The video reached its end. Not sent while `repeat` is `true`. */
+  /** The video reached its end. Not sent while `repeats` is `true`. */
   onEnded?: (event: VideoPosition) => void;
   /** The video went to the whole screen or came back. */
   onFullscreenChanged?: (event: VideoFullscreen) => void;
@@ -216,8 +216,8 @@ export interface VideoEvents {
 
 /** What a `ref` to a {@link Video} holds. */
 export interface VideoHandle {
-  /** Moves to `seconds` from the start. `onSeeked` follows. */
-  seek(seconds: number): void;
+  /** Moves to `positionMs` milliseconds from the start. `onSeeked` follows. */
+  seekTo(positionMs: number): void;
   /** Shows the video over the whole screen with the system's controls. */
   enterFullscreen(): void;
   /** Returns from the whole screen to the view. */

@@ -42,7 +42,7 @@ void WifiCredentialsCodec::write(jsi::Runtime &rt, const jsi::Value &value, cros
   crosstive::Str::write(rt, object.getProperty(rt, "name"), w, "name");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "password"), w, "password");
   crosstive::Opt<WifiSecurityCodec>::write(rt, object.getProperty(rt, "securityAndroid"), w, "securityAndroid");
-  crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "isHidden"), w, "isHidden");
+  crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "hidden"), w, "hidden");
   crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "isPrefix"), w, "isPrefix");
 }
 
@@ -51,7 +51,7 @@ jsi::Value WifiCredentialsCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   object.setProperty(rt, "name", crosstive::Str::read(rt, r));
   object.setProperty(rt, "password", crosstive::Opt<crosstive::Str>::read(rt, r));
   object.setProperty(rt, "securityAndroid", crosstive::Opt<WifiSecurityCodec>::read(rt, r));
-  object.setProperty(rt, "isHidden", crosstive::Opt<crosstive::Bool>::read(rt, r));
+  object.setProperty(rt, "hidden", crosstive::Opt<crosstive::Bool>::read(rt, r));
   object.setProperty(rt, "isPrefix", crosstive::Opt<crosstive::Bool>::read(rt, r));
   return object;
 }
@@ -87,7 +87,7 @@ struct WifiErrorCodec {
     jsi::Object fields(rt);
     switch (r.take<uint32_t>()) {
       case 0:
-        crosstive::throwError(rt, module, "WifiError", "unsupported", std::move(fields));
+        crosstive::throwError(rt, module, "WifiError", "unavailable", std::move(fields));
       case 1:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "WifiError", "invalid-input", std::move(fields));

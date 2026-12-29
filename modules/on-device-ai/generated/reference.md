@@ -23,7 +23,7 @@ OnDeviceAi.prepare(): Promise<void>
 
 Gets the model ready, so the next call answers sooner. Downloads it
 when `availability` is `"downloadable"`, which can take minutes, and
-emits `onDownloadProgress`. Call it when the user opens the screen
+emits `onDownloadProgressed`. Call it when the user opens the screen
 that needs it. A browser downloads only after the user pressed
 something. iOS downloads its model by itself, so there it fails with
 `"not-ready"` until that is done.
@@ -157,10 +157,10 @@ Available on Android, iOS, and Web only. On other platforms it rejects with a
 
 ### Events
 
-#### `onDownloadProgress`
+#### `onDownloadProgressed`
 
 ```ts
-OnDeviceAi.onDownloadProgress(listener: (event: AiDownloadProgress) => void): Subscription
+OnDeviceAi.onDownloadProgressed(listener: (event: AiDownloadProgress) => void): Subscription
 ```
 
 How far the download of `prepare` is.
@@ -168,10 +168,10 @@ How far the download of `prepare` is.
 Available on Android, iOS, and Web only. On other platforms the listener is
 never called.
 
-#### `onText`
+#### `onTextChanged`
 
 ```ts
-OnDeviceAi.onText(listener: (event: AiText) => void): Subscription
+OnDeviceAi.onTextChanged(listener: (event: AiText) => void): Subscription
 ```
 
 The text of the running `generate` so far, each time it grows. The
@@ -189,7 +189,7 @@ How far a download is.
 | Field | Type | Description |
 | --- | --- | --- |
 | `bytes` | `number \| null` | Bytes downloaded, or nothing where the system does not tell. |
-| `fraction` | `number \| null` | From `0` to `1`, or nothing where the system does not tell. |
+| `progress` | `number \| null` | From `0` to `1`, or nothing where the system does not tell. |
 
 #### `AiText`
 
@@ -238,7 +238,7 @@ Whether the model can be used.
 | `downloadable` | The device can have it. `prepare` downloads it. |
 | `downloading` | It is being downloaded, by `prepare` or by the system. |
 | `turned-off` | The user has Apple Intelligence turned off in Settings. |
-| `unsupported` | This device, system version, or browser has none. |
+| `unavailable` | This device, system version, or browser has none. |
 
 #### `AiRole`
 
@@ -272,10 +272,9 @@ Why an OnDeviceAi operation failed.
 | --- | --- | --- |
 | `unavailable` |  | The device has no model, or it is turned off. |
 | `not-ready` |  | The model is not downloaded. Call `prepare`. |
-| `busy` |  | Another answer is being written. |
+| `busy` |  | Another answer is being written, or the app is not in front, where Android lets it use the model. |
 | `cancelled` |  | `cancel` stopped the answer. |
-| `in-background` |  | The app is not in front, where Android lets it use the model. |
-| `too-long` |  | The input, or the input with its answer, is longer than the model can hold. Send less of it. |
+| `too-large` |  | The input, or the input with its answer, is longer than the model can hold. Send less of it. |
 | `refused` | `message: string` | The model does not answer this, for safety. |
 | `unsupported-language` |  | The model does not know the language. |
 | `rate-limited` |  | Too many calls in a short time. Try again later. |

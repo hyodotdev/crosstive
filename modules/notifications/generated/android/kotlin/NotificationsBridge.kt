@@ -96,8 +96,8 @@ internal object NotificationsBridge {
     }
 
     @JvmStatic
-    fun deleteChannelAndroid(a0: ByteArray, context: Long, done: Long) = calls.launch(context, done) {
-        module.deleteChannelAndroid(a0.decodeToString()); ByteArray(0)
+    fun removeChannelAndroid(a0: ByteArray, context: Long, done: Long) = calls.launch(context, done) {
+        module.removeChannelAndroid(a0.decodeToString()); ByteArray(0)
     }
 
     private val receivedSources = EventSources()

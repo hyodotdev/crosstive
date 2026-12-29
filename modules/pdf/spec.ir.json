@@ -98,7 +98,7 @@
       ],
       "returns": {
         "kind": "record",
-        "name": "PdfPicture"
+        "name": "PdfImage"
       },
       "error": "PdfError"
     }
@@ -296,7 +296,7 @@
       ]
     },
     {
-      "name": "PdfPicture",
+      "name": "PdfImage",
       "docs": "A page saved as a picture.",
       "fields": [
         {
@@ -412,8 +412,17 @@
           "docs": "The file is not a PDF, or it is damaged."
         },
         {
-          "name": "NoSuchPage",
-          "docs": "The file has no page with this number."
+          "name": "InvalidInput",
+          "docs": "The file has no page with this number.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "Which value, and why."
+            }
+          ]
         },
         {
           "name": "Unavailable",

@@ -13,16 +13,16 @@ public struct LivePhotoViewProps: Equatable, Sendable {
     /// both must be the files of one Live Photo, unchanged.
     public var videoUri: String
     /// How the photo fills the view. `Contain` unless set.
-    public var fit: LivePhotoFit?
+    public var contentFit: LivePhotoFit?
     /// Plays without its sound. It has sound unless set.
     public var muted: Bool?
     /// Whether a press plays it. It does unless set to `false`.
     public var playsOnPress: Bool?
 
-    public init(photoUri: String, videoUri: String, fit: LivePhotoFit?, muted: Bool?, playsOnPress: Bool?) {
+    public init(photoUri: String, videoUri: String, contentFit: LivePhotoFit?, muted: Bool?, playsOnPress: Bool?) {
         self.photoUri = photoUri
         self.videoUri = videoUri
-        self.fit = fit
+        self.contentFit = contentFit
         self.muted = muted
         self.playsOnPress = playsOnPress
     }
@@ -32,7 +32,7 @@ extension LivePhotoViewProps: Wire {
     public init(from reader: inout WireReader) throws {
         photoUri = try String(from: &reader)
         videoUri = try String(from: &reader)
-        fit = try Optional<LivePhotoFit>(from: &reader)
+        contentFit = try Optional<LivePhotoFit>(from: &reader)
         muted = try Optional<Bool>(from: &reader)
         playsOnPress = try Optional<Bool>(from: &reader)
     }
@@ -40,7 +40,7 @@ extension LivePhotoViewProps: Wire {
     public func write(to writer: inout WireWriter) {
         photoUri.write(to: &writer)
         videoUri.write(to: &writer)
-        fit.write(to: &writer)
+        contentFit.write(to: &writer)
         muted.write(to: &writer)
         playsOnPress.write(to: &writer)
     }

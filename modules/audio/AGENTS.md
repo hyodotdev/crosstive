@@ -33,14 +33,14 @@ This file holds what is specific to Audio.
   name the permission instead.
 - **Recordings are temporary files**: the cache directory on Android, the
   temporary directory on iOS, `blob:` URLs on the web. An app that keeps them
-  must expect a file the system removed to fail with `cannot-load`.
+  must expect a file the system removed to fail with `unreadable`.
 - **An interruption ends the recording but keeps it** until `stopRecording`
   returns it, so `startRecording` is `busy` in between. It is detected by the
   `AVAudioSession` interruption (from iOS 27, the session deactivated by the
   system) and the recorder that stopped (iOS), the recorder's error listener
   and `isClientSilenced` from Android 10 (Android), and the track's `ended`
   and `mute` (web). Each emits once.
-- **A sound that failed stays loaded and fails** in `play` and `seek`, so every
+- **A sound that failed stays loaded and fails** in `play` and `seekTo`, so every
   platform behaves the same; `AVPlayer` alone would play on in silence.
 - **A reload** calls `javaScriptStopped`, which discards the recording and
   unloads every sound. The web needs nothing: the page is gone.

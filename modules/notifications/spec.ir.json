@@ -82,7 +82,7 @@
           }
         },
         {
-          "name": "at_ms",
+          "name": "at",
           "type": {
             "kind": "f64"
           }
@@ -193,7 +193,7 @@
       ]
     },
     {
-      "name": "delete_channel_android",
+      "name": "remove_channel_android",
       "kind": "async",
       "docs": "Deletes a channel. Does nothing for an unknown id.",
       "params": [
@@ -281,14 +281,14 @@
           "docs": "Sounds. `true` when missing."
         },
         {
-          "name": "provisional",
+          "name": "provisional_ios",
           "type": {
             "kind": "option",
             "of": {
               "kind": "bool"
             }
           },
-          "docs": "iOS grants `provisional` without a prompt. `false` when missing.\nAndroid ignores it."
+          "docs": "iOS grants `Provisional` without a prompt. `false` when missing.\nAndroid ignores it."
         }
       ]
     },
@@ -390,7 +390,7 @@
           "docs": "Groups notifications with the same value."
         },
         {
-          "name": "channel_id",
+          "name": "channel_id_android",
           "type": {
             "kind": "option",
             "of": {
@@ -408,23 +408,32 @@
         {
           "name": "banner",
           "type": {
-            "kind": "bool"
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
           },
-          "docs": "The banner, and the entry in the notification list."
+          "docs": "The banner, and the entry in the notification list. `true` unless set."
         },
         {
           "name": "sound",
           "type": {
-            "kind": "bool"
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
           },
-          "docs": "The sound."
+          "docs": "The sound. `true` unless set."
         },
         {
           "name": "badge",
           "type": {
-            "kind": "bool"
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
           },
-          "docs": "The number on the app's icon."
+          "docs": "The number on the app's icon. `true` unless set."
         }
       ]
     },
@@ -437,7 +446,7 @@
           "type": {
             "kind": "string"
           },
-          "docs": "The id `NotificationContent.channel_id` names."
+          "docs": "The id `NotificationContent.channel_id_android` names."
         },
         {
           "name": "name",
@@ -612,15 +621,19 @@
       "docs": "Why a Notifications operation failed.",
       "variants": [
         {
-          "name": "NotPermitted",
+          "name": "PermissionDenied",
           "docs": "The user has not allowed notifications."
         },
         {
-          "name": "ImageUnreadable",
+          "name": "Unreadable",
           "docs": "The picture at `image_uri` could not be read."
         },
         {
-          "name": "PushUnavailable",
+          "name": "NotFound",
+          "docs": "No channel has this `channel_id_android`. Create it with\n`set_channel_android` first."
+        },
+        {
+          "name": "Unavailable",
           "docs": "The device has no push service: an iOS simulator without one, or an\napp without the push entitlement.",
           "fields": [
             {

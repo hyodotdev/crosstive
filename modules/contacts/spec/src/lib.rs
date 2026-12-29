@@ -20,10 +20,10 @@ pub trait Contacts {
         android = "android.permission.READ_CONTACTS",
         android = "android.permission.WRITE_CONTACTS"
     )]
-    async fn request_permission(&self) -> Result<ContactAccess, ContactsError>;
+    async fn request_permission(&self) -> Result<ContactsPermission, ContactsError>;
 
     /// The access the user gave so far, without asking.
-    async fn permission(&self) -> ContactAccess;
+    async fn permission(&self) -> ContactsPermission;
 
     /// Shows the system's screen in which the user chooses the contacts the
     /// app may read, while the access is `Limited`. Returns the IDs of those
@@ -41,7 +41,7 @@ pub trait Contacts {
 
     /// The picture of a contact as a `file://` URI in the cache directory,
     /// or nothing when it has none.
-    async fn picture(&self, id: String) -> Result<Option<String>, ContactsError>;
+    async fn image(&self, id: String) -> Result<Option<String>, ContactsError>;
 
     /// Adds a contact and returns its ID.
     async fn add(&self, contact: ContactDetails) -> Result<String, ContactsError>;
@@ -66,7 +66,7 @@ pub trait Contacts {
 
 /// The access the user gave to the contacts.
 #[crosstive::enumeration]
-pub enum ContactAccess {
+pub enum ContactsPermission {
     /// Every contact.
     Granted,
     /// Only the contacts the user chose. iOS 18 or later.
@@ -112,7 +112,7 @@ pub struct Contact {
     /// Birthday as `1990-04-01`, or `--04-01` without a year.
     pub birthday: Option<String>,
     /// Whether it has a picture.
-    pub has_picture: bool,
+    pub has_image: bool,
 }
 
 /// The fields of a contact to write.
@@ -207,10 +207,12 @@ pub enum ContactsError {
     /// The app is not on screen, or another screen of this module is open.
     Busy,
     /// A birthday is not in its form, or a contact to add has no field.
-    InvalidContact {
+    InvalidInput {
         /// Which field, and why.
         message: String,
     },
+    /// The device has no contacts app.
+    Unavailable,
     /// The operating system reported a failure.
     Failed {
         /// What it reported.

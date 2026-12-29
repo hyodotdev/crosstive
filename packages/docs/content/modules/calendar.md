@@ -100,7 +100,7 @@ export function ThisWeek() {
         title: "Call the bank",
         startsAt,
         endsAt: startsAt + 15 * 60 * 1000,
-        reminders: [10],
+        reminderMinutes: [10],
       });
       await load();
     } catch (error) {
@@ -277,7 +277,7 @@ await Calendar.add({
 await Calendar.update(event.id, { title: "Dinner with Ada" });
 
 // An empty text or list clears a field.
-await Calendar.update(event.id, { notes: "", reminders: [] });
+await Calendar.update(event.id, { notes: "", reminderMinutes: [] });
 
 await Calendar.remove(event.id);
 ```
@@ -366,20 +366,19 @@ When you move a series, what was deleted or changed alone depends on the system:
 A failed call rejects with a `CalendarError` and one of these codes. Closing the
 form of `showNew` is no error.
 
-| `code`              | When                                                                                                                   | What to do                                              |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| `permission-denied` | The user has not allowed the calendars, or only allowed adding events                                                  | Call `requestPermission`, or show how to allow          |
-| `not-found`         | No event or calendar has the ID, or the event does not start at `at`                                                   | Load the events or calendars again                      |
-| `read-only`         | The calendar takes no changes, the device has none that does, or the app did not add the one to remove                 | Choose one with `writable: true`, or call `addCalendar` |
-| `busy`              | The app is not on screen, or the form is already open                                                                  | Call from a tap, once                                   |
-| `invalid-event`     | A title, time, day, time zone, link, or recurrence is missing or wrong, or does not go with `at`. `message` says which | Correct the field                                       |
-| `invalid-calendar`  | `addCalendar` got an empty title, or a color that is not `#RRGGBB`                                                     | Correct the field                                       |
-| `failed`            | The system reported a problem. `message` says which                                                                    | Show or report the message                              |
+| `code`              | When                                                                                                                          | What to do                                              |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `permission-denied` | The user has not allowed the calendars, or only allowed adding events                                                         | Call `requestPermission`, or show how to allow          |
+| `not-found`         | No event or calendar has the ID, or the event does not start at `at`                                                          | Load the events or calendars again                      |
+| `read-only`         | The calendar takes no changes, the device has none that does, or the app did not add the one to remove                        | Choose one with `writable: true`, or call `addCalendar` |
+| `busy`              | The app is not on screen, or the form is already open                                                                         | Call from a tap, once                                   |
+| `invalid-input`     | A title, time, day, time zone, link, recurrence, or color is missing or wrong, or does not go with `at`. `message` says which | Correct the field                                       |
+| `failed`            | The system reported a problem. `message` says which                                                                           | Show or report the message                              |
 
 ## Platform notes
 
 - **Times are kept to the second.** Milliseconds within one are dropped.
-- **`url` is iOS only.** Android has no field for it: put the link in `notes`.
+- **`urlIOS` is iOS only.** Android has no field for it: put the link in `notes`.
 - **`showNew` on Android** opens the calendar app, which has no way to receive
   reminders and may ignore `calendarId` and `timeZone`. The call returns when the
   user is back in your app.
@@ -392,5 +391,5 @@ form of `showNew` is no error.
   an account that is shown in the calendar app. A device without an account may
   have none, and `add` fails with `read-only` until you call `addCalendar`.
 - **Reminders** that an account sends as emails, or that depend on a place, are
-  not in `reminders`.
+  not in `reminderMinutes`.
 - **The web** has no calendars: every call rejects with `unavailable`.

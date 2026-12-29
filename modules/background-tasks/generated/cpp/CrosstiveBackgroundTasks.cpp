@@ -16,11 +16,11 @@ struct Abi {
   static constexpr crosstive::FreeFn free = &cts_background_tasks_free;
 };
 
-struct BackgroundPermissionNames {
+struct BackgroundTasksPermissionNames {
   static constexpr const char *names[] = {"granted", "denied"};
   static constexpr const char *expected = "'granted' or 'denied'";
 };
-using BackgroundPermissionCodec = crosstive::PlainEnum<BackgroundPermissionNames>;
+using BackgroundTasksPermissionCodec = crosstive::PlainEnum<BackgroundTasksPermissionNames>;
 
 struct TaskOptionsCodec {
   static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
@@ -68,7 +68,7 @@ struct BackgroundTasksErrorCodec {
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "BackgroundTasksError", "invalid-input", std::move(fields));
       case 1:
-        crosstive::throwError(rt, module, "BackgroundTasksError", "not-scheduled", std::move(fields));
+        crosstive::throwError(rt, module, "BackgroundTasksError", "not-found", std::move(fields));
       case 2:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "BackgroundTasksError", "failed", std::move(fields));
@@ -99,7 +99,7 @@ jsi::Value permission_(jsi::Runtime &rt, react::TurboModule &turboModule, const 
   crosstive::requireArgs(rt, count, 0, "BackgroundTasks.permission");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_background_tasks_permission(context, &crosstive::complete<Abi, BackgroundPermissionCodec, crosstive::NoError>);
+    cts_background_tasks_permission(context, &crosstive::complete<Abi, BackgroundTasksPermissionCodec, crosstive::NoError>);
   });
 #else
   return crosstive::rejectUnavailable(rt, Abi::name, "permission");

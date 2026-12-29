@@ -7,7 +7,7 @@
 #### `permission`
 
 ```ts
-BackgroundTasks.permission(): Promise<BackgroundPermission>
+BackgroundTasks.permission(): Promise<BackgroundTasksPermission>
 ```
 
 Whether the system may run the app in the background. The user can
@@ -130,7 +130,7 @@ One run of a task.
 | `id` | `string` | What `finish` takes. |
 | `name` | `string` | The name the task was scheduled with. |
 
-#### `BackgroundPermission`
+#### `BackgroundTasksPermission`
 
 Whether the app may run in the background.
 
@@ -148,5 +148,5 @@ Why a BackgroundTasks operation failed.
 | `code` | Fields | Description |
 | --- | --- | --- |
 | `invalid-input` | `message: string` | The name is empty, or `everyMinutes` is under `15`. |
-| `not-scheduled` |  | No task of this name is scheduled. |
+| `not-found` |  | No task of this name is scheduled. |
 | `failed` | `message: string` | The system refused the task. |

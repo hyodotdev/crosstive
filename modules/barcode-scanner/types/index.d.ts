@@ -10,7 +10,7 @@ export interface BarcodeScannerViewProps {
    */
   formats?: BarcodeFormat[] | null;
   /** The camera to use. `"back"` unless set. */
-  camera?: CameraSide | null;
+  side?: CameraSide | null;
   /** Whether the light is on. Off unless set. Ignored without one. */
   torch?: boolean | null;
   /** How far the camera zooms in, from `1`. Limited to what it can. */
@@ -58,7 +58,7 @@ export interface CameraFailure {
 }
 
 /** Whether the app may use the camera. */
-export type CameraAccess =
+export type CameraPermission =
   /** It may. */
   | 'granted'
   /** The user said no. */
@@ -110,14 +110,14 @@ export type CameraFailureReason =
    * Another app has the camera. It starts again by itself where the
    * system tells when it is free.
    */
-  | 'in-use'
+  | 'busy'
   /** Another failure. */
-  | 'other';
+  | 'failed';
 
 /** Code of a {@link BarcodeScannerError}. */
 export type BarcodeScannerErrorCode =
   /** The picture could not be read. Choose another one. */
-  | 'image-unreadable'
+  | 'unreadable'
   /** The browser cannot read codes, or not these formats. Use another one. */
   | 'unavailable'
   /** The app is not on screen. Return to it, and try again. */
@@ -173,7 +173,7 @@ export interface BarcodeScannerModule {
    * Available on Android, iOS, and Web only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
    */
-  available(): Promise<boolean>;
+  isAvailable(): Promise<boolean>;
 
   /**
    * Asks the user for the camera, and returns the answer.
@@ -185,7 +185,7 @@ export interface BarcodeScannerModule {
    *
    * @throws {BarcodeScannerError}
    */
-  requestPermission(): Promise<CameraAccess>;
+  requestPermission(): Promise<CameraPermission>;
 
   /**
    * Whether the app may use the camera, without asking.
@@ -193,7 +193,7 @@ export interface BarcodeScannerModule {
    * Available on Android, iOS, and Web only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
    */
-  permission(): Promise<CameraAccess>;
+  permission(): Promise<CameraPermission>;
 
   /**
    * The codes in a picture: a `file://` or `content://` URI, or on the

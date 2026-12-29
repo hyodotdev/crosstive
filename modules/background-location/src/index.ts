@@ -4,10 +4,8 @@ import {CrosstiveError, requireModule, type Subscription} from 'crosstive';
 
 /** How to follow the device. */
 export interface TrackingOptions {
-  /** The title of the notification that Android shows while it goes on. */
-  notificationTitle: string;
-  /** Its text. */
-  notificationText?: string | null;
+  /** The notification that Android shows while it goes on. */
+  notificationAndroid: TrackingNotification;
   /** How exact the positions are. `"balanced"` unless set. */
   accuracy?: TrackingAccuracy | null;
   /**
@@ -15,6 +13,14 @@ export interface TrackingOptions {
    * set.
    */
   distance?: number | null;
+}
+
+/** What the user reads while Android tells the app where the device is. */
+export interface TrackingNotification {
+  /** The title. */
+  title: string;
+  /** The text below it. */
+  text?: string | null;
 }
 
 /** Where the device was. */
@@ -35,7 +41,7 @@ export interface TrackedPosition {
    */
   course: number | null;
   /** When the device was there, in milliseconds since 1970. */
-  time: number;
+  at: number;
 }
 
 /** A circle on the map. */
@@ -60,11 +66,11 @@ export interface AreaCrossing {
   /** `true` when it entered, `false` when it left. */
   entered: boolean;
   /** When, in milliseconds since 1970. */
-  time: number;
+  at: number;
 }
 
 /** When the app may read the location. */
-export type BackgroundLocationAccess =
+export type BackgroundLocationPermission =
   /** Always, also when the app is closed. */
   | 'always'
   /** While the app is on screen, and while `start` goes on. */
@@ -88,14 +94,14 @@ export type BackgroundLocationErrorCode =
   /** The user did not allow what the call needs. */
   | 'permission-denied'
   /** `start` was called while the app is not on screen. */
-  | 'not-visible'
+  | 'busy'
   /** Location is turned off, or the device has no source for it. */
   | 'unavailable'
   /**
    * An area is not valid, or there are more than the system takes: 20 on
    * iOS, 100 on Android.
    */
-  | 'invalid-area'
+  | 'invalid-input'
   /** The system reported a failure. */
   | 'failed';
 
@@ -121,7 +127,7 @@ export interface BackgroundLocationModule {
    * Available on Android and iOS only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
    */
-  requestPermission(): Promise<BackgroundLocationAccess>;
+  requestPermission(): Promise<BackgroundLocationPermission>;
 
   /**
    * Returns the access without asking.
@@ -129,7 +135,7 @@ export interface BackgroundLocationModule {
    * Available on Android and iOS only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
    */
-  permission(): Promise<BackgroundLocationAccess>;
+  permission(): Promise<BackgroundLocationPermission>;
 
   /**
    * Follows the device until `stop`, also in the background, and reports it
@@ -157,7 +163,7 @@ export interface BackgroundLocationModule {
    * Available on Android and iOS only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
    */
-  tracking(): Promise<boolean>;
+  isTracking(): Promise<boolean>;
 
   /**
    * The device moved. Listen in a file that `index.js` imports, not in a
@@ -209,7 +215,7 @@ export interface BackgroundLocationModule {
 export const BackgroundLocation: BackgroundLocationModule = requireModule<BackgroundLocationModule>('BackgroundLocation', {BackgroundLocationError}, {
   BackgroundLocationError: {
     "permission-denied": "The user did not allow what the call needs.",
-    "not-visible": "`start` was called while the app is not on screen.",
+    "busy": "`start` was called while the app is not on screen.",
     "unavailable": "Location is turned off, or the device has no source for it.",
   },
 });

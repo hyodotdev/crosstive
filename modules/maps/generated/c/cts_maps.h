@@ -31,9 +31,9 @@ int32_t cts_maps_map_view_view_props(int32_t view_id, const uint8_t *props, size
 
 int32_t cts_maps_map_view_view_drop(int32_t view_id, uint8_t **cts_error, size_t *cts_error_len);
 
-int32_t cts_maps_map_view_view_call_move_to(int32_t view_id, const uint8_t *camera, size_t camera_len, const uint8_t *seconds, size_t seconds_len, uint8_t **cts_error, size_t *cts_error_len);
+int32_t cts_maps_map_view_view_call_move_to(int32_t view_id, const uint8_t *camera, size_t camera_len, const uint8_t *duration_ms, size_t duration_ms_len, uint8_t **cts_error, size_t *cts_error_len);
 
-int32_t cts_maps_map_view_view_call_show_points(int32_t view_id, const uint8_t *points, size_t points_len, const uint8_t *padding, size_t padding_len, const uint8_t *seconds, size_t seconds_len, uint8_t **cts_error, size_t *cts_error_len);
+int32_t cts_maps_map_view_view_call_show_points(int32_t view_id, const uint8_t *points, size_t points_len, const uint8_t *padding, size_t padding_len, const uint8_t *duration_ms, size_t duration_ms_len, uint8_t **cts_error, size_t *cts_error_len);
 
 int32_t cts_maps_map_view_view_event_loaded_subscribe(void *cts_context, void (*cts_emit)(void *context, uint8_t *data, size_t size), uint8_t **cts_error, size_t *cts_error_len);
 void cts_maps_map_view_view_event_loaded_unsubscribe(void *cts_context);

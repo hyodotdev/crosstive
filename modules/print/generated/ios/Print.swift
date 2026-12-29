@@ -101,7 +101,9 @@ public enum PrintError: Error, Equatable, Sendable {
     case unreadable
     /// The page size does not work. Use smaller margins, and sides of 14,400
     /// points at most.
-    case invalidSize
+    ///
+    /// - `message`: Which value, and why.
+    case invalidInput(message: String)
     /// Printing failed. Try again.
     ///
     /// - `message`: What it reported.
@@ -114,7 +116,10 @@ extension PrintError: Wire {
         case 0: self = .unavailable
         case 1: self = .busy
         case 2: self = .unreadable
-        case 3: self = .invalidSize
+        case 3:
+            self = .invalidInput(
+                message: try String(from: &reader)
+            )
         case 4:
             self = .failed(
                 message: try String(from: &reader)
@@ -131,8 +136,9 @@ extension PrintError: Wire {
             UInt32(1).write(to: &writer)
         case .unreadable:
             UInt32(2).write(to: &writer)
-        case .invalidSize:
+        case let .invalidInput(message):
             UInt32(3).write(to: &writer)
+            message.write(to: &writer)
         case let .failed(message):
             UInt32(4).write(to: &writer)
             message.write(to: &writer)

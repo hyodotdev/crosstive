@@ -50,7 +50,7 @@
       "error": "InAppUpdatesError"
     },
     {
-      "name": "progress",
+      "name": "progressed",
       "kind": "event",
       "docs": "Emits when an update that started with the flexible flow is\ndownloaded, canceled, or failed, not while it downloads.",
       "params": [],
@@ -139,7 +139,7 @@
           "docs": "It is ready to install."
         },
         {
-          "name": "Canceled",
+          "name": "Cancelled",
           "docs": "The user canceled it."
         },
         {
@@ -155,7 +155,7 @@
       "docs": "Why an InAppUpdates operation failed.",
       "variants": [
         {
-          "name": "NotVisible",
+          "name": "Busy",
           "docs": "The app is not on screen, so the question cannot be shown."
         },
         {

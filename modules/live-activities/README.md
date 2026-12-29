@@ -15,7 +15,7 @@ export async function followOrder() {
     title: "On the way",
     text: "Mina picked up your order",
     shortText: "8 min",
-    symbol: "bicycle",
+    symbolIOS: "bicycle",
     progress: 0.5,
   });
 }

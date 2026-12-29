@@ -6,7 +6,7 @@ This file holds what is specific to Intents.
 
 - **Nothing asks first whether an app is there.** Since Android 11 the system
   hides other apps, so the question would say no for apps that open fine.
-  Starting is allowed, and fails with `no-app`.
+  Starting is allowed, and fails with `unavailable`.
 - **`openApp`** starts an app that Android hides through
   `getLaunchIntentSenderForPackage`, from Android 13 on, since
   `getLaunchIntentForPackage` finds no hidden app. An implicit intent finds only

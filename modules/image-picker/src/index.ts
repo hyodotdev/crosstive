@@ -2,14 +2,25 @@
 
 import {CrosstiveError, requireModule} from 'crosstive';
 
+/** What the user may choose. */
+export interface PickOptions {
+  /** Photos, videos, or both. `"images"` unless set. */
+  media?: PickedMedia | null;
+  /** The most they may choose, `1` unless set. `0` means no limit. */
+  limit?: number | null;
+}
+
 /** What the camera takes. */
 export interface CaptureOptions {
   /** A photo or a video. `Image` unless set. */
   kind?: AssetKind | null;
-  /** Whether the front camera opens first. Android apps may ignore it. */
-  front?: boolean | null;
-  /** The longest video, in seconds. The system's limit unless set. */
-  maxSeconds?: number | null;
+  /**
+   * The camera that opens first. `"back"` unless set. Android apps may ignore
+   * it.
+   */
+  side?: CameraSide | null;
+  /** The longest video, in milliseconds. The system's limit unless set. */
+  maxDurationMs?: number | null;
 }
 
 /** Width and height of a crop, relative to each other. */
@@ -41,6 +52,13 @@ export interface Asset {
    */
   videoUri: string | null;
 }
+
+/** A camera of the device. */
+export type CameraSide =
+  /** The one that faces away from the user. */
+  | 'back'
+  /** The one that faces the user. */
+  | 'front';
 
 /** What the picker offers. */
 export type PickedMedia =
@@ -90,15 +108,15 @@ export interface ImagePickerModule {
   /**
    * Shows the picker and returns copies of what the user chose, in the
    * order they chose it. The list is empty when they closed the picker.
-   * `limit` is the most they may choose; `0` means no limit. A browser
-   * lists files in its own order, and only those up to `limit` are returned.
+   * A browser lists files in its own order, and only those up to `limit`
+   * are returned.
    *
    * Available on Android, iOS, and Web only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
    *
    * @throws {ImagePickerError}
    */
-  pick(media: PickedMedia, limit: number): Promise<Asset[]>;
+  pick(options?: PickOptions): Promise<Asset[]>;
 
   /**
    * Shows the picker for one photo, then lets the user crop it. Returns

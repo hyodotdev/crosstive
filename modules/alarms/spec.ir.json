@@ -87,7 +87,7 @@
           }
         },
         {
-          "name": "date_ms",
+          "name": "at",
           "type": {
             "kind": "f64"
           }
@@ -99,7 +99,7 @@
       "error": "AlarmsError"
     },
     {
-      "name": "start_timer",
+      "name": "set_timer",
       "kind": "async",
       "docs": "Rings after a while, and shows the time that is left until then on the\nlock screen.",
       "params": [
@@ -111,7 +111,7 @@
           }
         },
         {
-          "name": "seconds",
+          "name": "duration_ms",
           "type": {
             "kind": "f64"
           }
@@ -394,7 +394,7 @@
           "docs": "What it does now."
         },
         {
-          "name": "rings_at_ms",
+          "name": "rings_at",
           "type": {
             "kind": "option",
             "of": {
@@ -516,7 +516,7 @@
           "docs": "This device has no alarms for apps, such as an iPhone before iOS 26."
         },
         {
-          "name": "NotAllowed",
+          "name": "PermissionDenied",
           "docs": "The app may not ring. Call `request_permission` first."
         },
         {
@@ -533,7 +533,7 @@
           ]
         },
         {
-          "name": "NoSuchAlarm",
+          "name": "NotFound",
           "docs": "There is no alarm with this `id` in a state for this."
         },
         {
@@ -541,8 +541,12 @@
           "docs": "The app has as many alarms as the system allows."
         },
         {
-          "name": "SoundUnreadable",
+          "name": "Unreadable",
           "docs": "The sound could not be read."
+        },
+        {
+          "name": "Busy",
+          "docs": "The app is not on screen, where the system asks the user."
         },
         {
           "name": "Failed",

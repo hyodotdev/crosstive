@@ -31,7 +31,7 @@ enum class TranslatorAvailability {
     /** It is being downloaded. */
     DOWNLOADING,
     /** This device cannot translate the two, or cannot translate at all. */
-    UNSUPPORTED,
+    UNAVAILABLE,
 }
 
 /** Why a translation failed. */
@@ -39,13 +39,14 @@ sealed class TranslatorError : Exception() {
     /** The language of the text could not be found. Set `from`. */
     class UnknownLanguage : TranslatorError()
     /** The device cannot translate the two languages. */
-    class UnsupportedLanguages : TranslatorError()
+    class UnsupportedLanguage : TranslatorError()
     /**
      * What is missing could not be downloaded: the user refused, the device is
-     * offline, the app is not on screen, or the browser waits for the user to
-     * press something.
+     * offline, or the browser waits for the user to press something.
      */
     class NotDownloaded : TranslatorError()
+    /** The app is not on screen, where iOS translates. */
+    class Busy : TranslatorError()
     /** This device or browser cannot do it. */
     class Unavailable : TranslatorError()
     /** The system failed. */
@@ -152,17 +153,20 @@ internal fun WireWriter.translatorError(value: TranslatorError) {
         is TranslatorError.UnknownLanguage -> {
             i32(0)
         }
-        is TranslatorError.UnsupportedLanguages -> {
+        is TranslatorError.UnsupportedLanguage -> {
             i32(1)
         }
         is TranslatorError.NotDownloaded -> {
             i32(2)
         }
-        is TranslatorError.Unavailable -> {
+        is TranslatorError.Busy -> {
             i32(3)
         }
-        is TranslatorError.Failed -> {
+        is TranslatorError.Unavailable -> {
             i32(4)
+        }
+        is TranslatorError.Failed -> {
+            i32(5)
             string(value.message)
         }
     }
@@ -170,10 +174,11 @@ internal fun WireWriter.translatorError(value: TranslatorError) {
 
 internal fun WireReader.translatorError(): TranslatorError = when (i32()) {
     0 -> TranslatorError.UnknownLanguage()
-    1 -> TranslatorError.UnsupportedLanguages()
+    1 -> TranslatorError.UnsupportedLanguage()
     2 -> TranslatorError.NotDownloaded()
-    3 -> TranslatorError.Unavailable()
-    4 -> TranslatorError.Failed(
+    3 -> TranslatorError.Busy()
+    4 -> TranslatorError.Unavailable()
+    5 -> TranslatorError.Failed(
         message = string(),
     )
     else -> throw WireException("unknown `TranslatorError` variant")

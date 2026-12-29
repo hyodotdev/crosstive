@@ -37,22 +37,22 @@ internal object LocationBridge {
 
     @JvmStatic
     fun requestPermission(a0: ByteArray, context: Long, done: Long) = calls.launch(context, done) {
-        val value = module.requestPermission(decode(a0) { option { locationPermissionOptions() } }); encode { locationAccess(value) }
+        val value = module.requestPermission(decode(a0) { option { locationPermissionOptions() } }); encode { locationPermission(value) }
     }
 
     @JvmStatic
     fun permission(context: Long, done: Long) = calls.launch(context, done) {
-        val value = module.permission(); encode { locationAccess(value) }
+        val value = module.permission(); encode { locationPermission(value) }
     }
 
     @JvmStatic
-    fun precise(context: Long, done: Long) = calls.launch(context, done) {
-        val value = module.precise(); encode { bool(value) }
+    fun isPrecise(context: Long, done: Long) = calls.launch(context, done) {
+        val value = module.isPrecise(); encode { bool(value) }
     }
 
     @JvmStatic
-    fun servicesEnabled(context: Long, done: Long) = calls.launch(context, done) {
-        val value = module.servicesEnabled(); encode { bool(value) }
+    fun isTurnedOn(context: Long, done: Long) = calls.launch(context, done) {
+        val value = module.isTurnedOn(); encode { bool(value) }
     }
 
     @JvmStatic

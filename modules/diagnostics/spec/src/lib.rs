@@ -63,7 +63,7 @@ pub struct DiagnosticReport {
     /// What went wrong.
     pub kind: DiagnosticKind,
     /// When, in milliseconds since 1970. iOS before 27 tells only the day.
-    pub at_ms: f64,
+    pub at: f64,
     /// The version of the app that had the problem, where the system tells it.
     pub app_version: Option<String>,
     /// What the system says about it, such as the message of an exception.

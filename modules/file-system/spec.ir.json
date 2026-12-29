@@ -274,8 +274,17 @@
           "docs": "The app may not read or write there."
         },
         {
-          "name": "InvalidUri",
-          "docs": "The location is not a `file://` URI or a path."
+          "name": "InvalidInput",
+          "docs": "The location is not a `file://` URI or a path.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "Which value, and why."
+            }
+          ]
         },
         {
           "name": "NotText",

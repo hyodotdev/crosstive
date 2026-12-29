@@ -16,18 +16,18 @@ pub trait Location {
     async fn request_permission(
         &self,
         options: Option<LocationPermissionOptions>,
-    ) -> LocationAccess;
+    ) -> LocationPermission;
 
     /// Returns the access without asking.
-    async fn permission(&self) -> LocationAccess;
+    async fn permission(&self) -> LocationPermission;
 
     /// Whether the app gets the exact position rather than an area of a few
     /// kilometers. The user chooses, also later in the settings.
-    async fn precise(&self) -> bool;
+    async fn is_precise(&self) -> bool;
 
     /// Whether location is turned on for the device. Browsers answer whether
     /// the page may use it at all.
-    async fn services_enabled(&self) -> bool;
+    async fn is_turned_on(&self) -> bool;
 
     /// Finds the device once, which can take half a minute indoors.
     async fn current(&self, options: Option<CurrentOptions>) -> Result<Position, LocationError>;
@@ -80,7 +80,7 @@ pub trait Location {
 
 /// Whether the app may read the location.
 #[crosstive::enumeration]
-pub enum LocationAccess {
+pub enum LocationPermission {
     /// It may.
     Granted,
     /// It may not. The user said no, or closed the question.
@@ -106,7 +106,7 @@ pub struct Position {
     /// known.
     pub course: Option<f64>,
     /// When the device was there, in milliseconds since 1970.
-    pub time: f64,
+    pub at: f64,
 }
 
 /// The parts of an address the system knows.
@@ -133,7 +133,8 @@ pub struct Address {
 pub enum LocationError {
     /// The user did not allow the location.
     PermissionDenied,
-    /// The device could not find its position, or location is off.
+    /// The device could not find its position, location is off, or the device
+    /// has no address lookup.
     Unavailable,
     /// The address lookup could not reach the network, or iOS needed it to
     /// find the position.

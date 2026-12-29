@@ -17,8 +17,8 @@ struct Abi {
 };
 
 struct AiAvailabilityNames {
-  static constexpr const char *names[] = {"available", "downloadable", "downloading", "turned-off", "unsupported"};
-  static constexpr const char *expected = "'available', 'downloadable', 'downloading', 'turned-off', or 'unsupported'";
+  static constexpr const char *names[] = {"available", "downloadable", "downloading", "turned-off", "unavailable"};
+  static constexpr const char *expected = "'available', 'downloadable', 'downloading', 'turned-off', or 'unavailable'";
 };
 using AiAvailabilityCodec = crosstive::PlainEnum<AiAvailabilityNames>;
 
@@ -62,13 +62,13 @@ struct SummarizeOptionsCodec {
 void AiDownloadProgressCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
   auto object = crosstive::asObject(rt, value, what);
   crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "bytes"), w, "bytes");
-  crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "fraction"), w, "fraction");
+  crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "progress"), w, "progress");
 }
 
 jsi::Value AiDownloadProgressCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   jsi::Object object(rt);
   object.setProperty(rt, "bytes", crosstive::Opt<crosstive::F64>::read(rt, r));
-  object.setProperty(rt, "fraction", crosstive::Opt<crosstive::F64>::read(rt, r));
+  object.setProperty(rt, "progress", crosstive::Opt<crosstive::F64>::read(rt, r));
   return object;
 }
 
@@ -139,22 +139,20 @@ struct OnDeviceAiErrorCodec {
       case 3:
         crosstive::throwError(rt, module, "OnDeviceAiError", "cancelled", std::move(fields));
       case 4:
-        crosstive::throwError(rt, module, "OnDeviceAiError", "in-background", std::move(fields));
+        crosstive::throwError(rt, module, "OnDeviceAiError", "too-large", std::move(fields));
       case 5:
-        crosstive::throwError(rt, module, "OnDeviceAiError", "too-long", std::move(fields));
-      case 6:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "OnDeviceAiError", "refused", std::move(fields));
-      case 7:
+      case 6:
         crosstive::throwError(rt, module, "OnDeviceAiError", "unsupported-language", std::move(fields));
-      case 8:
+      case 7:
         crosstive::throwError(rt, module, "OnDeviceAiError", "rate-limited", std::move(fields));
-      case 9:
+      case 8:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "OnDeviceAiError", "invalid-input", std::move(fields));
-      case 10:
+      case 9:
         crosstive::throwError(rt, module, "OnDeviceAiError", "bad-answer", std::move(fields));
-      case 11:
+      case 10:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "OnDeviceAiError", "failed", std::move(fields));
       default:
@@ -163,17 +161,17 @@ struct OnDeviceAiErrorCodec {
   }
 };
 
-using DownloadProgressEvent = crosstive::Event<Abi, AiDownloadProgressCodec>;
-using TextEvent = crosstive::Event<Abi, AiTextCodec>;
+using DownloadProgressedEvent = crosstive::Event<Abi, AiDownloadProgressCodec>;
+using TextChangedEvent = crosstive::Event<Abi, AiTextCodec>;
 
 } // namespace crosstive::generated::on_device_ai
 
 struct CrosstiveOnDeviceAi::Events {
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_WEB
-  crosstive::generated::on_device_ai::DownloadProgressEvent downloadProgress{&cts_on_device_ai_download_progress_subscribe, &cts_on_device_ai_download_progress_unsubscribe};
+  crosstive::generated::on_device_ai::DownloadProgressedEvent downloadProgressed{&cts_on_device_ai_download_progressed_subscribe, &cts_on_device_ai_download_progressed_unsubscribe};
 #endif
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_WEB
-  crosstive::generated::on_device_ai::TextEvent text{&cts_on_device_ai_text_subscribe, &cts_on_device_ai_text_unsubscribe};
+  crosstive::generated::on_device_ai::TextChangedEvent textChanged{&cts_on_device_ai_text_changed_subscribe, &cts_on_device_ai_text_changed_unsubscribe};
 #endif
 };
 
@@ -203,11 +201,11 @@ jsi::Value prepare_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi
 #endif
 }
 
-jsi::Value onDownloadProgress_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+jsi::Value onDownloadProgressed_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_WEB
-  crosstive::requireArgs(rt, count, 1, "OnDeviceAi.onDownloadProgress");
+  crosstive::requireArgs(rt, count, 1, "OnDeviceAi.onDownloadProgressed");
   auto &module = static_cast<CrosstiveOnDeviceAi &>(turboModule);
-  return module.events->downloadProgress.add(rt, module.invoker(), args[0]);
+  return module.events->downloadProgressed.add(rt, module.invoker(), args[0]);
 #else
   return crosstive::silentSubscription(rt);
 #endif
@@ -228,11 +226,11 @@ jsi::Value generate_(jsi::Runtime &rt, react::TurboModule &turboModule, const js
 #endif
 }
 
-jsi::Value onText_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+jsi::Value onTextChanged_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_WEB
-  crosstive::requireArgs(rt, count, 1, "OnDeviceAi.onText");
+  crosstive::requireArgs(rt, count, 1, "OnDeviceAi.onTextChanged");
   auto &module = static_cast<CrosstiveOnDeviceAi &>(turboModule);
-  return module.events->text.add(rt, module.invoker(), args[0]);
+  return module.events->textChanged.add(rt, module.invoker(), args[0]);
 #else
   return crosstive::silentSubscription(rt);
 #endif
@@ -358,9 +356,9 @@ CrosstiveOnDeviceAi::CrosstiveOnDeviceAi(std::shared_ptr<facebook::react::CallIn
 #endif
   methodMap_["availability"] = MethodMetadata{0, crosstive::generated::on_device_ai::availability_};
   methodMap_["prepare"] = MethodMetadata{0, crosstive::generated::on_device_ai::prepare_};
-  methodMap_["onDownloadProgress"] = MethodMetadata{1, crosstive::generated::on_device_ai::onDownloadProgress_};
+  methodMap_["onDownloadProgressed"] = MethodMetadata{1, crosstive::generated::on_device_ai::onDownloadProgressed_};
   methodMap_["generate"] = MethodMetadata{2, crosstive::generated::on_device_ai::generate_};
-  methodMap_["onText"] = MethodMetadata{1, crosstive::generated::on_device_ai::onText_};
+  methodMap_["onTextChanged"] = MethodMetadata{1, crosstive::generated::on_device_ai::onTextChanged_};
   methodMap_["generateJson"] = MethodMetadata{3, crosstive::generated::on_device_ai::generateJson_};
   methodMap_["summarize"] = MethodMetadata{2, crosstive::generated::on_device_ai::summarize_};
   methodMap_["rewrite"] = MethodMetadata{2, crosstive::generated::on_device_ai::rewrite_};

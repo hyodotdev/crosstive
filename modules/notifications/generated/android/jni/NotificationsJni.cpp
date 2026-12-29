@@ -27,7 +27,7 @@ struct Bridge {
   jmethodID setBadge_;
   jmethodID setForegroundPresentation_;
   jmethodID setChannelAndroid_;
-  jmethodID deleteChannelAndroid_;
+  jmethodID removeChannelAndroid_;
   jmethodID receivedSubscribe;
   jmethodID receivedUnsubscribe;
   jmethodID openedSubscribe;
@@ -55,7 +55,7 @@ const Bridge &bridge(JNIEnv *env) {
         env->GetStaticMethodID(cls, "setBadge", "(IJJ)V"),
         env->GetStaticMethodID(cls, "setForegroundPresentation", "([B)V"),
         env->GetStaticMethodID(cls, "setChannelAndroid", "([BJJ)V"),
-        env->GetStaticMethodID(cls, "deleteChannelAndroid", "([BJJ)V"),
+        env->GetStaticMethodID(cls, "removeChannelAndroid", "([BJJ)V"),
         env->GetStaticMethodID(cls, "receivedSubscribe", "(JJ)V"),
         env->GetStaticMethodID(cls, "receivedUnsubscribe", "(J)V"),
         env->GetStaticMethodID(cls, "openedSubscribe", "(JJ)V"),
@@ -241,12 +241,12 @@ void cts_notifications_set_channel_android(const uint8_t *a0, size_t a0_len, voi
   }
 }
 
-void cts_notifications_delete_channel_android(const uint8_t *a0, size_t a0_len, void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
+void cts_notifications_remove_channel_android(const uint8_t *a0, size_t a0_len, void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
   jbyteArray v0 = jni::toBytes(env, a0, a0_len);
-  env->CallStaticVoidMethod(b.cls, b.deleteChannelAndroid_, v0, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  env->CallStaticVoidMethod(b.cls, b.removeChannelAndroid_, v0, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
   // The call only starts the member; a failure here means it never started.
   uint8_t *error = nullptr;
   size_t error_len = 0;
