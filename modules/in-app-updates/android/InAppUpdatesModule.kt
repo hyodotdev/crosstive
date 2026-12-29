@@ -1,6 +1,7 @@
 package io.github.hyodotdev.crosstive.inappupdates
 
 import android.app.Activity
+import android.content.Context
 import com.google.android.gms.tasks.Task
 import com.google.android.play.core.appupdate.AppUpdateInfo
 import com.google.android.play.core.appupdate.AppUpdateManager
@@ -26,10 +27,22 @@ class InAppUpdatesModule : InAppUpdatesSpec {
         AppUpdateManagerFactory.create(Crosstive.applicationContext)
     }
 
+    private val store by lazy {
+        Crosstive.applicationContext.getSharedPreferences("crosstive-in-app-updates", Context.MODE_PRIVATE)
+    }
+
+    /** Whether the update that runs started with the flexible flow, also after the app was closed. */
+    private var isFlexible: Boolean
+        get() = store.getBoolean("flexible", false)
+        set(value) = store.edit().putBoolean("flexible", value).apply()
+
     override suspend fun check(): Update? {
         val info = manager.appUpdateInfo.result()
         val state = when {
             info.installStatus() == InstallStatus.DOWNLOADED -> UpdateState.DOWNLOADED
+
+            // Google Play does not tell which flow it is, and only an immediate one has to go on.
+            info.installStatus() in DOWNLOADING && isFlexible -> UpdateState.DOWNLOADING
 
             info.updateAvailability() == UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS ->
                 UpdateState.INTERRUPTED
@@ -49,10 +62,19 @@ class InAppUpdatesModule : InAppUpdatesSpec {
     override suspend fun start(flow: UpdateFlow): Boolean {
         // The information from a check can start one flow only, so it is asked for again.
         val info = manager.appUpdateInfo.result()
-        return when (ask(info, flow).result()) {
-            Activity.RESULT_OK -> true
-            Activity.RESULT_CANCELED -> false
-            else -> throw InAppUpdatesError.Failed("The update did not start.")
+        val before = isFlexible
+        // First, since an immediate update ends the app before it answers.
+        isFlexible = flow == UpdateFlow.FLEXIBLE
+        var started = false
+        try {
+            val answer = ask(info, flow).result()
+            started = answer == Activity.RESULT_OK
+            if (!started && answer != Activity.RESULT_CANCELED) {
+                throw InAppUpdatesError.Failed("The update did not start.")
+            }
+            return started
+        } finally {
+            if (!started) isFlexible = before
         }
     }
 
@@ -71,13 +93,16 @@ class InAppUpdatesModule : InAppUpdatesSpec {
     }
 
     override fun progressed(): Flow<UpdateProgress> = callbackFlow {
-        val listener = InstallStateUpdatedListener { state ->
-            when (state.installStatus()) {
-                InstallStatus.DOWNLOADED -> trySend(UpdateProgress.DOWNLOADED)
-                InstallStatus.CANCELED -> trySend(UpdateProgress.CANCELLED)
-                InstallStatus.FAILED -> trySend(UpdateProgress.FAILED)
-                else -> Unit
+        val listener = InstallStateUpdatedListener { install ->
+            val state = when (install.installStatus()) {
+                in DOWNLOADING -> UpdateProgressState.DOWNLOADING
+                InstallStatus.DOWNLOADED -> UpdateProgressState.DOWNLOADED
+                InstallStatus.CANCELED -> UpdateProgressState.CANCELLED
+                InstallStatus.FAILED -> UpdateProgressState.FAILED
+                else -> return@InstallStateUpdatedListener
             }
+            val total = install.totalBytesToDownload().takeIf { it > 0 }
+            trySend(UpdateProgress(state, install.bytesDownloaded().toDouble(), total?.toDouble()))
         }
         manager.registerListener(listener)
         awaitClose { manager.unregisterListener(listener) }
@@ -86,5 +111,9 @@ class InAppUpdatesModule : InAppUpdatesSpec {
     private suspend fun <T> Task<T>.result(): T = suspendCancellableCoroutine { continuation ->
         addOnSuccessListener { continuation.resume(it) }
         addOnFailureListener { continuation.resumeWithException(InAppUpdatesError.Failed(it.toString())) }
+    }
+
+    private companion object {
+        val DOWNLOADING = setOf(InstallStatus.PENDING, InstallStatus.DOWNLOADING)
     }
 }

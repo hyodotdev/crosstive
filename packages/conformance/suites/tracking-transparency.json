@@ -2,7 +2,7 @@
   "module": "TrackingTransparency",
   "cases": [
     {
-      "name": "status returns the answer so far",
+      "name": "permission returns the answer so far",
       "platforms": ["ios", "tvos"],
       "steps": [
         {
@@ -14,7 +14,7 @@
       ]
     },
     {
-      "name": "request returns the user's answer",
+      "name": "requestPermission returns the user's answer",
       "platforms": ["ios", "tvos"],
       "needs": ["tracking-answer"],
       "steps": [

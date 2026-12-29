@@ -111,7 +111,7 @@
           "call": "setChannel",
           "args": ["no spaces"],
           "throws": {
-            "code": "not-configured"
+            "code": "invalid-input"
           }
         }
       ]

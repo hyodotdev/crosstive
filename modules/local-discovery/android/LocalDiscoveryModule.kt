@@ -83,7 +83,7 @@ class LocalDiscoveryModule : LocalDiscoverySpec {
             }
         } catch (error: IllegalArgumentException) {
             // Such as a detail that is too long, or a name of one with `=`.
-            throw LocalDiscoveryError.Failed(error.message ?: "Android refused the service.")
+            throw LocalDiscoveryError.InvalidInput(error.message ?: "Android refused the service.")
         }
         if (reloads.cameAfter(call)) stopAnnouncing(service)
         return service

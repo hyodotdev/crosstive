@@ -182,6 +182,10 @@ export async function runConformance(
       // The voices of iOS and Apple TV report every word.
       ...(platform === "ios" || platform === "tvos" ? ["speech-words"] : []),
       ...(platform === "tvos" ? [] : await aiNeeds()),
+      ...(platform !== "web" &&
+      (await MediaLibrary.permission()) === "not-asked"
+        ? ["photos-not-asked"]
+        : []),
       "video-cancel",
       "picture",
       "broken-picture",

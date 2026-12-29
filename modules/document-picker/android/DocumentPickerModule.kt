@@ -64,8 +64,8 @@ class DocumentPickerModule : DocumentPickerSpec {
 
     override suspend fun save(uri: String, options: SaveOptions): Boolean {
         val source = Uri.parse(uri).takeIf { it.scheme == "file" }?.path?.let(::File)
-            ?.takeIf { it.isFile }
-            ?: throw DocumentPickerError.InvalidInput("$uri is not a file:// URI of a file.")
+            ?: throw DocumentPickerError.InvalidInput("$uri is not a file:// URI.")
+        if (!source.isFile || !source.canRead()) throw DocumentPickerError.Unreadable()
         val type = options.mimeType?.let { checkType(it, wildcard = false) }
             ?: typeOf(source.name)
             ?: "application/octet-stream"

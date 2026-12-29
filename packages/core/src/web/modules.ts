@@ -305,16 +305,34 @@ export async function load(
   loaded.set(definition.name, methods);
 }
 
-/** Makes `requireModule` return the module on a server that renders pages. */
+/** What `member` does on a server that waits for no answer of it, or nothing. */
+function skippedOnServer(module: string, member: Member): Method | undefined {
+  switch (member.kind) {
+    case 'unavailable':
+      return unavailable(module, member);
+    case 'event':
+      return () => ({remove() {}});
+    default:
+      return member.returns.pass === 'nothing'
+        ? () => (member.kind === 'async' ? Promise.resolve() : undefined)
+        : undefined;
+  }
+}
+
+/**
+ * Makes `requireModule` return the module on a server that renders pages. The
+ * browser runs the same code again, so only a call that has to answer fails.
+ */
 export function loadOnServer(definition: ModuleDefinition): void {
   const {name} = definition;
   registerViews(name, viewsOf(definition));
-  loaded.set(
-    name,
-    notLoaded(
-      definition,
-      (member) =>
-        `${name}.${member} was called while a server rendered the page, where there is no device. Call it in an effect or an event handler.`,
-    ),
+  const methods = notLoaded(
+    definition,
+    (member) =>
+      `${name}.${member} was called while a server rendered the page, where there is no device. Call it in an effect or an event handler.`,
   );
+  for (const member of definition.members) {
+    methods[member.name] = skippedOnServer(name, member) ?? methods[member.name]!;
+  }
+  loaded.set(name, methods);
 }

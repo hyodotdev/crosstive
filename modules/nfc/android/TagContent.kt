@@ -134,7 +134,7 @@ private fun NewRecord.toNdef(): NdefRecord {
             NdefRecord.createExternal(kind.substringBefore(':'), kind.substringAfter(':', ""), data)
         }
     } catch (error: IllegalArgumentException) {
-        throw NfcError.Failed(error.message ?: "A record is not valid.")
+        throw NfcError.InvalidInput(error.message ?: "A record is not valid.")
     }
 }
 

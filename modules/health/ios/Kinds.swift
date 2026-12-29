@@ -70,7 +70,7 @@ extension HealthKind {
             case .sleep:
                 throw .invalidInput(message: "Sleep has its own calls: `sleep` and `addSleep`.")
             case .workouts:
-                throw .failed(
+                throw .invalidInput(
                     message: "Workouts have their own calls: `workouts` and `addWorkout`.")
             }
         }

@@ -139,6 +139,7 @@ extension PdfError {
     fileprivate var reason: PdfFailureReason {
         switch self {
         case .notFound: .notFound
+        case .network: .network
         case .wrongPassword: .wrongPassword
         case .unavailable: .unavailable
         case .unreadable, .invalidInput, .failed: .unreadable

@@ -24,7 +24,7 @@
         {
           "call": "prepareAndroid",
           "args": ["my-project"],
-          "throws": { "code": "failed" }
+          "throws": { "code": "invalid-input" }
         }
       ]
     },

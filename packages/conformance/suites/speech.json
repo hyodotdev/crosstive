@@ -144,7 +144,7 @@
             }
           ],
           "throws": {
-            "code": "not-found"
+            "code": "unsupported-language"
           }
         },
         {

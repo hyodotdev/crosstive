@@ -72,6 +72,7 @@ class MediaLibraryModule : MediaLibrarySpec {
     override suspend fun requestPermission(): MediaLibraryPermission {
         when (access) {
             MediaLibraryPermission.DENIED, MediaLibraryPermission.NOT_ASKED -> {
+                requireScreen()
                 // Android 14 adds "Select photos".
                 val selected = Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED
                     .takeIf { Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE }
@@ -124,7 +125,7 @@ class MediaLibraryModule : MediaLibrarySpec {
         val id: String,
         val width: UInt,
         val height: UInt,
-        val createdAt: Double,
+        val createdAt: Double?,
         val durationMs: Double
     )
 
@@ -164,7 +165,7 @@ class MediaLibraryModule : MediaLibrarySpec {
                     id = number(MediaStore.MediaColumns._ID).toString(),
                     width = if (turned) height else width,
                     height = if (turned) width else height,
-                    createdAt = (if (taken > 0) taken else added * 1000).toDouble(),
+                    createdAt = (if (taken > 0) taken else added * 1000).takeIf { it > 0 }?.toDouble(),
                     durationMs = number(MediaStore.MediaColumns.DURATION).toDouble()
                 )
             }
@@ -207,6 +208,10 @@ class MediaLibraryModule : MediaLibrarySpec {
                 write(decode(item, longer), file)
             } catch (missing: FileNotFoundException) {
                 throw MediaLibraryError.NotFound()
+            } catch (error: ImageDecoder.DecodeException) {
+                throw MediaLibraryError.Unreadable()
+            } catch (error: MediaLibraryError) {
+                throw error
             } catch (error: Exception) {
                 throw MediaLibraryError.Failed(error.message ?: "The file could not be read.")
             }
@@ -222,9 +227,7 @@ class MediaLibraryModule : MediaLibrarySpec {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 insertWithFreeName(media, options.album)
             } else {
-                if (!Crosstive.requestPermissions(Manifest.permission.WRITE_EXTERNAL_STORAGE)) {
-                    throw MediaLibraryError.PermissionDenied()
-                }
+                requireWriting()
                 copyAndScan(media, options.album)
             }
         } catch (error: IOException) {
@@ -332,9 +335,7 @@ class MediaLibraryModule : MediaLibrarySpec {
                 Build.VERSION.SDK_INT == Build.VERSION_CODES.Q -> items.all { removeAsking(it) }
 
                 else -> {
-                    if (!Crosstive.requestPermissions(Manifest.permission.WRITE_EXTERNAL_STORAGE)) {
-                        throw MediaLibraryError.PermissionDenied()
-                    }
+                    requireWriting()
                     // Android would drop such a photo from the library and leave its file on the card.
                     if (!items.all(::isOnDevice)) {
                         throw MediaLibraryError.Failed("Before Android 10 no app may delete from an SD card.")
@@ -455,7 +456,10 @@ class MediaLibraryModule : MediaLibrarySpec {
         val video = MediaMetadataRetriever()
         try {
             video.setDataSource(context, uri)
-            return video.frameAtTime ?: throw IOException("The video has no picture that can be read.")
+            return video.frameAtTime ?: throw MediaLibraryError.Unreadable()
+        } catch (_: RuntimeException) {
+            // A damaged file.
+            throw MediaLibraryError.Unreadable()
         } finally {
             video.release()
         }
@@ -483,8 +487,25 @@ class MediaLibraryModule : MediaLibrarySpec {
             ?.use { if (it.moveToFirst()) it.getInt(0) else 0 } ?: 0
     }
 
+    /** Before Android 10 the app asks to write, too. */
+    private suspend fun requireWriting() {
+        val permission = Manifest.permission.WRITE_EXTERNAL_STORAGE
+        if (isGranted(permission)) return
+        requireScreen()
+        if (!Crosstive.requestPermissions(permission)) throw MediaLibraryError.PermissionDenied()
+    }
+
+    private fun requireScreen() {
+        if (!Crosstive.canAskPermissions) throw MediaLibraryError.Busy()
+    }
+
     private fun requireAccess() {
-        if (access == MediaLibraryPermission.DENIED) throw MediaLibraryError.PermissionDenied()
+        when (access) {
+            MediaLibraryPermission.GRANTED, MediaLibraryPermission.LIMITED -> Unit
+
+            MediaLibraryPermission.DENIED, MediaLibraryPermission.NOT_ASKED ->
+                throw MediaLibraryError.PermissionDenied()
+        }
     }
 
     private companion object {

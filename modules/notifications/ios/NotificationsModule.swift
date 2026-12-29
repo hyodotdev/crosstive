@@ -102,6 +102,10 @@ final class NotificationsModule: NotificationsSpec, @unchecked Sendable {
         switch await Self.deviceToken() {
         case .success(let token):
             return token.map { String(format: "%02x", $0) }.joined()
+        case .failure(is TokenRequest.NoAnswer):
+            throw .timedOut
+        case .failure(let error) where AppEvents.isWithoutPushEntitlement(error):
+            throw .notConfigured
         case .failure(let error):
             throw .unavailable(message: error.localizedDescription)
         }
@@ -287,9 +291,7 @@ final class NotificationsModule: NotificationsSpec, @unchecked Sendable {
 /// One wait for the device token.
 @MainActor
 private final class TokenRequest {
-    private struct NoAnswer: LocalizedError {
-        var errorDescription: String? { "iOS did not answer, such as without a network." }
-    }
+    struct NoAnswer: Error {}
 
     private var continuation: CheckedContinuation<Result<Data, any Error>, Never>?
     private var subscription: AppEvents.Subscription?

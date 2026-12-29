@@ -38,7 +38,15 @@
           "args": [[13, 16, 18]],
           "returns": {
             "atLeast": { "$type": "number" },
-            "limitsCommunication": { "$type": "boolean" }
+            "under": { "$oneOf": [{ "$type": "number" }, null] },
+            "source": { "$oneOf": [{ "$type": "string" }, null] },
+            "changeApprovalAndroid": {
+              "$oneOf": [{ "$type": "string" }, null]
+            },
+            "installIdAndroid": { "$oneOf": [{ "$type": "string" }, null] },
+            "limitsCommunicationIOS": {
+              "$oneOf": [{ "$type": "boolean" }, null]
+            }
           }
         }
       ]

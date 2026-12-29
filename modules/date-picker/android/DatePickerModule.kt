@@ -9,6 +9,11 @@ import android.content.Context
 import android.content.DialogInterface
 import android.os.Bundle
 import android.text.format.DateFormat
+import android.view.ViewGroup
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.widget.LinearLayout
+import android.widget.TextView
 import io.github.hyodotdev.crosstive.Crosstive
 import kotlin.coroutines.resume
 import kotlinx.coroutines.Dispatchers
@@ -72,7 +77,7 @@ class DatePickerModule : DatePickerSpec {
         context: Context,
         setup: PickerSetup,
         options: PickOptions
-    ) = ask(activity) { chose ->
+    ) = ask(activity, options.title) { chose ->
         val shown = setup.value
         DatePickerDialog(
             context,
@@ -93,7 +98,7 @@ class DatePickerModule : DatePickerSpec {
         shown: DateText,
         hour24: Boolean,
         options: PickOptions
-    ) = ask(activity) { chose ->
+    ) = ask(activity, options.title) { chose ->
         TimePickerDialog(
             context,
             0,
@@ -109,6 +114,7 @@ class DatePickerModule : DatePickerSpec {
         dialog: T,
         options: PickOptions
     ) where T : AlertDialog, T : DialogInterface.OnClickListener {
+        // What a screen reader calls the dialog.
         options.title?.let(dialog::setTitle)
         options.confirmText?.let { dialog.setButton(DialogInterface.BUTTON_POSITIVE, it, dialog) }
         options.cancelText?.let { dialog.setButton(DialogInterface.BUTTON_NEGATIVE, it, dialog) }
@@ -119,7 +125,11 @@ class DatePickerModule : DatePickerSpec {
      * outside, a reload of the JavaScript, or the end of [activity]. Returns what it chose, or
      * `null`.
      */
-    private suspend fun ask(activity: Activity, build: ((DateText) -> Unit) -> AlertDialog): DateText? {
+    private suspend fun ask(
+        activity: Activity,
+        title: String?,
+        build: ((DateText) -> Unit) -> AlertDialog
+    ): DateText? {
         if (activity.isFinishing || activity.isDestroyed) return null
         return suspendCancellableCoroutine { continuation ->
             var chosen: DateText? = null
@@ -135,7 +145,27 @@ class DatePickerModule : DatePickerSpec {
             continuation.invokeOnCancellation { shown.dismiss() }
             dialog = shown
             shown.show()
+            title?.let { showTitle(shown, it) }
         }
+    }
+
+    /** Android's own style of these dialogs hides their title, so it goes above the picker. */
+    private fun showTitle(dialog: AlertDialog, title: String) {
+        val frame = dialog.findViewById<ViewGroup>(android.R.id.custom) ?: return
+        val picker = frame.getChildAt(0) ?: return
+        val context = dialog.context
+        val side = (24 * context.resources.displayMetrics.density).toInt()
+        val heading = TextView(context).apply {
+            setTextAppearance(android.R.style.TextAppearance_Material_Title)
+            setPadding(side, side * 2 / 3, side, side * 2 / 3)
+            text = title
+        }
+        frame.removeView(picker)
+        val column = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        column.addView(heading)
+        // The picker gives way where the screen is low.
+        column.addView(picker, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, 1f))
+        frame.addView(column)
     }
 
     /** Closes [dialog] when [activity] ends, which would otherwise take its window without a word. */

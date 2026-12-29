@@ -100,7 +100,9 @@ impl FileSystem for Implementation {
             .modified()
             .ok()
             .and_then(|time| time.duration_since(UNIX_EPOCH).ok())
-            .map_or(0.0, |since| since.as_secs_f64() * 1000.0);
+            // A browser keeps no time for a directory.
+            .filter(|since| !since.is_zero())
+            .map(|since| since.as_secs_f64() * 1000.0);
         Ok(Some(FileInfo {
             is_directory: metadata.is_dir(),
             size: if metadata.is_dir() {

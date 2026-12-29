@@ -7,7 +7,7 @@ use std::pin::pin;
 use std::task::{Context as TaskContext, Poll, Waker};
 
 use crosstive::{Context, Create};
-use crosstive_conformance::{Outcome, Value, bigint, json, string_arg};
+use crosstive_conformance::{Outcome, Value, json, string_arg};
 use crosstive_kv::Implementation;
 use crosstive_kv::spec::{Kv, KvError};
 
@@ -36,7 +36,7 @@ fn call(kv: &Implementation, member: &str, args: &[Value]) -> Outcome {
         "clear" => kv.clear().map(|()| Value::Null),
         "compact" => ready(kv.compact()).map(|report| {
             json!({
-                "freedBytes": bigint(report.freed_bytes),
+                "freedBytes": report.freed_bytes as u64,
                 "liveKeys": report.live_keys,
             })
         }),

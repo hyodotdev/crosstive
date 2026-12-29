@@ -79,7 +79,7 @@ export function WaterWidget() {
 
   useEffect(() => {
     // At midnight the widget starts again by itself.
-    const nextDay = faces(0).map((face) => ({ ...face, fromMs: tomorrow() }));
+    const nextDay = faces(0).map((face) => ({ ...face, from: tomorrow() }));
     attempt(() => Widgets.show("Water", [...faces(glasses), ...nextDay]));
   }, [attempt, glasses]);
 

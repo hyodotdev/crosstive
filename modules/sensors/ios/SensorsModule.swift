@@ -73,7 +73,7 @@ final class SensorsModule: SensorsSpec {
 
     func stepsBetweenIOS(from: Double, to: Double) async throws(SensorsError) -> UInt32 {
         guard from.isFinite, to.isFinite, from <= to else {
-            throw .invalidInput(message: "`from` is after `to`.")
+            throw .invalidInput(message: "`from` is after `to`, or one is not a time.")
         }
         guard CMPedometer.isStepCountingAvailable() else { throw .unavailable }
         guard CMPedometer.authorizationStatus() == .authorized else { throw .permissionDenied }

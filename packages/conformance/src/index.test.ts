@@ -15,7 +15,7 @@ function memoryKv() {
     remove: (key: string) => entries.delete(key),
     keys: () => [...entries.keys()],
     clear: () => entries.clear(),
-    compact: async () => ({ freedBytes: 0n, liveKeys: entries.size }),
+    compact: async () => ({ freedBytes: 0, liveKeys: entries.size }),
   };
 }
 

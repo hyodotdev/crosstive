@@ -40,7 +40,7 @@
           "call": "subscribe",
           "args": ["not a topic!"],
           "throws": {
-            "code": "failed"
+            "code": "invalid-input"
           }
         }
       ]
@@ -62,7 +62,7 @@
       ]
     },
     {
-      "name": "message reports a data message sent to a topic",
+      "name": "received reports a data message sent to a topic",
       "platforms": ["android", "ios"],
       "needs": ["firebase", "fcm-message"],
       "steps": [

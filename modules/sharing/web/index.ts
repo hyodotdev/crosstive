@@ -1,18 +1,18 @@
 // The Sharing module on the web: the Web Share API.
 
-import {moduleError} from 'crosstive/src/web';
+import { moduleError } from "crosstive/src/web";
 
-import type {ShareContent, ShareResult} from '../src';
+import type { ShareContent, ShareResult } from "../src";
 
 const error = (code: string, fields: Record<string, unknown> = {}) =>
-  moduleError('Sharing', 'SharingError', code, fields);
+  moduleError("Sharing", "SharingError", code, fields);
 
 /** Extensions for types whose subtype is not one. */
 const EXTENSIONS: Record<string, string> = {
-  'image/jpeg': 'jpg',
-  'image/svg+xml': 'svg',
-  'text/plain': 'txt',
-  'video/quicktime': 'mov',
+  "image/jpeg": "jpg",
+  "image/svg+xml": "svg",
+  "text/plain": "txt",
+  "video/quicktime": "mov",
 };
 
 let open = false;
@@ -22,29 +22,34 @@ const MIME_TYPE = /^[a-z0-9][a-z0-9!#$&^_.+-]*\/[a-z0-9][a-z0-9!#$&^_.+-]*$/;
 
 /** A file's name: the last segment of an `https:` URL, or `file`, with an extension from the type. */
 function name(uri: string, type: string): string {
-  const {protocol, pathname} = new URL(uri);
-  const last = decodeURIComponent(pathname.split('/').pop() ?? '');
-  const base = (protocol === 'https:' || protocol === 'http:') && last !== '' ? last : 'file';
-  if (base.includes('.')) {
+  const { protocol, pathname } = new URL(uri);
+  const last = decodeURIComponent(pathname.split("/").pop() ?? "");
+  const base =
+    (protocol === "https:" || protocol === "http:") && last !== ""
+      ? last
+      : "file";
+  if (base.includes(".")) {
     return base;
   }
-  const [kind = '', subtype = 'bin'] = type.split(';')[0].split('/');
+  const [kind = "", subtype = "bin"] = type.split(";")[0].split("/");
   return `${base}.${EXTENSIONS[`${kind}/${subtype}`] ?? subtype}`;
 }
 
-/** What `navigator.share` takes; rejects with `invalid-content` when the content cannot be read. */
+/** What `navigator.share` takes; rejects when the content is wrong. */
 async function shareData(content: ShareContent): Promise<ShareData> {
   const text = content.text || undefined;
   const url = content.url || undefined;
   const mimeType = content.mimeType?.toLowerCase() || undefined;
   if (mimeType !== undefined && !MIME_TYPE.test(mimeType)) {
-    throw error('invalid-input', {message: `\`mimeType\` is not a MIME type: ${mimeType}`});
+    throw error("invalid-input", {
+      message: `\`mimeType\` is not a MIME type: ${mimeType}`,
+    });
   }
   if (url !== undefined) {
     try {
       new URL(url);
     } catch {
-      throw error('invalid-input', {
+      throw error("invalid-input", {
         message: `\`url\` is not a URL: ${url}`,
       });
     }
@@ -58,20 +63,22 @@ async function shareData(content: ShareContent): Promise<ShareData> {
         }
         const blob = await response.blob();
         // A server or a `Blob` that does not know the type leaves it empty or generic.
-        const known = blob.type !== '' && blob.type !== 'application/octet-stream';
+        const known =
+          blob.type !== "" && blob.type !== "application/octet-stream";
         const type = known ? blob.type : (mimeType ?? blob.type);
-        return new File([blob], name(uri, type), {type});
+        return new File([blob], name(uri, type), { type });
       } catch (thrown) {
-        const reason = thrown instanceof Error ? thrown.message : String(thrown);
-        throw error('invalid-input', {
+        const reason =
+          thrown instanceof Error ? thrown.message : String(thrown);
+        throw error("unreadable", {
           message: `${uri} could not be read: ${reason}`,
         });
       }
     }),
   );
   if (text === undefined && url === undefined && files.length === 0) {
-    throw error('invalid-input', {
-      message: 'Set `text`, `url`, or `files`.',
+    throw error("invalid-input", {
+      message: "Set `text`, `url`, or `files`.",
     });
   }
   return {
@@ -84,10 +91,10 @@ async function shareData(content: ShareContent): Promise<ShareData> {
 
 /** Whether this browser shares the data; one without `canShare` shares no files. */
 function supported(data: ShareData): boolean {
-  if (typeof navigator.share !== 'function') {
+  if (typeof navigator.share !== "function") {
     return false;
   }
-  return typeof navigator.canShare === 'function'
+  return typeof navigator.canShare === "function"
     ? navigator.canShare(data)
     : data.files === undefined;
 }
@@ -95,32 +102,31 @@ function supported(data: ShareData): boolean {
 export async function share(content: ShareContent): Promise<ShareResult> {
   const data = await shareData(content);
   if (!supported(data)) {
-    throw error('unavailable');
+    throw error("unavailable");
   }
   if (open) {
-    throw error('busy');
+    throw error("busy");
   }
   open = true;
   try {
     await navigator.share(data);
-    return {completed: true, target: null};
+    return { completed: true, target: null };
   } catch (thrown) {
     if (thrown instanceof DOMException) {
       switch (thrown.name) {
-        case 'AbortError':
-          return {completed: false, target: null};
-        case 'InvalidStateError':
-          throw error('busy');
-        case 'NotAllowedError':
-          throw error('failed', {
-            message: `The browser shares only right after a tap or a key press: ${thrown.message}`,
-          });
+        case "AbortError":
+          return { completed: false, target: null };
+        case "InvalidStateError":
+          throw error("busy");
+        case "NotAllowedError":
+          // It shares only right after a tap or a key press.
+          throw error("unavailable");
       }
     }
     if (thrown instanceof TypeError) {
-      throw error('invalid-input', {message: thrown.message});
+      throw error("invalid-input", { message: thrown.message });
     }
-    throw error('failed', {
+    throw error("failed", {
       message: thrown instanceof Error ? thrown.message : String(thrown),
     });
   } finally {

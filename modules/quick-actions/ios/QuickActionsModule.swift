@@ -26,7 +26,7 @@ final class QuickActionsModule: QuickActionsSpec {
             UIApplicationShortcutItem(
                 type: action.id, localizedTitle: action.title,
                 localizedSubtitle: action.subtitle,
-                icon: action.iconIOS.map { UIApplicationShortcutIcon(systemImageName: $0) },
+                icon: action.symbolIOS.map { UIApplicationShortcutIcon(systemImageName: $0) },
                 userInfo: action.data as [String: any NSSecureCoding]?)
         }
     }

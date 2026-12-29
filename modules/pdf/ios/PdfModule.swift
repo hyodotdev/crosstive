@@ -67,7 +67,7 @@ final class PdfModule: PdfSpec {
 enum PdfFile {
     /// The open and unlocked file.
     static func open(_ uri: String, password: String?) async throws(PdfError) -> PDFDocument {
-        guard let url = URL(string: uri), let data = await read(url) else { throw .notFound }
+        guard let url = URL(string: uri), let data = try await read(url) else { throw .notFound }
         guard let document = PDFDocument(data: data) else { throw .unreadable }
         if document.isLocked, !document.unlock(withPassword: password ?? "") {
             throw .wrongPassword
@@ -77,11 +77,12 @@ enum PdfFile {
     }
 
     /// The file, of which only the parts that are used take up memory.
-    private static func read(_ url: URL) async -> Data? {
+    private static func read(_ url: URL) async throws(PdfError) -> Data? {
         if url.isFileURL { return try? Data(contentsOf: url, options: .alwaysMapped) }
+        guard url.scheme?.lowercased().hasPrefix("http") == true else { return nil }
         guard let (file, response) = try? await URLSession.shared.download(from: url),
             let status = (response as? HTTPURLResponse)?.statusCode
-        else { return nil }
+        else { throw .network }
         // The mapped file lasts as long as the data.
         defer { try? FileManager.default.removeItem(at: file) }
         return 200..<300 ~= status ? try? Data(contentsOf: file, options: .alwaysMapped) : nil

@@ -118,6 +118,6 @@ private func isLink(_ text: String?) -> Bool {
 
 extension String {
     fileprivate func wholeMatch(of pattern: String) -> Bool {
-        range(of: "^\(pattern)$", options: .regularExpression) != nil
+        range(of: "^\(pattern)\\z", options: .regularExpression) != nil
     }
 }

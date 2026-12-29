@@ -112,9 +112,9 @@ fn compact_drops_stale_records_and_keeps_values() {
     let report = ready(kv.compact()).unwrap();
     let after = fs::metadata(log(&directory)).unwrap().len();
     assert_eq!(report.live_keys, 1);
-    assert_eq!(report.freed_bytes, before - after);
-    assert!(report.freed_bytes > 0);
-    assert_eq!(ready(kv.compact()).unwrap().freed_bytes, 0);
+    assert_eq!(report.freed_bytes, (before - after) as f64);
+    assert!(report.freed_bytes > 0.0);
+    assert_eq!(ready(kv.compact()).unwrap().freed_bytes, 0.0);
 
     kv.set("after".into(), "1".into()).unwrap();
     drop(kv);

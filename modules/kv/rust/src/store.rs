@@ -168,7 +168,7 @@ impl Store {
         })?;
 
         let size = data.len() as u64;
-        let freed_bytes = self.size.saturating_sub(size);
+        let freed_bytes = self.size.saturating_sub(size) as f64;
         self.size = size;
         Ok(CompactReport {
             freed_bytes,

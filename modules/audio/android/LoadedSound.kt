@@ -48,7 +48,7 @@ internal class LoadedSound(context: Context, val id: UInt, tracks: List<Track>, 
         fun failed(failure: PlaybackFailure)
     }
 
-    private val ready = CompletableDeferred<String?>()
+    private val ready = CompletableDeferred<AudioError?>()
     private var failure: String? = null
     private var last: PlaybackStatus? = null
 
@@ -76,13 +76,13 @@ internal class LoadedSound(context: Context, val id: UInt, tracks: List<Track>, 
                 .setTitle(title ?: context.applicationInfo.loadLabel(context.packageManager))
                 .setArtist(artist)
                 .setAlbumTitle(album)
-                .setArtworkUri(artwork?.let { Crosstive.uri(it, "drawable") })
+                .setArtworkUri(artworkUri?.let { Crosstive.uri(it, "drawable") })
                 .build()
         )
         .build()
 
     /** Returns once the first track can play, or why it cannot. */
-    suspend fun open(): String? = ready.await()
+    suspend fun open(): AudioError? = ready.await()
 
     val isPlayable get() = failure == null
 
@@ -232,7 +232,13 @@ internal class LoadedSound(context: Context, val id: UInt, tracks: List<Track>, 
 
     override fun onPlayerError(error: PlaybackException) {
         val message = "${error.errorCodeName}: ${error.cause?.message ?: error.message}"
-        if (ready.complete(message)) return
+        val problem = when (error.errorCode) {
+            PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
+            PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT -> AudioError.Network(message)
+
+            else -> AudioError.Unreadable(message)
+        }
+        if (ready.complete(problem)) return
         failure = message
         player.pause()
         report()

@@ -15,7 +15,7 @@ final class StoreReviewModule: StoreReviewSpec {
         guard let id = options.appStoreIdIOS, !id.isEmpty,
             id.allSatisfy({ ("0"..."9").contains($0) }),
             let url = URL(string: "https://apps.apple.com/app/id\(id)\(form)")
-        else { throw .unavailable }
+        else { throw .invalidInput(message: "`appStoreIdIOS` is missing or not a number.") }
         guard let opened = await Self.open(url) else { throw .busy }
         guard opened else { throw .unavailable }
     }

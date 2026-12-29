@@ -8,6 +8,7 @@ use std::path::Path;
 use serde_json::{Map, Value, json};
 
 use crate::cli::Invocation;
+use crate::commands::create::running_package_manager;
 use crate::config;
 use crate::output::{Failure, Outcome};
 use crate::registry;
@@ -303,7 +304,7 @@ fn next_steps(root: &Path, macos: bool) -> Vec<String> {
 }
 
 /// The package manager whose lockfile is nearest, in the app or, for an app
-/// in a workspace, above it; npm without one.
+/// in a workspace, above it; before the first install the one that runs this process.
 fn package_manager(root: &Path) -> &'static str {
     const LOCKFILES: [(&str, &str); 5] = [
         ("bun.lock", "bun"),
@@ -312,9 +313,7 @@ fn package_manager(root: &Path) -> &'static str {
         ("yarn.lock", "yarn"),
         ("package-lock.json", "npm"),
     ];
-    let Ok(start) = root.canonicalize() else {
-        return "npm";
-    };
+    let start = root.canonicalize().unwrap_or_default();
     start
         .ancestors()
         .find_map(|directory| {
@@ -322,7 +321,9 @@ fn package_manager(root: &Path) -> &'static str {
                 .iter()
                 .find(|(lockfile, _)| directory.join(lockfile).is_file())
         })
-        .map_or("npm", |(_, manager)| manager)
+        .map(|(_, manager)| *manager)
+        .or_else(running_package_manager)
+        .unwrap_or("npm")
 }
 
 /// `text` with `package` set to `version` in its top-level `table`, sorted as

@@ -118,8 +118,8 @@ class ComposerModule : ComposerSpec {
                 throw ComposerError.InvalidInput("$value is not a file:// URI.")
             }
             val file = File(path)
-            if (!file.isFile) throw ComposerError.InvalidInput("$value is not a file.")
-            if (!file.canRead()) throw ComposerError.InvalidInput("$value cannot be read.")
+            if (!file.isFile) throw ComposerError.Unreadable("$value is not a file.")
+            if (!file.canRead()) throw ComposerError.Unreadable("$value cannot be read.")
             file
         }
     }

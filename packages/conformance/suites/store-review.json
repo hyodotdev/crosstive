@@ -21,20 +21,20 @@
       ]
     },
     {
-      "name": "openStorePage without an App Store ID is unavailable",
+      "name": "openStorePage rejects a missing App Store ID",
       "platforms": ["ios"],
       "steps": [
         {
           "call": "openStorePage",
           "args": [{}],
           "throws": {
-            "code": "unavailable"
+            "code": "invalid-input"
           }
         }
       ]
     },
     {
-      "name": "openStorePage with an App Store ID that is not a number is unavailable",
+      "name": "openStorePage rejects an App Store ID that is not a number",
       "platforms": ["ios"],
       "steps": [
         {
@@ -46,7 +46,7 @@
             }
           ],
           "throws": {
-            "code": "unavailable"
+            "code": "invalid-input"
           }
         }
       ]

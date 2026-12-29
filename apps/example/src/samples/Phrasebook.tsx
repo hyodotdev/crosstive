@@ -1,7 +1,11 @@
 import { useRef, useState } from "react";
 import { StyleSheet } from "react-native";
 
-import { Translator, TranslatorError } from "@crosstive/translator";
+import {
+  Translator,
+  TranslatorError,
+  type TranslatorErrorCode,
+} from "@crosstive/translator";
 
 import { platform } from "../platform";
 import { Button, Card, Field, Label, Screen, Segmented } from "../ui";
@@ -15,9 +19,9 @@ const LANGUAGES = {
 
 type Language = keyof typeof LANGUAGES;
 
-const messages: Partial<Record<string, string>> = {
+const messages: Partial<Record<TranslatorErrorCode, string>> = {
   "unknown-language": "Write a little more, so that its language can be told.",
-  "unsupported-languages": "These two languages cannot be translated here.",
+  "unsupported-language": "These two languages cannot be translated here.",
   "not-downloaded": "The language is not on this device yet. Try again online.",
   unavailable: "This device or browser has no translator.",
 };

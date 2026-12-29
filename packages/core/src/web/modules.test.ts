@@ -5,7 +5,7 @@ import * as c from './codecs';
 
 // Bun cannot read React Native's Flow types, and nothing here draws.
 mock.module('react-native', () => ({View: null, StyleSheet: null, Appearance: null, Dimensions: null}));
-const {allArgs, load, loadedModule} = await import('./modules');
+const {allArgs, load, loadedModule, loadOnServer} = await import('./modules');
 
 const Options = c.record([
   ['title', () => c.option(c.string)],
@@ -68,4 +68,28 @@ test('a call begins at once, so a stop right after it comes later', async () => 
   expect(calls).toEqual(['listen', 'stop']);
   // What it throws at once is still an answer of the promise.
   expect(module.refuse()).rejects.toThrow('no');
+});
+
+test('a server skips what gives nothing back, and fails what has to answer', async () => {
+  const call = {symbol: '', params: [], error: null};
+  loadOnServer({
+    kind: 'platform',
+    name: 'Served',
+    implementation: {},
+    members: [
+      {...call, kind: 'sync', name: 'keep', returns: c.unit},
+      {...call, kind: 'async', name: 'send', returns: c.unit},
+      {...call, kind: 'sync', name: 'read', returns: c.string},
+      {...call, kind: 'async', name: 'ask', returns: c.string},
+      {kind: 'event', name: 'onOpened', symbol: '', payload: c.string},
+      {kind: 'unavailable', name: 'idAndroid', call: 'sync'},
+    ],
+  });
+  const served = loadedModule('Served') as Record<string, (...args: unknown[]) => unknown>;
+  expect(served.keep!()).toBeUndefined();
+  expect(await served.send!()).toBeUndefined();
+  expect(served.idAndroid!()).toBeNull();
+  (served.onOpened!(() => {}) as {remove(): void}).remove();
+  expect(() => served.read!()).toThrow('Served.read was called while a server rendered the page');
+  await expect(served.ask!()).rejects.toMatchObject({code: 'unavailable'});
 });

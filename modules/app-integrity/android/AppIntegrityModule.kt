@@ -40,7 +40,7 @@ class AppIntegrityModule : AppIntegritySpec {
 
     override suspend fun prepareAndroid(cloudProjectNumber: String) {
         val project = cloudProjectNumber.toLongOrNull()
-            ?: throw AppIntegrityError.Failed(
+            ?: throw AppIntegrityError.InvalidInput(
                 "`$cloudProjectNumber` is not the number of a Google Cloud project."
             )
         prepare(project)

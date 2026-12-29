@@ -79,7 +79,7 @@ final class PaymentsModule: PaymentsSpec, Sendable {
     }
 
     private static func amount(_ text: String) throws(PaymentsError) -> NSDecimalNumber {
-        guard text.range(of: #"^-?\d+(\.\d+)?$"#, options: .regularExpression) != nil else {
+        guard text.range(of: #"^-?\d+(\.\d+)?\z"#, options: .regularExpression) != nil else {
             throw .invalidInput(message: "`\(text)` is no amount such as `12.50`.")
         }
         return NSDecimalNumber(string: text, locale: Locale(identifier: "en_US_POSIX"))

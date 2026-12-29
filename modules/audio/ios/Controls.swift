@@ -104,7 +104,7 @@ final class Controls: @unchecked Sendable {
         ]
         info[MPMediaItemPropertyArtist] = track.artist
         info[MPMediaItemPropertyAlbumTitle] = track.album
-        if let uri = track.artwork {
+        if let uri = track.artworkUri {
             if let known = lock.withLock({ artwork }), known.uri == uri {
                 info[MPMediaItemPropertyArtwork] = known.picture
             } else {

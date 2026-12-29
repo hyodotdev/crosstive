@@ -71,7 +71,7 @@ class AgeRangeModule : AgeRangeSpec {
                 AgeRangeSource.TIER_D -> AgeSource.VERIFIED
                 else -> null
             },
-            limitsCommunication = false,
+            limitsCommunicationIOS = null,
             changeApprovalAndroid = when (significantChangeStatus()) {
                 SignificantChangeStatus.APPROVED -> ChangeApproval.APPROVED
                 SignificantChangeStatus.PENDING -> ChangeApproval.PENDING

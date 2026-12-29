@@ -15,7 +15,7 @@ class AppleAuthenticationModule : AppleAuthenticationSpec {
     private val page = SignInPage()
 
     override suspend fun signIn(options: AppleSignInOptions): AppleCredential? {
-        val setup = options.android ?: throw AppleAuthenticationError.NotConfigured(
+        val setup = options.android ?: throw AppleAuthenticationError.InvalidInput(
             "Android needs `android` in the options of `signIn`: a Services ID, a return URL, and an app URL."
         )
         val appUrl = appUrl(setup)
@@ -43,7 +43,7 @@ class AppleAuthenticationModule : AppleAuthenticationSpec {
 
     /** Checks the setup, where a mistake would otherwise only show on Apple's page or never. */
     private fun appUrl(setup: AppleWebSignIn): Uri {
-        fun wrong(why: String): Nothing = throw AppleAuthenticationError.NotConfigured(why)
+        fun wrong(why: String): Nothing = throw AppleAuthenticationError.InvalidInput(why)
         if (setup.servicesId.isBlank()) wrong("`servicesId` is empty.")
         val back = Uri.parse(setup.returnUrl)
         if (back.scheme != "https" || back.host.isNullOrEmpty() || back.fragment != null) {

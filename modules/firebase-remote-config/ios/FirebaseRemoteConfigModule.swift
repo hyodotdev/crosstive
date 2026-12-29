@@ -24,7 +24,7 @@ final class FirebaseRemoteConfigModule: FirebaseRemoteConfigSpec {
         // Swift also reads words such as `nan`, which Android does not.
         text(key: key)?.trimmingCharacters(in: .whitespacesAndNewlines)
             .range(
-                of: #"^[+-]?([0-9]+\.?[0-9]*|\.[0-9]+)([eE][+-]?[0-9]+)?$"#,
+                of: #"^[+-]?([0-9]+\.?[0-9]*|\.[0-9]+)([eE][+-]?[0-9]+)?\z"#,
                 options: .regularExpression
             )
             .flatMap { _ in text(key: key) }

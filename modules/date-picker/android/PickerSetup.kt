@@ -84,7 +84,7 @@ internal class PickerSetup private constructor(
             val interval = minuteIntervalIOS ?: 1u
             if (interval !in 1u..30u || 60u % interval != 0u) {
                 throw DatePickerError.InvalidInput(
-                    "`minuteInterval` $interval does not divide 60 or is more than 30."
+                    "`minuteIntervalIOS` $interval does not divide 60 or is more than 30."
                 )
             }
             val language = locale?.let { Locale.forLanguageTag(it.replace('_', '-')) }

@@ -5,7 +5,7 @@ struct Recording: Sendable {
     /// The next piece, or `nil` at the end.
     let next: @Sendable () async -> AVAudioPCMBuffer?
 
-    /// Throws `fileUnreadable` for a file that is missing or holds no sound.
+    /// Throws `unreadable` for a file that is missing or holds no sound.
     init(_ url: URL) async throws(SpeechRecognitionError) {
         let asset = AVURLAsset(url: url)
         // What recognizers work with; a higher rate adds nothing to speech.

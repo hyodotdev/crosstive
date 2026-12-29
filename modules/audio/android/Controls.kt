@@ -20,6 +20,7 @@ import androidx.media3.session.MediaSessionService
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import io.github.hyodotdev.crosstive.Crosstive
+import java.text.DecimalFormat
 
 /** Keeps the app and its sound alive in the background while the controls show. */
 @OptIn(UnstableApi::class)
@@ -89,12 +90,12 @@ internal class Controls(private val context: Context, private val mayPlay: () ->
     }
 
     private fun skipButtons(skipMs: Double): List<CommandButton> {
-        val seconds = (skipMs / 1000).toInt()
-        val (back, ahead) = when (seconds) {
-            5 -> CommandButton.ICON_SKIP_BACK_5 to CommandButton.ICON_SKIP_FORWARD_5
-            10 -> CommandButton.ICON_SKIP_BACK_10 to CommandButton.ICON_SKIP_FORWARD_10
-            15 -> CommandButton.ICON_SKIP_BACK_15 to CommandButton.ICON_SKIP_FORWARD_15
-            30 -> CommandButton.ICON_SKIP_BACK_30 to CommandButton.ICON_SKIP_FORWARD_30
+        val seconds = DecimalFormat("0.#").format(skipMs / 1000)
+        val (back, ahead) = when (skipMs) {
+            5_000.0 -> CommandButton.ICON_SKIP_BACK_5 to CommandButton.ICON_SKIP_FORWARD_5
+            10_000.0 -> CommandButton.ICON_SKIP_BACK_10 to CommandButton.ICON_SKIP_FORWARD_10
+            15_000.0 -> CommandButton.ICON_SKIP_BACK_15 to CommandButton.ICON_SKIP_FORWARD_15
+            30_000.0 -> CommandButton.ICON_SKIP_BACK_30 to CommandButton.ICON_SKIP_FORWARD_30
             else -> CommandButton.ICON_SKIP_BACK to CommandButton.ICON_SKIP_FORWARD
         }
         return listOf(

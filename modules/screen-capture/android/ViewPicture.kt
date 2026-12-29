@@ -22,9 +22,8 @@ internal object ViewPicture {
 
     /** The view React Native gave the name `nativeID`, or the app's window without one. Main thread. */
     fun draw(name: String?): Bitmap {
-        val window = Crosstive.currentActivity?.window?.decorView
-        val view = if (name == null) window else find(name, window)
-        if (view == null) throw ScreenCaptureError.NotFound()
+        val window = Crosstive.currentActivity?.window?.decorView ?: throw ScreenCaptureError.Busy()
+        val view = if (name == null) window else find(name, window) ?: throw ScreenCaptureError.NotFound()
         if (view.width < 1 || view.height < 1) throw ScreenCaptureError.Failed("The view has no size.")
         try {
             val drawn = if (

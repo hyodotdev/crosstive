@@ -58,7 +58,7 @@ test("static writes a file for each page and 404.html", () => {
 test("server writes a module that answers requests", () => {
   const { status, files, web } = render(
     "server",
-    `fetch: async (request, template) => new Response(request.url + template)`,
+    `${PAGES} fetch: async (request, template) => new Response(request.url + template)`,
   );
   expect(status).toBe(0);
   expect(files).toEqual(["index.html", "server.mjs"]);
@@ -75,15 +75,18 @@ test("server writes a module that answers requests", () => {
   expect(answer.stdout).toBe("http://a.test/b`${template}`\n");
 });
 
-test("a page that does not render fails the build and is named", () => {
+test.each([
+  ["static", "/settings"],
+  ["server", "/"],
+])("a page of %s that does not render fails the build", (output, url) => {
   const { status, stderr } = render(
-    "static",
+    output,
     `render: async (url) => { throw new Error("Kv.get was called") },
      paths: async () => ["/settings"]`,
   );
   expect(status).toBe(1);
   expect(stderr).toStartWith(
-    "The page /settings did not render.\nError: Kv.get was called",
+    `The page ${url} did not render.\nError: Kv.get was called`,
   );
 });
 

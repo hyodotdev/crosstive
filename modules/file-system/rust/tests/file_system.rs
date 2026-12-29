@@ -54,7 +54,7 @@ fn text_and_bytes_are_read_back() {
     let info = ready(files.info(uri.clone())).unwrap().unwrap();
     assert!(!info.is_directory);
     assert_eq!(info.size, 6.0);
-    assert!(info.modified_at > 1.0e12);
+    assert!(info.modified_at.unwrap() > 1.0e12);
 
     ready(files.write_bytes(uri.clone(), vec![0xff, 0xfe])).unwrap();
     assert_eq!(ready(files.read_bytes(uri.clone())).unwrap(), [0xff, 0xfe]);

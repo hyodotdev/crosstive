@@ -9,6 +9,8 @@ final class Reader: NSObject, NFCTagReaderSessionDelegate, @unchecked Sendable {
     /// What came before anybody waited.
     private var result: Result<NFCTag?, NfcError>?
     private var tag: NFCTag?
+    /// The user or the app closed the sheet.
+    private var isClosed = false
     private let ended: @Sendable (Reader) -> Void
 
     init(_ message: String, ended: @escaping @Sendable (Reader) -> Void) throws(NfcError) {
@@ -36,7 +38,10 @@ final class Reader: NSObject, NFCTagReaderSessionDelegate, @unchecked Sendable {
     func show(_ message: String) { lock.withLock { session }?.alertMessage = message }
 
     func close(_ message: String?, failed: Bool) {
-        let session = lock.withLock { self.session.take() }
+        let session = lock.withLock {
+            isClosed = true
+            return self.session.take()
+        }
         settle(.success(nil))
         guard let session else { return }
         if failed {
@@ -63,9 +68,12 @@ final class Reader: NSObject, NFCTagReaderSessionDelegate, @unchecked Sendable {
     func tagReaderSessionDidBecomeActive(_ session: NFCTagReaderSession) {}
 
     func tagReaderSession(_ session: NFCTagReaderSession, didInvalidateWithError error: any Error) {
-        lock.withLock { self.session = nil }
         let isCancelled =
             (error as? NFCReaderError)?.code == .readerSessionInvalidationErrorUserCanceled
+        lock.withLock {
+            self.session = nil
+            if isCancelled { isClosed = true }
+        }
         settle(isCancelled ? .success(nil) : .failure(NfcError(error)))
         ended(self)
     }
@@ -101,15 +109,23 @@ final class Reader: NSObject, NFCTagReaderSessionDelegate, @unchecked Sendable {
                 technologies: tag.technologies,
                 records: records,
                 writable: status == .readWrite,
-                capacity: UInt32(capacity)
+                capacity: status == .notSupported ? nil : UInt32(capacity)
             )
         } catch {
+            if wasClosed(error) { return nil }
             throw NfcError(error)
         }
     }
 
+    /// Whether the call failed because the user or the app closed the sheet.
+    private func wasClosed(_ error: any Error) -> Bool {
+        (error as? NFCReaderError)?.code == .readerSessionInvalidationErrorUserCanceled
+            || lock.withLock { isClosed }
+    }
+
+    /// `false` when the user or the app closed the sheet.
     func write(_ message: NFCNDEFMessage, on description: NfcTag, locks: Bool)
-        async throws(NfcError)
+        async throws(NfcError) -> Bool
     {
         guard let content = lock.withLock({ tag })?.content else { throw .tagLost }
         guard description.writable else { throw .readOnly }
@@ -117,7 +133,9 @@ final class Reader: NSObject, NFCTagReaderSessionDelegate, @unchecked Sendable {
         do {
             try await content.writeNDEF(message)
             if locks { try await content.writeLock() }
+            return true
         } catch {
+            if wasClosed(error) { return false }
             throw NfcError(error)
         }
     }
@@ -143,6 +161,7 @@ final class Reader: NSObject, NFCTagReaderSessionDelegate, @unchecked Sendable {
             @unknown default: throw NfcError.badCommand
             }
         } catch {
+            if wasClosed(error) { throw .notOpen }
             throw NfcError(error)
         }
     }

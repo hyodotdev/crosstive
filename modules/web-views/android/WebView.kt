@@ -598,7 +598,8 @@ class WebView(context: Context) :
             "ERR_CLEARTEXT_NOT_PERMITTED" in message -> WebFailureReason.INSECURE
 
             else -> when (code) {
-                ERROR_HOST_LOOKUP, ERROR_CONNECT, ERROR_FILE_NOT_FOUND -> WebFailureReason.NOT_FOUND
+                ERROR_HOST_LOOKUP, ERROR_CONNECT, ERROR_IO -> WebFailureReason.NETWORK
+                ERROR_FILE_NOT_FOUND -> WebFailureReason.NOT_FOUND
                 ERROR_TIMEOUT -> WebFailureReason.TIMED_OUT
                 ERROR_FAILED_SSL_HANDSHAKE -> WebFailureReason.INSECURE
                 else -> WebFailureReason.FAILED

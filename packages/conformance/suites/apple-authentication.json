@@ -76,7 +76,7 @@
         {
           "call": "signIn",
           "throws": {
-            "code": "not-configured"
+            "code": "invalid-input"
           }
         }
       ]
@@ -97,7 +97,7 @@
             }
           ],
           "throws": {
-            "code": "not-configured"
+            "code": "invalid-input"
           }
         }
       ]
@@ -118,7 +118,7 @@
             }
           ],
           "throws": {
-            "code": "not-configured"
+            "code": "invalid-input"
           }
         }
       ]
@@ -139,7 +139,7 @@
             }
           ],
           "throws": {
-            "code": "not-configured"
+            "code": "invalid-input"
           }
         }
       ]
@@ -160,7 +160,7 @@
             }
           ],
           "throws": {
-            "code": "not-configured"
+            "code": "invalid-input"
           }
         }
       ]

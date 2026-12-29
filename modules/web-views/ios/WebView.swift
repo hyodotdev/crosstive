@@ -532,9 +532,10 @@ extension WebFailureReason {
     fileprivate init(_ code: URLError.Code) {
         self =
             switch code {
-            case .notConnectedToInternet, .dataNotAllowed, .internationalRoamingOff: .network
-            case .cannotFindHost, .dnsLookupFailed, .cannotConnectToHost, .fileDoesNotExist:
-                .notFound
+            case .notConnectedToInternet, .dataNotAllowed, .internationalRoamingOff,
+                .networkConnectionLost, .cannotFindHost, .dnsLookupFailed, .cannotConnectToHost:
+                .network
+            case .fileDoesNotExist: .notFound
             case .timedOut: .timedOut
             case .secureConnectionFailed, .serverCertificateUntrusted, .serverCertificateHasBadDate,
                 .serverCertificateNotYetValid, .serverCertificateHasUnknownRoot,

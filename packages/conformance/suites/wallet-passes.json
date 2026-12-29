@@ -22,7 +22,7 @@
           "call": "addIOS",
           "args": [["file:///no/such.pkpass"]],
           "throws": {
-            "code": "invalid-input"
+            "code": "unreadable"
           }
         },
         {

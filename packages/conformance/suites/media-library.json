@@ -2,6 +2,29 @@
   "module": "MediaLibrary",
   "cases": [
     {
+      "name": "photos fail until the user allowed them",
+      "platforms": ["ios", "tvos", "android"],
+      "needs": ["photos-not-asked"],
+      "steps": [
+        {
+          "call": "permission",
+          "returns": "not-asked"
+        },
+        {
+          "call": "photos",
+          "throws": {
+            "code": "permission-denied"
+          }
+        },
+        {
+          "call": "videos",
+          "throws": {
+            "code": "permission-denied"
+          }
+        }
+      ]
+    },
+    {
       "name": "the newest photo has a thumbnail",
       "platforms": ["ios", "tvos", "android"],
       "needs": ["photos"],

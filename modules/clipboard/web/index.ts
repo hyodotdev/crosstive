@@ -9,7 +9,7 @@ import type {ClipboardContents, ClipboardImage} from '../src';
 const error = (code: string, fields: Record<string, unknown> = {}): Error =>
   moduleError('Clipboard', 'ClipboardError', code, fields);
 
-/** The browser's clipboard, or `not-allowed` where a page has none. */
+/** The browser's clipboard, or `unavailable` where a page has none. */
 function clipboard(): Clipboard {
   if (navigator.clipboard) {
     return navigator.clipboard;

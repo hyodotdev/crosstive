@@ -96,7 +96,9 @@ class SpeechModule : SpeechSpec {
             else -> tts.defaultVoice?.let { tts.setVoice(it) == TextToSpeech.SUCCESS }
                 ?: (tts.setLanguage(Locale.getDefault()) >= TextToSpeech.LANG_AVAILABLE)
         }
-        if (!set) throw SpeechError.NotFound()
+        if (!set) {
+            throw if (options.voice != null) SpeechError.NotFound() else SpeechError.UnsupportedLanguage()
+        }
         appliedVoice = wanted
     }
 

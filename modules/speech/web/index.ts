@@ -137,7 +137,7 @@ async function useVoice(
   }
   const voice = forLanguage(voices, language);
   if (voice === undefined) {
-    throw error('not-found');
+    throw error('unsupported-language');
   }
   utterance.voice = voice;
 }

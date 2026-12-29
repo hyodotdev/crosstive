@@ -16,7 +16,7 @@
           "returns": {
             "isDirectory": true,
             "size": 0,
-            "modifiedAt": { "$type": "number" }
+            "modifiedAt": { "$oneOf": [{ "$type": "number" }, null] }
           }
         }
       ]

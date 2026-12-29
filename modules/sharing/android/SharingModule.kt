@@ -193,8 +193,8 @@ class SharingModule : SharingSpec {
             if (uri.scheme != "file" || path.isNullOrEmpty()) {
                 throw SharingError.InvalidInput("$value is not a file:// URI.")
             }
-            return File(path).takeIf { it.isFile }
-                ?: throw SharingError.InvalidInput("$value is not a file.")
+            return File(path).takeIf { it.isFile && it.canRead() }
+                ?: throw SharingError.Unreadable("$value is not a file the app can read.")
         }
     }
 

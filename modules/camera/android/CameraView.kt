@@ -353,7 +353,8 @@ class CameraView(context: Context) :
         val file = newCapture("mp4")
         val output = FileOutputOptions.Builder(file).apply {
             options?.maxDurationMs?.takeIf { it.isFinite() && it > 0 }?.let {
-                setDurationLimitMillis((it * 1000).toLong())
+                // 0 means no limit.
+                setDurationLimitMillis(it.toLong().coerceAtLeast(1))
             }
             options?.maxBytes?.takeIf { it.isFinite() && it > 0 }?.let { setFileSizeLimit(it.toLong()) }
         }.build()

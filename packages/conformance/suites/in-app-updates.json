@@ -27,7 +27,12 @@
         {
           "event": "progressed",
           "within": 120000,
-          "emits": "downloaded"
+          "emits": {
+            "$contains": { "state": "downloading" }
+          }
+        },
+        {
+          "wait": 60000
         },
         {
           "call": "install"

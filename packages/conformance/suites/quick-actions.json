@@ -13,7 +13,7 @@
                 "id": "a",
                 "title": "A",
                 "subtitle": "First",
-                "iconIOS": "star",
+                "symbolIOS": "star",
                 "data": { "key": "value" }
               },
               { "id": "b", "title": "B" }
@@ -149,7 +149,7 @@
               {
                 "id": "a",
                 "title": "A",
-                "iconAndroid": "file:///crosstive/missing.png"
+                "imageUriAndroid": "file:///crosstive/missing.png"
               }
             ]
           ],

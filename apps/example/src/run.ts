@@ -7,7 +7,8 @@ import { Kv } from "@crosstive/kv";
 
 import { platform } from "./platform";
 
-const KEY = "run";
+// The number grows with `Run`, so what an older app wrote is not read.
+const KEY = "run2";
 
 type Run = { positions: TrackedPosition[]; crossings: AreaCrossing[] };
 

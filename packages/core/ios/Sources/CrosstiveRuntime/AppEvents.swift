@@ -115,6 +115,13 @@
             return subscription({ tokens[$0] = handler }, { [weak self] in self?.tokens[$0] = nil })
         }
 
+        /// Whether iOS gave no push token because the app was signed without the
+        /// push entitlement, which Apple gives the code 3000.
+        public static func isWithoutPushEntitlement(_ error: any Error) -> Bool {
+            let error = error as NSError
+            return error.domain == NSCocoaErrorDomain && error.code == 3000
+        }
+
         /// A remote notification arrived, also in the background. Return whether
         /// it brought new data.
         public func onRemoteNotification(

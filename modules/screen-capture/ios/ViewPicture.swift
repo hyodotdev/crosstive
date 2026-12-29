@@ -6,10 +6,8 @@ enum ViewPicture {
     @MainActor
     static func draw(_ name: String?) throws(ScreenCaptureError) -> UIImage {
         let windows = appWindows()
-        let main = windows.first { $0.isKeyWindow } ?? windows.last
-        guard let view = name.map({ name in find(name, in: windows) }) ?? main else {
-            throw .notFound
-        }
+        guard let main = windows.first(where: \.isKeyWindow) ?? windows.last else { throw .busy }
+        guard let view = name == nil ? main : find(name ?? "", in: windows) else { throw .notFound }
         let size = view.bounds.size
         guard size.width >= 1, size.height >= 1 else {
             throw .failed(message: "The view has no size.")
@@ -44,11 +42,13 @@ enum ViewPicture {
         }
     }
 
-    /// The windows of the scene the user sees, back to front.
+    /// The windows of the scene the user sees, back to front. None in the background.
     @MainActor
     private static func appWindows() -> [UIWindow] {
         let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        let scene = scenes.first { $0.activationState == .foregroundActive } ?? scenes.first
+        let scene =
+            scenes.first { $0.activationState == .foregroundActive }
+            ?? scenes.first { $0.activationState == .foregroundInactive }
         return scene?.windows.filter { !$0.isHidden } ?? []
     }
 

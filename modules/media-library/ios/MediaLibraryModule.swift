@@ -26,7 +26,7 @@ final class MediaLibraryModule: MediaLibrarySpec {
                 id: asset.localIdentifier,
                 width: UInt32(asset.pixelWidth),
                 height: UInt32(asset.pixelHeight),
-                createdAt: (asset.creationDate?.timeIntervalSince1970 ?? 0) * 1000
+                createdAt: asset.creationDate.map { $0.timeIntervalSince1970 * 1000 }
             )
         }
     }
@@ -39,7 +39,7 @@ final class MediaLibraryModule: MediaLibrarySpec {
                 id: asset.localIdentifier,
                 width: UInt32(asset.pixelWidth),
                 height: UInt32(asset.pixelHeight),
-                createdAt: (asset.creationDate?.timeIntervalSince1970 ?? 0) * 1000,
+                createdAt: asset.creationDate.map { $0.timeIntervalSince1970 * 1000 },
                 durationMs: (asset.duration * 1000).rounded()
             )
         }

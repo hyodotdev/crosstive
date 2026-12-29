@@ -341,6 +341,8 @@ fn compile(root: &Path, platform: &str, work: &Path, json: bool) -> Result<&'sta
     let arguments = [
         "-emit-binary",
         "-max-diagnostic-width=80",
+        // It warns of each global, such as `setTimeout`.
+        "-w",
         "-O",
         "-output-source-map",
     ];

@@ -318,6 +318,13 @@ pub fn render(
             android_native_merges(has("AndroidManifest.xml"), has("res")),
         ),
         (
+            "__WEB_ICON__",
+            match config.icon {
+                Some(_) => "    <link rel=\"icon\" href=\"/icon.png\" />\n".to_owned(),
+                None => String::new(),
+            },
+        ),
+        (
             "__WEB_FONT_FACES__",
             config
                 .fonts
@@ -380,7 +387,7 @@ pub fn render(
     let extra = match platform {
         "ios" => ios_files(root, config, modules, &owned, tvos, &mut files)?,
         "android" => android_files(root, config, modules, &mut files)?,
-        _ => copied(root, "web/fonts", &config.fonts)?,
+        _ => web_files(root, config)?,
     };
     for file in extra {
         files.retain(|existing| existing.path != file.path);
@@ -1048,6 +1055,17 @@ fn ios_files(
         text
     });
     Ok(extra)
+}
+
+/// The fonts, and the icon of the browser's tab.
+fn web_files(root: &Path, config: &Config) -> Result<Vec<Rendered>, Failure> {
+    let mut files = copied(root, "web/fonts", &config.fonts)?;
+    if let Some(path) = &config.icon {
+        let icon = native::load_png(root, "icon", path)?;
+        native::require_square(&icon, "icon", 1024)?;
+        files.push(file("web/icon.png".into(), native::png(&icon, 192, 192)));
+    }
+    Ok(files)
 }
 
 /// Each density's scale in halves: hdpi is 1.5×.

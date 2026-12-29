@@ -68,12 +68,12 @@
         { "call": "remove", "args": ["b"] },
         {
           "call": "compact",
-          "returns": { "freedBytes": { "$type": "bigint" }, "liveKeys": 1 }
+          "returns": { "freedBytes": { "$type": "number" }, "liveKeys": 1 }
         },
         { "call": "get", "args": ["a"], "returns": "2" },
         {
           "call": "compact",
-          "returns": { "freedBytes": { "$bigint": "0" }, "liveKeys": 1 }
+          "returns": { "freedBytes": 0, "liveKeys": 1 }
         }
       ]
     }

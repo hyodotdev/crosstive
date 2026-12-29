@@ -1,5 +1,6 @@
 import CrosstiveRuntime
 import HealthKit
+import UIKit
 
 /// The Swift implementation of the Health module.
 final class HealthModule: HealthSpec {
@@ -19,6 +20,12 @@ final class HealthModule: HealthSpec {
         try await asking {
             // HealthKit ends the app that asks for nothing.
             guard !write.isEmpty || !read.isEmpty else { return }
+            let status = try await self.store.statusForAuthorizationRequest(
+                toShare: write, read: read)
+            if status == .shouldRequest, await UIApplication.shared.applicationState == .background
+            {
+                throw HealthError.busy
+            }
             try await self.store.requestAuthorization(toShare: write, read: read)
         }
     }

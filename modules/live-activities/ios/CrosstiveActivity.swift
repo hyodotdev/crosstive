@@ -38,3 +38,31 @@ struct CrosstiveActivity: ActivityAttributes {
             .appendingPathComponent("live-activities", isDirectory: true)
     }
 }
+
+@available(iOS 16.2, *)
+extension CrosstiveActivity.ContentState {
+    /// The names before 0.3: an activity that ran while the app updated has them, and so may a push.
+    private enum OldKeys: String, CodingKey { case symbol, startedAtMs, endsAtMs }
+
+    init(from decoder: any Decoder) throws {
+        let new = try decoder.container(keyedBy: CodingKeys.self)
+        let old = try decoder.container(keyedBy: OldKeys.self)
+        self.init(
+            title: try new.decode(String.self, forKey: .title),
+            text: try new.decodeIfPresent(String.self, forKey: .text),
+            shortText: try new.decodeIfPresent(String.self, forKey: .shortText),
+            symbolIOS: try new.decodeIfPresent(String.self, forKey: .symbolIOS)
+                ?? old.decodeIfPresent(String.self, forKey: .symbol),
+            image: try new.decodeIfPresent(String.self, forKey: .image),
+            progress: try new.decodeIfPresent(Double.self, forKey: .progress),
+            steps: try new.decodeIfPresent(Int.self, forKey: .steps),
+            startedAt: try new.decodeIfPresent(Double.self, forKey: .startedAt)
+                ?? old.decodeIfPresent(Double.self, forKey: .startedAtMs),
+            endsAt: try new.decodeIfPresent(Double.self, forKey: .endsAt)
+                ?? old.decodeIfPresent(Double.self, forKey: .endsAtMs),
+            color: try new.decodeIfPresent(String.self, forKey: .color),
+            url: try new.decodeIfPresent(String.self, forKey: .url),
+            buttons: try new.decodeIfPresent([CrosstiveActivity.Button].self, forKey: .buttons)
+        )
+    }
+}

@@ -82,7 +82,7 @@
             ]
           ],
           "throws": {
-            "code": "invalid-input"
+            "code": "unreadable"
           }
         }
       ]

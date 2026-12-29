@@ -1,5 +1,5 @@
 // The Network module on the web: `navigator.onLine` and, in Chromium browsers,
-// the Network Information API. `ipAddress` and `airplaneModeAndroid` do not run here.
+// the Network Information API. `ipAddress` and `isAirplaneModeAndroid` do not run here.
 
 import type {NetworkKind, NetworkState} from '../src';
 

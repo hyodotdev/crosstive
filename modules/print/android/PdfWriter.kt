@@ -12,9 +12,14 @@ internal class Paper(val width: Double, val height: Double, val margin: Double) 
     val contentWidth get() = width - 2 * margin
     val contentHeight get() = height - 2 * margin
 
-    /** False also for a value that is not a number. */
-    val isValid
-        get() = margin >= 0 && minOf(contentWidth, contentHeight) >= 1 && maxOf(width, height) <= LONGEST
+    /** What is wrong with it, or `null`. A comparison with a value that is not a number is false. */
+    val problem
+        get() = when {
+            !(margin >= 0 && minOf(width, height) > 0) -> "A side or the margin is not a length."
+            !(maxOf(width, height) <= LONGEST) -> "A side is longer than 14400 points."
+            !(minOf(contentWidth, contentHeight) >= 1) -> "The margins leave no room on the page."
+            else -> null
+        }
 
     private companion object {
         /** The longest side a page of a PDF can have. */

@@ -28,6 +28,8 @@ interface Recognizer {
 type RecognizerClass = new () => Recognizer;
 
 function recognizerClass(): RecognizerClass | undefined {
+  // A browser gives a page without HTTPS no microphone.
+  if (navigator.mediaDevices === undefined) return undefined;
   const scope = globalThis as {
     SpeechRecognition?: RecognizerClass;
     webkitSpeechRecognition?: RecognizerClass;
@@ -80,6 +82,7 @@ export async function requestPermission(): Promise<SpeechRecognitionPermission> 
     return 'granted';
   } catch (cause) {
     if (cause instanceof DOMException && cause.name === 'NotAllowedError') return 'denied';
+    if (cause instanceof DOMException && cause.name === 'NotFoundError') throw error('unavailable');
     throw error('failed', {message: String(cause)});
   }
 }
@@ -137,6 +140,8 @@ function failure(reason: string, message: string): Error {
     case 'not-allowed':
     case 'service-not-allowed':
       return error('permission-denied');
+    case 'audio-capture':
+      return error('unavailable');
     case 'language-not-supported':
       return error('unsupported-language');
     case 'network':

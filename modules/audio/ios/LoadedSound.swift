@@ -98,8 +98,20 @@ final class LoadedSound: @unchecked Sendable {
         } catch let error as AudioError {
             throw error
         } catch {
-            throw .unreadable(message: error.localizedDescription)
+            let message = error.localizedDescription
+            throw isOffline(error) ? .network(message: message) : .unreadable(message: message)
         }
+    }
+
+    private static func isOffline(_ error: any Error) -> Bool {
+        let error = error as NSError
+        guard error.domain == NSURLErrorDomain else {
+            return error.underlyingErrors.contains(where: isOffline)
+        }
+        return [
+            .notConnectedToInternet, .networkConnectionLost, .timedOut, .cannotFindHost,
+            .dnsLookupFailed, .cannotConnectToHost, .dataNotAllowed, .internationalRoamingOff,
+        ].contains(URLError.Code(rawValue: error.code))
     }
 
     /// A live stream has no length.

@@ -82,7 +82,7 @@ class BackgroundLocationModule : BackgroundLocationSpec {
 
     private fun validate(areas: List<Area>) {
         fun invalid(message: String): Nothing = throw BackgroundLocationError.InvalidInput(message)
-        if (areas.size > LIMIT) invalid("Android watches $LIMIT areas, not ${areas.size}.")
+        if (areas.size > LIMIT) throw BackgroundLocationError.TooMany()
         if (areas.distinctBy { it.id }.size < areas.size) invalid("Two areas have the same id.")
         areas.firstOrNull { it.id.isEmpty() || it.id.length > MAX_ID }?.let {
             invalid("An id has 1 to $MAX_ID characters, not ${it.id.length}.")

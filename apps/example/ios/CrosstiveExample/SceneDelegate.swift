@@ -31,10 +31,11 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
   #if os(iOS)
   func windowScene(
     _ windowScene: UIWindowScene,
-    performActionFor shortcutItem: UIApplicationShortcutItem
-  ) async -> Bool {
+    performActionFor shortcutItem: UIApplicationShortcutItem,
+    completionHandler: @escaping (Bool) -> Void
+  ) {
     AppEvents.shared.didChooseQuickAction(shortcutItem)
-    return true
+    completionHandler(true)
   }
   #endif
 

@@ -1,5 +1,5 @@
-// The Video view on the web: a `<video>` element. HLS plays where the browser
-// has it (Safari) or through hls.js when the app puts it on `globalThis.Hls`.
+// The Video view on the web: a `<video>` element. HLS plays through hls.js when the app puts
+// it on `globalThis.Hls`, and otherwise where the browser has it.
 
 import {createElement, useEffect, useImperativeHandle, useRef} from 'react';
 import type {WebView} from 'crosstive/src/web';
@@ -157,7 +157,7 @@ export const Video: WebView<VideoProps, VideoEvents, VideoHandle> = (props) => {
         'error',
         () => {
           report('idle');
-          on().onFailed?.({message: element.error?.message || `The video cannot be played (${element.error?.code}).`});
+          on().onFailed?.({message: element.error?.message || `The browser cannot load or play ${element.currentSrc}.`});
         },
       ],
       [element, 'enterpictureinpicture', () => on().onPictureInPictureChanged?.({active: true})],
@@ -230,16 +230,17 @@ export const Video: WebView<VideoProps, VideoEvents, VideoHandle> = (props) => {
       return;
     }
     const stream = type === 'hls';
-    const native = element.canPlayType('application/vnd.apple.mpegurl') !== '';
-    if (stream && !native && !Hls?.isSupported()) {
+    // First, because a browser that plays HLS itself sends no headers.
+    const Player = stream && Hls?.isSupported() ? Hls : null;
+    if (stream && Player === null && element.canPlayType('application/vnd.apple.mpegurl') === '') {
       emit().onFailed?.({message: `This browser plays HLS only through hls.js on globalThis.Hls: ${source}`});
       return;
     }
     let hls: Hls | null = null;
     let blob: string | null = null;
     const abort = new AbortController();
-    if (stream && !native && Hls !== undefined) {
-      hls = new Hls({
+    if (Player !== null) {
+      hls = new Player({
         xhrSetup: (xhr) => {
           for (const [name, value] of Object.entries(sent)) xhr.setRequestHeader(name, value);
         },
@@ -386,7 +387,7 @@ export const Video: WebView<VideoProps, VideoEvents, VideoHandle> = (props) => {
           title: details.title,
           artist: details.artist ?? '',
           album: details.album ?? '',
-          artwork: details.artwork ? [{src: details.artwork}] : [],
+          artwork: details.artworkUri ? [{src: details.artworkUri}] : [],
         });
       }
       mediaSession.playbackState = playing ? 'playing' : 'paused';

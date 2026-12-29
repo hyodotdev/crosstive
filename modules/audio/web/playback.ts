@@ -50,8 +50,12 @@ class LoadedSound {
     const {audio} = this;
     await new Promise<void>((resolve, reject) => {
       audio.onloadedmetadata = () => resolve();
-      audio.onerror = () =>
-        reject(error('unreadable', {message: audio.error?.message || `${this.track.uri} cannot be played.`}));
+      audio.onerror = () => {
+        // The browser gives a server it cannot reach and a wrong file the same error.
+        const isOffline = !navigator.onLine && /^https?:/i.test(this.track.uri);
+        const message = audio.error?.message || `${this.track.uri} cannot be played.`;
+        reject(error(isOffline ? 'network' : 'unreadable', {message}));
+      };
       audio.src = this.track.uri;
     });
     audio.onloadedmetadata = () => this.report();
@@ -322,7 +326,7 @@ const controls = {
         title: track.title ?? document.title,
         artist: track.artist ?? '',
         album: track.album ?? '',
-        artwork: track.artwork ? [{src: track.artwork}] : [],
+        artwork: track.artworkUri ? [{src: track.artworkUri}] : [],
       });
     }
     const {durationMs, positionMs, playing} = sound.status();

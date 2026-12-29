@@ -68,7 +68,7 @@ class QuickActionsModule : QuickActionsSpec {
             .setIntent(intent)
             .setRank(rank)
         action.subtitle?.let { shortcut.setLongLabel("${action.title}: $it") }
-        action.iconAndroid?.let { shortcut.setIcon(icon(it)) }
+        action.imageUriAndroid?.let { shortcut.setIcon(icon(it)) }
         return shortcut.build()
     }
 

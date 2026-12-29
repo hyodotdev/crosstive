@@ -17,6 +17,7 @@ const APP_STORE_ID = "899247664";
 const REASONS: Record<StoreReviewErrorCode, string> = {
   busy: "The app is not on the screen.",
   unavailable: "This device has no store to ask.",
+  "invalid-input": "The App Store ID is not a number.",
   failed: "The store did not answer. It knows only an app it installed.",
 };
 

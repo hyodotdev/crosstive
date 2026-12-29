@@ -94,14 +94,10 @@
         {
           "call": "open",
           "returns": {
-            "technologies": {
-              "$contains": ["iso7816"]
-            },
-            "writable": {
-              "$type": "boolean"
-            },
-            "capacity": {
-              "$type": "number"
+            "$contains": {
+              "technologies": { "$contains": ["iso7816"] },
+              "writable": { "$type": "boolean" },
+              "capacity": { "$oneOf": [{ "$type": "number" }, null] }
             }
           }
         },

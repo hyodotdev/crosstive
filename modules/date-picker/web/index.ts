@@ -86,7 +86,7 @@ function read(options: PickOptions): Setup {
   }
   const interval = options.minuteIntervalIOS ?? 1;
   if (interval < 1 || interval > 30 || 60 % interval !== 0) {
-    throw invalid(`\`minuteInterval\` ${interval} does not divide 60 or is more than 30.`);
+    throw invalid(`\`minuteIntervalIOS\` ${interval} does not divide 60 or is more than 30.`);
   }
   const setup = {mode, value: checked(options.value, 'value') ?? now(mode), minimum, maximum};
   return {...setup, value: clamp(setup.value, setup)};

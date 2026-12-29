@@ -154,7 +154,7 @@
               "content": {
                 "title": "Done"
               },
-              "keepMs": 1
+              "keepMs": 1000
             }
           ]
         },

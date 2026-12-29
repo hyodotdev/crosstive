@@ -1,6 +1,7 @@
 {
   "files": [
     ".gitignore",
+    "icon.png",
     "index.html",
     "index.js",
     "metro.config.js",

@@ -98,7 +98,8 @@ function explain(provider: Provider, error: unknown): string {
   }
   switch (error.code) {
     case "not-configured":
-      return `This app has no key for ${provider.name}.`;
+    case "invalid-input":
+      return `This app is not set up for ${provider.name}.`;
     case "busy":
       return "A sign-in is already open.";
     case "unavailable":

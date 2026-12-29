@@ -30,38 +30,42 @@ fs.rmSync(path.join(directory, "server.bundle.js"));
 const fileOf = (url) =>
   `${decodeURIComponent(url).replace(/^\//, "") || "index"}.html`;
 
-if (output === "static") {
-  const { paths, render } = await import(pathToFileURL(server).href);
-  const dist = path.join(directory, "dist");
-  const write = (file, html) => {
-    const target = path.resolve(dist, file);
-    if (!target.startsWith(path.resolve(dist) + path.sep)) {
-      throw new Error(`${file} is outside web/dist/.`);
-    }
-    fs.mkdirSync(path.dirname(target), { recursive: true });
-    fs.writeFileSync(target, html);
-  };
-  const fail = (url) => (error) => {
-    // Names only: the component is among them, and every place is server.mjs.
-    const [message, ...frames] = String(error?.stack ?? error).split(/\n +at /);
-    const trace = frames
-      .slice(0, 8)
-      .map((frame) => `\n    at ${frame.replace(/ \(.*\)$/, "")}`);
-    console.error(
-      `The page ${url} did not render.\n${message}${trace.join("")}`,
-    );
-    process.exit(1);
-  };
-  const urls = await paths().catch(fail("/"));
-  for (const url of urls) {
-    const page = await render(url).catch(fail(url));
-    write(fileOf(url), page.html);
-  }
-  // Hosts answer an unknown URL with this file; the app then draws that URL.
-  write("404.html", (await render("/404")).html);
-  fs.rmSync(server);
-  const pages = urls.length === 1 ? "page" : "pages";
-  console.log(`Rendered ${urls.length} ${pages} to web/dist/.`);
-  // A timer the app's code started would keep Node running.
+const { paths, render } = await import(pathToFileURL(server).href);
+
+const fail = (url) => (error) => {
+  // Names only: the component is among them, and every place is server.mjs.
+  const [message, ...frames] = String(error?.stack ?? error).split(/\n +at /);
+  const trace = frames
+    .slice(0, 8)
+    .map((frame) => `\n    at ${frame.replace(/ \(.*\)$/, "")}`);
+  console.error(`The page ${url} did not render.\n${message}${trace.join("")}`);
+  process.exit(1);
+};
+
+if (output === "server") {
+  // One page loads every file of the app, so a mistake shows here, not to a visitor.
+  await render("/").catch(fail("/"));
   process.exit(0);
 }
+
+const dist = path.join(directory, "dist");
+const write = (file, html) => {
+  const target = path.resolve(dist, file);
+  if (!target.startsWith(path.resolve(dist) + path.sep)) {
+    throw new Error(`${file} is outside web/dist/.`);
+  }
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  fs.writeFileSync(target, html);
+};
+const urls = await paths().catch(fail("/"));
+for (const url of urls) {
+  const page = await render(url).catch(fail(url));
+  write(fileOf(url), page.html);
+}
+// Hosts answer an unknown URL with this file; the app then draws that URL.
+write("404.html", (await render("/404")).html);
+fs.rmSync(server);
+const pages = urls.length === 1 ? "page" : "pages";
+console.log(`Rendered ${urls.length} ${pages} to web/dist/.`);
+// A timer the app's code started would keep Node running.
+process.exit(0);

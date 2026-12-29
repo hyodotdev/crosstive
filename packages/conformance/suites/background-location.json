@@ -37,7 +37,7 @@
           "call": "start",
           "args": [
             {
-              "notificationAndroid": "Conformance"
+              "notificationAndroid": { "title": "Conformance" }
             }
           ],
           "throws": {
@@ -71,7 +71,7 @@
           "call": "start",
           "args": [
             {
-              "notificationAndroid": "Conformance",
+              "notificationAndroid": { "title": "Conformance" },
               "accuracy": "high",
               "distance": 0
             }
@@ -145,7 +145,7 @@
           "call": "start",
           "args": [
             {
-              "notificationAndroid": "Conformance",
+              "notificationAndroid": { "title": "Conformance" },
               "distance": 1e300
             }
           ]
@@ -413,7 +413,7 @@
           "call": "start",
           "args": [
             {
-              "notificationAndroid": "Conformance"
+              "notificationAndroid": { "title": "Conformance" }
             }
           ],
           "throws": {

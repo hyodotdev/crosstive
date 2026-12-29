@@ -9,7 +9,7 @@ import {
 import { pictureUri } from "../assetUri";
 import { Button, Card, Label, Row, Screen } from "../ui";
 
-const iconAndroid = pictureUri(require("../../assets/icons/note.png"));
+const imageUriAndroid = pictureUri(require("../../assets/icons/note.png"));
 
 /** Puts actions on the app's icon, and shows the one that was chosen. */
 export function QuickStart() {
@@ -28,11 +28,11 @@ export function QuickStart() {
           id: "new-note",
           title: "New note",
           subtitle: "Start writing",
-          iconIOS: "square.and.pencil",
-          iconAndroid,
+          symbolIOS: "square.and.pencil",
+          imageUriAndroid,
           data: { from: "icon" },
         },
-        { id: "search", title: "Search", iconIOS: "magnifyingglass" },
+        { id: "search", title: "Search", symbolIOS: "magnifyingglass" },
       ]);
       setMessage("Go to the home screen and hold the app's icon.");
     } catch (error) {

@@ -58,7 +58,8 @@ private final class Push: NSObject, MessagingDelegate {
     private var last: Task<Void, Never>?
     /// Calls that wait for iOS's answer to the push token request, each
     /// resumed with the failure or `nil`.
-    private var deviceTokenWaiters: [UUID: CheckedContinuation<String?, Never>] = [:]
+    private var deviceTokenWaiters: [UUID: CheckedContinuation<FirebaseMessagingError?, Never>] =
+        [:]
     /// The installation ID Firebase reported last.
     private var installationID: String?
     private var registrationWaiters: [UUID: CheckedContinuation<String?, Never>] = [:]
@@ -147,11 +148,11 @@ private final class Push: NSObject, MessagingDelegate {
         let failure = await withCheckedContinuation { continuation in
             Messaging.messaging().register { continuation.resume(returning: $0) }
         }
-        if let failure { throw .failed(message: failure.localizedDescription) }
+        if let failure { throw FirebaseMessagingError(failure) }
         // Firebase reports nothing when an ID it registered again did not change.
         if let installationID { return installationID }
         guard let reported = await nextRegistration() else {
-            throw .unavailable(message: "Firebase did not report the installation ID.")
+            throw .network
         }
         return reported
     }
@@ -171,7 +172,7 @@ private final class Push: NSObject, MessagingDelegate {
         if let failure {
             // Still registered, so Firebase keeps refreshing it as before.
             Messaging.messaging().isAutoInitEnabled = autoInit
-            throw .failed(message: failure.localizedDescription)
+            throw FirebaseMessagingError(failure)
         }
         installationID = nil
     }
@@ -184,20 +185,22 @@ private final class Push: NSObject, MessagingDelegate {
                 String, @escaping @Sendable ((any Error)?) -> Void
             ) -> Void
     ) async throws(FirebaseMessagingError) {
+        guard topic.range(of: "^[A-Za-z0-9_.~%-]+\\z", options: .regularExpression) != nil else {
+            throw .invalidInput(
+                message: "`\(topic)` is not a topic; use letters, digits, and `-_.~%`.")
+        }
         try await inTurn { () throws(FirebaseMessagingError) in
             if self.installationID == nil { _ = try await self.connect() }
             // Without a network Firebase keeps the change and answers only once it is made.
-            let (answers, answer) = AsyncStream<String?>.makeStream()
-            change(topic) { answer.yield($0?.localizedDescription) }
+            let (answers, answer) = AsyncStream<FirebaseMessagingError?>.makeStream()
+            change(topic) { answer.yield($0.map(FirebaseMessagingError.init)) }
             let limit = Task {
                 try? await Task.sleep(nanoseconds: 30 * NSEC_PER_SEC)
-                answer.yield(
-                    "Firebase did not answer in 30 seconds. It makes the change once there is a network."
-                )
+                answer.yield(.network)
             }
             defer { limit.cancel() }
             for await failure in answers {
-                if let failure { throw .failed(message: failure) }
+                if let failure { throw failure }
                 return
             }
         }
@@ -240,18 +243,20 @@ private final class Push: NSObject, MessagingDelegate {
             UIApplication.shared.registerForRemoteNotifications()
             Task { [weak self] in
                 try? await Task.sleep(nanoseconds: 30 * NSEC_PER_SEC)
-                self?.deviceTokenWaiters.removeValue(forKey: id)?.resume(
-                    returning: "iOS did not answer the request for a push token.")
+                self?.deviceTokenWaiters.removeValue(forKey: id)?.resume(returning: .network)
             }
         }
-        if let failure { throw .unavailable(message: failure) }
+        if let failure { throw failure }
     }
 
     private func answer(_ result: Result<Data, any Error>) {
-        var failure: String?
+        var failure: FirebaseMessagingError?
         switch result {
         case .success(let token): Messaging.messaging().apnsToken = token
-        case .failure(let error): failure = error.localizedDescription
+        case .failure(let error):
+            failure =
+                AppEvents.isWithoutPushEntitlement(error)
+                ? .notConfigured : .unavailable(message: error.localizedDescription)
         }
         let waiters = deviceTokenWaiters.values
         deviceTokenWaiters = [:]
@@ -313,5 +318,20 @@ private final class Push: NSObject, MessagingDelegate {
 
     private static func nonEmpty(_ text: String?) -> String? {
         text.flatMap { $0.isEmpty ? nil : $0 }
+    }
+}
+
+extension FirebaseMessagingError {
+    /// Firebase passes on what the system says of the network, or puts it below its own error.
+    fileprivate init(_ error: any Error) {
+        var cause: NSError? = error as NSError
+        while let one = cause {
+            if one.domain == NSURLErrorDomain {
+                self = .network
+                return
+            }
+            cause = one.userInfo[NSUnderlyingErrorKey] as? NSError
+        }
+        self = .failed(message: error.localizedDescription)
     }
 }

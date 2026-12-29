@@ -409,6 +409,7 @@ class PdfView(context: Context) :
 private val PdfError.reason
     get() = when (this) {
         is PdfError.NotFound -> PdfFailureReason.NOT_FOUND
+        is PdfError.Network -> PdfFailureReason.NETWORK
         is PdfError.WrongPassword -> PdfFailureReason.WRONG_PASSWORD
         is PdfError.Unavailable -> PdfFailureReason.UNAVAILABLE
         else -> PdfFailureReason.UNREADABLE

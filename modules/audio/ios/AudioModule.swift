@@ -194,7 +194,7 @@ final class AudioModule: AudioSpec, @unchecked Sendable {
 
     func load(uri: String) async throws(AudioError) -> Sound {
         try await loadTracks(tracks: [
-            Track(uri: uri, title: nil, artist: nil, album: nil, artwork: nil)
+            Track(uri: uri, title: nil, artist: nil, album: nil, artworkUri: nil)
         ])
     }
 

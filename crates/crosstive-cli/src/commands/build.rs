@@ -40,6 +40,9 @@ fn pods_are_stale(root: &Path, directory: &str) -> bool {
         .any(|input| changed(&root.join(input)) > installed)
 }
 
+/// Starts an argument that runs a small script of ours before Node.js runs the tool.
+pub const NODE_PRELOAD: &str = "--import=data:text/javascript,";
+
 /// Runs one tool in `directory` and waits for it. Its output goes to the
 /// terminal; with `--json`, to stderr, so stdout stays one JSON object.
 pub fn step(
@@ -48,7 +51,12 @@ pub fn step(
     program: &str,
     arguments: &[&str],
 ) -> Result<(), Failure> {
-    let shown = format!("{program} {}", arguments.join(" "));
+    let shown: Vec<&str> = arguments
+        .iter()
+        .copied()
+        .filter(|argument| !argument.starts_with(NODE_PRELOAD))
+        .collect();
+    let shown = format!("{program} {}", shown.join(" "));
     let mut command = Command::new(program);
     command.args(arguments).current_dir(directory);
     if json {
@@ -116,6 +124,40 @@ pub fn react_native_cli(root: &Path) -> Result<String, Failure> {
             "`react-native` is not in node_modules. Install dependencies first.",
         )),
     }
+}
+
+/// Whether React Native's `--mode` names a release build, such as `Release`
+/// on iOS and `freeRelease` on Android.
+pub fn is_release(arguments: &[impl AsRef<str>]) -> bool {
+    let mode = arguments
+        .iter()
+        .map(AsRef::as_ref)
+        .enumerate()
+        .find_map(|(at, argument)| {
+            if argument == "--mode" {
+                return arguments.get(at + 1).map(AsRef::as_ref);
+            }
+            argument.strip_prefix("--mode=")
+        });
+    mode.is_some_and(|mode| mode.to_ascii_lowercase().ends_with("release"))
+}
+
+/// Runs React Native's CLI, the first of `arguments`, for `platform`. With `xcpretty` it does not
+/// show that Xcode could not sign the app, so the failure of such a build names the setting.
+pub fn react_native_step(
+    json: bool,
+    root: &Path,
+    platform: &str,
+    arguments: &[&str],
+) -> Result<(), Failure> {
+    step(json, root, "node", arguments).map_err(|mut failure| {
+        let has_team = Config::load(root).is_ok_and(|config| config.ios.team_id.is_some());
+        let for_device = is_release(arguments) || arguments.contains(&"--device");
+        if platform == "ios" && for_device && !has_team {
+            failure.message += " An app for a device is signed, which needs your Apple team in `ios.teamId` of crosstive.json. One for the simulator does not.";
+        }
+        failure
+    })
 }
 
 /// Makes the native directory of `platform` match the app and resolves its
@@ -192,6 +234,9 @@ fn compile_web<'a>(
             fs::copy(font.path(), dist.join("fonts").join(font.file_name())).map_err(io)?;
         }
     }
+    if root.join("web/icon.png").exists() {
+        fs::copy(root.join("web/icon.png"), dist.join("icon.png")).map_err(io)?;
+    }
     let Some((output, router)) = rendered else {
         fs::copy(root.join("web/index.html"), dist.join("index.html")).map_err(io)?;
         return Ok(());
@@ -230,7 +275,7 @@ fn compile(root: &Path, platform: &str, arguments: &[String], json: bool) -> Res
     let build = format!("build-{platform}");
     let mut tool = vec![cli.as_str(), &build];
     tool.extend(arguments);
-    step(json, root, "node", &tool)
+    react_native_step(json, root, platform, &tool)
 }
 
 pub fn run(invocation: &Invocation) -> Result<Outcome, Failure> {

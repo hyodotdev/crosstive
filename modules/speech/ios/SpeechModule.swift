@@ -95,7 +95,9 @@ private enum Request {
             return voice
         }
         guard let language = options.language else { return nil }
-        guard let voice = AVSpeechSynthesisVoice(language: language) else { throw .notFound }
+        guard let voice = AVSpeechSynthesisVoice(language: language) else {
+            throw .unsupportedLanguage
+        }
         return voice
     }
 

@@ -39,7 +39,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-input",
+            "code": "unreadable",
             "message": {
               "$type": "string"
             }
@@ -55,7 +55,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-input",
+            "code": "unreadable",
             "message": {
               "$type": "string"
             }
@@ -103,7 +103,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-input",
+            "code": "unreadable",
             "message": {
               "$type": "string"
             }
@@ -119,7 +119,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-input",
+            "code": "unreadable",
             "message": {
               "$type": "string"
             }
@@ -185,7 +185,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-input",
+            "code": "unreadable",
             "message": {
               "$type": "string"
             }

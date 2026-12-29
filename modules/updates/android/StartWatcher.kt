@@ -26,7 +26,7 @@ internal class StartWatcher(private val store: UpdateStore, private val onFront:
 
     @Volatile private var started = 0L
 
-    @Volatile private var hasDrawn = false
+    private var hasDrawn = false
     private val pass = Runnable { store.endTrial(passed = true) }
     private val front = Runnable {
         val now = SystemClock.elapsedRealtime()
@@ -44,8 +44,9 @@ internal class StartWatcher(private val store: UpdateStore, private val onFront:
     /** Runs on a thread of React Native. */
     fun choose(): String? {
         started = SystemClock.elapsedRealtime()
-        hasDrawn = false
         main.removeCallbacks(pass)
+        // After the old screen is gone, which React Native asked the main thread for before this.
+        main.post { hasDrawn = false }
         // On a slow phone the first screen came long before this.
         checkSoon()
         // Work in the background runs JavaScript without an activity.

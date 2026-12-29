@@ -153,7 +153,7 @@ final class SpotlightModule: SpotlightSpec {
             }
             return data
         } catch {
-            throw .invalidInput(
+            throw .unreadable(
                 message: "The picture of \(id) cannot be read. \(error.localizedDescription)")
         }
     }

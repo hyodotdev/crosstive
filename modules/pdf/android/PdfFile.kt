@@ -122,8 +122,10 @@ internal abstract class PdfFile(private val renderer: AutoCloseable) : AutoClose
             connection.connectTimeout = 30_000
             connection.readTimeout = 30_000
             try {
-                // It throws for a page that is not there.
+                if (connection.responseCode !in 200..299) throw FileNotFoundException()
                 write(connection.inputStream, file)
+            } catch (error: IOException) {
+                throw error as? FileNotFoundException ?: PdfError.Network()
             } finally {
                 connection.disconnect()
             }

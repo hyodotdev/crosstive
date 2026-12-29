@@ -71,7 +71,7 @@ extension UserAge {
             // The next of the ages that were asked for, so it means the same as on Android.
             under: range.upperBound == nil ? nil : gates.first { $0 > atLeast }.map(UInt32.init),
             source: range.ageRangeDeclaration.map(AgeSource.init),
-            limitsCommunication: range.activeParentalControls.contains(.communicationLimits),
+            limitsCommunicationIOS: range.activeParentalControls.contains(.communicationLimits),
             changeApprovalAndroid: nil,
             installIdAndroid: nil)
     }

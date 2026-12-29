@@ -28,21 +28,21 @@ const tracks = (): Track[] => [
     title: "Low Tide",
     artist: "Crosstive",
     album: "Mixtape",
-    artwork: pictureUri(require("../../assets/pictures/lake.jpg")),
+    artworkUri: pictureUri(require("../../assets/pictures/lake.jpg")),
   },
   {
     uri: mediaUri(require("../../assets/lighthouse.m4a")),
     title: "Lighthouse",
     artist: "Crosstive",
     album: "Mixtape",
-    artwork: pictureUri(require("../../assets/pictures/harbor.jpg")),
+    artworkUri: pictureUri(require("../../assets/pictures/harbor.jpg")),
   },
   {
     uri: mediaUri(require("../../assets/paper-boats.m4a")),
     title: "Paper Boats",
     artist: "Crosstive",
     album: "Mixtape",
-    artwork: pictureUri(require("../../assets/pictures/dawn.jpg")),
+    artworkUri: pictureUri(require("../../assets/pictures/dawn.jpg")),
   },
 ];
 
@@ -98,7 +98,7 @@ export function Mixtape() {
     <Screen>
       <Card style={styles.player}>
         <Image
-          source={tape[track].artwork ?? ""}
+          source={tape[track].artworkUri ?? ""}
           contentFit="cover"
           style={styles.artwork}
         />

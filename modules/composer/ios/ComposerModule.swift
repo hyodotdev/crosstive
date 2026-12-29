@@ -43,16 +43,16 @@ private struct Attachment: Sendable {
             throw .invalidInput(message: "\(uri) is not a file:// URI.")
         }
         guard (try? url.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true else {
-            throw .invalidInput(message: "\(uri) is not a file.")
+            throw .unreadable(message: "\(uri) is not a file.")
         }
         guard FileManager.default.isReadableFile(atPath: url.path) else {
-            throw .invalidInput(message: "\(uri) cannot be read.")
+            throw .unreadable(message: "\(uri) cannot be read.")
         }
         self.url = url
         do {
             data = reading ? try Data(contentsOf: url, options: .mappedIfSafe) : Data()
         } catch {
-            throw .invalidInput(message: "\(uri): \(error.localizedDescription)")
+            throw .unreadable(message: "\(uri): \(error.localizedDescription)")
         }
     }
 

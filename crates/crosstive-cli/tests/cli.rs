@@ -635,6 +635,11 @@ fn build_writes_every_layer_of_an_icon() {
     assert_eq!(layer("monochrome").get_pixel(0, 0).0[3], 0);
     let color_file = app.join(format!("{res}/values/ic_launcher_background.xml"));
     assert!(!color_file.exists());
+    assert_eq!(png_size(&app, "web/icon.png"), (192, 192));
+    assert!(
+        temp.read("my-app/web/index.html")
+            .contains("href=\"/icon.png\"")
+    );
 
     // Back to a color: the images go, and the file of the color comes back.
     temp.write("my-app/crosstive.json", &config(color));
@@ -2212,6 +2217,16 @@ fn add_pins_official_modules_to_the_runtime_version() {
     };
     let before = manifest();
 
+    // Nothing is installed yet, so no lockfile names the package manager.
+    let agent = [("npm_config_user_agent", "yarn/1.22.22 npm/? node/v24.3.0")];
+    let run = crosstive_with(&app, &["add", "kv", "--json"], &agent);
+    assert_eq!(run.data()["next"][0], "yarn install");
+    fs::write(
+        app.join("package.json"),
+        serde_json::to_string_pretty(&before).unwrap(),
+    )
+    .unwrap();
+
     let run = crosstive(&app, &["add", "kv", "@crosstive/device", "kv", "--json"]);
     let data = run.data();
     assert_eq!(data["version"], "0.0.0");
@@ -3072,6 +3087,64 @@ fn the_tools_a_build_starts_use_the_same_cli() {
     );
 }
 
+/// React Native's CLI prints some failures and ends with 0.
+#[cfg(unix)]
+#[test]
+fn run_fails_when_react_native_prints_an_error() {
+    let temp = Temp::new();
+    let app = create_app(&temp);
+    install_dependencies(&app);
+    let cli = "my-app/node_modules/react-native/cli.js";
+    let run = |script: &str| {
+        temp.write(cli, script);
+        crosstive_with(&app, &["run", "android", "--json"], &[])
+    };
+    let failed =
+        run("console.error('\\x1b[31m\\x1b[1merror\\x1b[22m\\x1b[39m No device connected.')");
+    assert_eq!(
+        (failed.code, failed.error_code().as_str()),
+        (1, "COMMAND_FAILED")
+    );
+    assert!(failed.stderr.contains("No device connected."));
+    assert!(!failed.stdout.contains("--import"), "{}", failed.stdout);
+    for goes_on in [
+        "warn an old name",
+        "error Cannot start server in new windows",
+        "error Failed to check users of device.",
+        "error Failed to launch emulator. Reason: none.",
+    ] {
+        assert_eq!(run(&format!("console.error('{goes_on}')")).code, 0);
+    }
+}
+
+/// adb lists no device in the first moments after it started.
+#[cfg(unix)]
+#[test]
+fn run_android_waits_for_the_devices_of_an_adb_that_just_started() {
+    let temp = Temp::new();
+    let app = create_app(&temp);
+    install_dependencies(&app);
+    let asked = temp.path("asked");
+    let adb = format!(
+        "[ \"$1\" = start-server ] && {{ echo 'daemon started' >&2; exit; }}\n\
+         echo x >> {0}\n[ $(wc -l < {0}) -lt 3 ] || printf 'emulator-5554\\tdevice\\n'",
+        asked.display()
+    );
+    let tools = fake_tools(&temp, &[("adb", &adb), ("node", "exit 0")]);
+    let sdk = temp.path("sdk");
+    fs::create_dir_all(&sdk).unwrap();
+    std::os::unix::fs::symlink(&tools, sdk.join("platform-tools")).unwrap();
+    let path = format!("{tools}:{}", std::env::var("PATH").unwrap());
+    let sdk = sdk.to_string_lossy();
+    let run = crosstive_with(
+        &app,
+        &["run", "android"],
+        &[("PATH", &path), ("ANDROID_HOME", &sdk)],
+    );
+    assert_eq!(run.code, 0, "{}", run.stderr);
+    assert_eq!(fs::read_to_string(asked).unwrap().lines().count(), 3);
+}
+
 /// `run` and `build` leave no step to the developer: the native project, the
 /// native libraries, then the compiler, in that order.
 #[cfg(unix)]
@@ -3096,6 +3169,14 @@ fn run_and_build_update_the_project_then_resolve_libraries_and_compile() {
         text.lines()
             // The path to React Native's CLI differs on every machine.
             .map(|line| line.replace(&*app.canonicalize().unwrap().to_string_lossy(), "<app>"))
+            // Nor does it matter what runs before it.
+            .map(|line| {
+                let words = line.split(' ');
+                let kept: Vec<_> = words
+                    .filter(|word| !word.starts_with("--import="))
+                    .collect();
+                kept.join(" ")
+            })
             .collect::<Vec<_>>()
     };
 
@@ -3268,6 +3349,24 @@ fn run_and_build_update_the_project_then_resolve_libraries_and_compile() {
         (stopped.code, &*stopped.error_code()),
         (1, "COMMAND_FAILED")
     );
+
+    // React Native's CLI can hide that Xcode had no team to sign the app with.
+    let xcode = fake_tools(
+        &temp,
+        &[("node", "case \"$2\" in spm) ;; *) exit 7 ;; esac")],
+    );
+    let names_team = |platform: &str, mode: &str| {
+        crosstive_with(
+            &app,
+            &["build", platform, "--json", "--mode", mode],
+            &[("PATH", &xcode)],
+        )
+        .stdout
+        .contains("`ios.teamId`")
+    };
+    assert!(names_team("ios", "Release"));
+    assert!(!names_team("ios", "Debug"));
+    assert!(!names_team("android", "release"));
     let usage = crosstive(&app, &["run", "web", "--json"]);
     assert_eq!((usage.code, &*usage.error_code()), (2, "INVALID_USAGE"));
 }

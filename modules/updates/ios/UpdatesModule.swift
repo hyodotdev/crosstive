@@ -72,9 +72,9 @@ final class UpdatesModule: UpdatesSpec {
     func setChannel(channel: String?) async throws(UpdatesError) {
         _ = try configured()
         if let channel,
-            channel.range(of: "^[A-Za-z0-9_-]{1,64}$", options: .regularExpression) == nil
+            channel.range(of: "^[A-Za-z0-9_-]{1,64}\\z", options: .regularExpression) == nil
         {
-            throw .notConfigured(
+            throw .invalidInput(
                 message: "\"\(channel)\" is not a channel; use letters, digits, `-`, and `_`.")
         }
         store.setChannel(channel == settings?.channel ? nil : channel)
@@ -104,8 +104,7 @@ final class UpdatesModule: UpdatesSpec {
 
     private func configured() throws(UpdatesError) -> Updater {
         guard let updater else {
-            throw .notConfigured(
-                message: "Add `updates` to crosstive.json and build the app again.")
+            throw .notConfigured
         }
         return updater
     }

@@ -28,7 +28,10 @@ async function hold(): Promise<void> {
   try {
     taken = await navigator.wakeLock.request('screen');
   } catch {
-    // A hidden page, a power-saving mode, or a permissions policy refuses it.
+    if (document.visibilityState === 'hidden') {
+      throw moduleError('KeepAwake', 'KeepAwakeError', 'busy');
+    }
+    // A power-saving mode or a permissions policy refuses it.
     throw moduleError('KeepAwake', 'KeepAwakeError', 'unavailable');
   }
   taken.addEventListener('release', () => {

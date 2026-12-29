@@ -69,6 +69,17 @@ for (const name of Object.keys(json.dependencies)) {
     json.dependencies[name] = pack(path.join(root, "modules", name.slice(11)));
   }
 }
+if (manager === "yarn") {
+  // Yarn 1 stops at an optional package of a version that npm does not have yet.
+  const { optionalDependencies } = JSON.parse(
+    fs.readFileSync(path.join(root, "packages/core/package.json"), "utf8"),
+  );
+  json.resolutions = Object.fromEntries(
+    Object.keys(optionalDependencies).map((name) => [name, "*"]),
+  );
+}
 fs.writeFileSync(manifest, `${JSON.stringify(json, null, 2)}\n`);
-run(manager, ["install"], app);
+// Yarn 1 takes a package of `resolutions` for a needed one, also another platform's.
+const flags = manager === "yarn" ? ["--ignore-platform"] : [];
+run(manager, ["install", ...flags], app);
 console.log(`\nexport CROSSTIVE_BINARY=${cli}`);

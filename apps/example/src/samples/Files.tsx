@@ -32,7 +32,7 @@ const locationOf = (name: string) => FOLDER + encodeURIComponent(name);
 interface Entry {
   name: string;
   size: number;
-  modifiedAt: number;
+  modifiedAt: number | null;
 }
 
 /** What the folder holds, newest first. */
@@ -47,7 +47,7 @@ async function readFolder(): Promise<Entry[]> {
   );
   return entries
     .filter((entry) => entry !== null)
-    .sort((a, b) => b.modifiedAt - a.modifiedAt);
+    .sort((a, b) => (b.modifiedAt ?? 0) - (a.modifiedAt ?? 0));
 }
 
 /** Puts a file the user chose into the folder. */
@@ -277,8 +277,9 @@ export function Files() {
                 {item.name}
               </Label>
               <Label kind="muted">
-                {bytes(item.size)} ·{" "}
-                {new Date(item.modifiedAt).toLocaleString()}
+                {bytes(item.size)}
+                {item.modifiedAt !== null &&
+                  ` · ${new Date(item.modifiedAt).toLocaleString()}`}
               </Label>
             </View>
           </Pressable>

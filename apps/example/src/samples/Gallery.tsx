@@ -120,8 +120,9 @@ function Viewer({
       <View style={styles.details}>
         <Label color="#FFFFFF" style={styles.caption}>
           {seconds(item)}
-          {item.width} × {item.height} ·{" "}
-          {new Date(item.createdAt).toLocaleString()}
+          {item.width} × {item.height}
+          {item.createdAt !== null &&
+            ` · ${new Date(item.createdAt).toLocaleString()}`}
         </Label>
         {!Platform.isTV && (
           <Button quiet icon="trash" title="Delete" onPress={onDelete} />

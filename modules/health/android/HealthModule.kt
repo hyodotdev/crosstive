@@ -446,7 +446,7 @@ class HealthModule : HealthSpec {
         } catch (error: IOException) {
             throw HealthError.Failed(error.message ?: "Health Connect could not read its data.")
         } catch (error: IllegalArgumentException) {
-            throw HealthError.Failed(error.message ?: "Health Connect refused a value.")
+            throw HealthError.InvalidInput(error.message ?: "Health Connect refused a value.")
         } catch (error: IllegalStateException) {
             throw HealthError.Failed(error.message ?: "Health Connect is not ready.")
         }

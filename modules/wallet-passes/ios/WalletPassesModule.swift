@@ -54,16 +54,26 @@ final class WalletPassesModule: WalletPassesSpec, Sendable {
         guard let url = URL(string: uri) else {
             throw .invalidInput(message: "`\(uri)` is no address.")
         }
+        if url.isFileURL {
+            do {
+                return try Data(contentsOf: url)
+            } catch {
+                throw .unreadable(message: error.localizedDescription)
+            }
+        }
+        guard ["https", "http"].contains(url.scheme?.lowercased()) else {
+            throw .invalidInput(message: "`\(uri)` is no address of a file or a server.")
+        }
         do {
             let (data, response) = try await URLSession.shared.data(from: url)
             if let status = (response as? HTTPURLResponse)?.statusCode, status != 200 {
-                throw WalletPassesError.invalidInput(message: "The server answered with \(status).")
+                throw WalletPassesError.network(message: "The server answered with \(status).")
             }
             return data
         } catch let error as WalletPassesError {
             throw error
         } catch {
-            throw .invalidInput(message: error.localizedDescription)
+            throw .network(message: error.localizedDescription)
         }
     }
 }

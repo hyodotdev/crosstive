@@ -38,7 +38,7 @@ fn package_name(directory: &str) -> String {
 
 /// The package manager that started this process, as npm-compatible tools
 /// report it: `bun/1.4.5 npm/? node/v24.3.0 ...`.
-fn running_package_manager() -> Option<&'static str> {
+pub fn running_package_manager() -> Option<&'static str> {
     let agent = std::env::var("npm_config_user_agent").ok()?;
     let name = agent.split('/').next()?;
     crate::cli::PACKAGE_MANAGERS

@@ -24,8 +24,8 @@ final class NfcModule: NfcSpec, @unchecked Sendable {
         let reader = try begin(options?.messageIOS)
         return try await finish(reader, options?.doneMessageIOS) { () async throws(NfcError) in
             guard let tag = try await reader.tag() else { return nil }
-            try await reader.write(message, on: tag, locks: options?.locks == true)
-            return tag
+            let written = try await reader.write(message, on: tag, locks: options?.locks == true)
+            return written ? tag : nil
         }
     }
 
@@ -48,7 +48,7 @@ final class NfcModule: NfcSpec, @unchecked Sendable {
 
     func close(options: CloseOptions?) async {
         guard let reader = lock.withLock({ reader }) else { return }
-        end(reader, options?.messageIOS, failed: options?.failed == true)
+        end(reader, options?.messageIOS, failed: options?.failedIOS == true)
     }
 
     func javaScriptStopped() {
@@ -111,7 +111,12 @@ private func payload(_ record: NewRecord) throws(NfcError) -> NFCNDEFPayload {
         }
     } else if let url = record.url {
         if let payload = NFCNDEFPayload.wellKnownTypeURIPayload(string: url) { return payload }
+        throw .invalidInput(message: "`\(url)` is not a URL.")
     } else if let kind = record.kind {
+        // `image/png`, or `example.com:order` for an external type.
+        guard kind.range(of: #"^[^/:]+[/:].+\z"#, options: .regularExpression) != nil else {
+            throw .invalidInput(message: "`\(kind)` is not a kind.")
+        }
         return NFCNDEFPayload(
             format: kind.contains("/") ? .media : .nfcExternal, type: Data(kind.utf8),
             identifier: Data(), payload: record.data ?? Data())

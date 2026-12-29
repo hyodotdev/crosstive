@@ -58,7 +58,7 @@ final class NowPlaying {
         guard details != self.details else { return }
         let old = self.details
         self.details = details
-        if old.artwork != details.artwork { loadArtwork() }
+        if old.artworkUri != details.artworkUri { loadArtwork() }
         if old.skipMs != details.skipMs, !targets.isEmpty { listen() }
         update()
     }
@@ -159,7 +159,7 @@ final class NowPlaying {
     private func loadArtwork() {
         artworkTask?.cancel()
         artwork = nil
-        guard let uri = details.artwork, let url = URL(string: uri) else { return }
+        guard let uri = details.artworkUri, let url = URL(string: uri) else { return }
         artworkTask = Task { [weak self] in
             // URLSession also reads `file://` URLs.
             guard let (data, _) = try? await URLSession.shared.data(from: url),

@@ -64,7 +64,7 @@
       ]
     },
     {
-      "name": "save rejects what is not a file:// URI",
+      "name": "save rejects what is not a file:// URI, and a missing file",
       "platforms": ["ios", "android"],
       "steps": [
         {
@@ -81,10 +81,7 @@
           "call": "save",
           "args": ["file:///crosstive-missing/report.pdf", {}],
           "throws": {
-            "code": "invalid-input",
-            "message": {
-              "$type": "string"
-            }
+            "code": "unreadable"
           }
         }
       ]

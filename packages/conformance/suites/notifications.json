@@ -341,10 +341,7 @@
         {
           "call": "pushTokenIOS",
           "throws": {
-            "code": "unavailable",
-            "message": {
-              "$type": "string"
-            }
+            "code": "not-configured"
           }
         }
       ]

@@ -515,7 +515,7 @@ class Video(context: Context) :
     }
 
     override fun onPlayerError(error: PlaybackException) {
-        emit?.failed(VideoFailure(error.message ?: error.errorCodeName))
+        emit?.failed(VideoFailure("${error.errorCodeName}: ${error.cause?.message ?: error.message}"))
         refresh()
     }
 
@@ -588,7 +588,6 @@ class Video(context: Context) :
     private fun tick() {
         val player = player ?: return
         if (!player.isPlaying || tickMs == 0L) return
-        val live = player.isCurrentMediaItemLive
         emit?.progressed(
             VideoProgress(
                 positionMs = player.currentPosition.toDouble(),
@@ -790,7 +789,7 @@ class Video(context: Context) :
             .setTitle(props.nowPlaying?.title)
             .setArtist(props.nowPlaying?.artist)
             .setAlbumTitle(props.nowPlaying?.album)
-            .setArtworkUri(props.nowPlaying?.artwork?.let { Crosstive.uri(it, "drawable") })
+            .setArtworkUri(props.nowPlaying?.artworkUri?.let { Crosstive.uri(it, "drawable") })
             .build()
 
         fun newSource(old: VideoProps?, props: VideoProps) = old == null ||

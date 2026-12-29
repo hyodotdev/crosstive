@@ -444,7 +444,9 @@ class Image(context: Context) :
 
         val progress = { loaded: Long, total: Long ->
             if (generation == this@Image.generation) {
-                events.progressed(ImageProgress(source, loaded.toDouble(), total.toDouble()))
+                // 0 when the server does not say.
+                val size = total.takeIf { it > 0 }?.toDouble()
+                events.progressed(ImageProgress(source, loaded.toDouble(), size))
             }
         }
 

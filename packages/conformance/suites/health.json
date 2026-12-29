@@ -1480,7 +1480,7 @@
             ]
           ],
           "throws": {
-            "code": "failed"
+            "code": "invalid-input"
           }
         },
         {
@@ -1492,7 +1492,7 @@
             }
           ],
           "throws": {
-            "code": "failed"
+            "code": "invalid-input"
           }
         },
         {

@@ -59,7 +59,7 @@ class AudioModule : AudioSpec {
         requirePermission()
         synchronized(this) {
             if (recorder != null) throw AudioError.Busy()
-            val notification = options?.backgroundNotification
+            val notification = options?.backgroundNotificationAndroid
             if (notification != null) RecordingService.requirePermission(context)
             val new = Recorder(context, options, progress) {
                 // Waits until the service was asked to start.
@@ -139,7 +139,7 @@ class AudioModule : AudioSpec {
         return PlayerThread.run {
             if (problem != null) {
                 sound.close()
-                throw AudioError.Unreadable(problem)
+                throw problem
             }
             if (reload != reloads) {
                 sound.close()

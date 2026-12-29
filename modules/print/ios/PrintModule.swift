@@ -28,11 +28,16 @@ final class PrintModule: PrintSpec {
         let margin = options.margin ?? 36
         let content = paper.insetBy(dx: margin, dy: margin)
         // `insetBy` returns the null rectangle, whose size is zero, when nothing is left.
-        guard margin >= 0, content.width >= 1, content.height >= 1,
-            // `paper.width` of a negative width is positive.
-            paper.size.width > 0, paper.size.height > 0,
-            paper.width <= Self.longestSide, paper.height <= Self.longestSide
-        else { throw .invalidInput(message: "The margins leave no room on the page.") }
+        // `paper.width` of a negative width is positive.
+        guard margin >= 0, paper.size.width > 0, paper.size.height > 0 else {
+            throw .invalidInput(message: "A side or the margin is not a length.")
+        }
+        guard paper.width <= Self.longestSide, paper.height <= Self.longestSide else {
+            throw .invalidInput(message: "A side is longer than 14400 points.")
+        }
+        guard content.width >= 1, content.height >= 1 else {
+            throw .invalidInput(message: "The margins leave no room on the page.")
+        }
         let page = try await Page.load(html, size: content.size)
         // A directory of its own, so a name can repeat.
         let directory = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]

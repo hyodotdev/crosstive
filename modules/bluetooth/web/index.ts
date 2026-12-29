@@ -126,6 +126,10 @@ export async function chooseWeb({
     if (thrown instanceof DOMException && thrown.name === 'NotFoundError') {
       return null;
     }
+    // What the browser throws for a service that is not a UUID.
+    if (thrown instanceof TypeError) {
+      throw error('invalid-input', {message: thrown.message});
+    }
     throw failure(thrown);
   }
 }

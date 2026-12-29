@@ -150,7 +150,7 @@
             }
           ],
           "throws": {
-            "code": "failed",
+            "code": "invalid-input",
             "message": {
               "$type": "string"
             }
@@ -236,6 +236,7 @@
           "event": "valueChanged",
           "within": 10000,
           "emits": {
+            "device": { "$type": "string" },
             "service": "180d",
             "value": "2a37",
             "data": {
@@ -247,6 +248,7 @@
           "event": "disconnected",
           "within": 20000,
           "emits": {
+            "device": { "$type": "string" },
             "message": {
               "$type": "string"
             }

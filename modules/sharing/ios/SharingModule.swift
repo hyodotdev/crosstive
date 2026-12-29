@@ -47,9 +47,9 @@ private struct Shared: Sendable {
                 throw .invalidInput(message: "\(uri) is not a file:// URI.")
             }
             let values = try? file.resourceValues(forKeys: [.isRegularFileKey])
-            guard values?.isRegularFile == true else {
-                throw .invalidInput(message: "\(uri) is not a file.")
-            }
+            guard values?.isRegularFile == true,
+                FileManager.default.isReadableFile(atPath: file.path)
+            else { throw .unreadable(message: "\(uri) is not a file the app can read.") }
             files.append(file)
         }
         self.files = files
@@ -60,7 +60,7 @@ private struct Shared: Sendable {
 
     /// A MIME type without parameters, as RFC 6838 names them.
     private static let mimeTypePattern =
-        "^[a-z0-9][a-z0-9!#$&^_.+-]*/[a-z0-9][a-z0-9!#$&^_.+-]*$"
+        "^[a-z0-9][a-z0-9!#$&^_.+-]*/[a-z0-9][a-z0-9!#$&^_.+-]*\\z"
 
     /// Links each file whose name gives no type under a name with the extension of `mimeType`,
     /// since apps tell a shared file's type by its name. Removes the links of the share before,

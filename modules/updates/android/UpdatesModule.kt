@@ -66,7 +66,7 @@ class UpdatesModule : UpdatesSpec {
     override suspend fun setChannel(channel: String?) {
         configured()
         if (channel != null && !CHANNEL.matches(channel)) {
-            throw UpdatesError.NotConfigured(
+            throw UpdatesError.InvalidInput(
                 "\"$channel\" is not a channel; use letters, digits, `-`, and `_`."
             )
         }
@@ -88,8 +88,7 @@ class UpdatesModule : UpdatesSpec {
         }
     }
 
-    private fun configured() = updater
-        ?: throw UpdatesError.NotConfigured("Add `updates` to crosstive.json and build the app again.")
+    private fun configured() = updater ?: throw UpdatesError.NotConfigured()
 
     private fun described(update: Manifest, downloaded: Boolean) = Update(
         update.id,

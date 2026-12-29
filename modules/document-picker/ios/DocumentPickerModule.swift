@@ -17,9 +17,12 @@ final class DocumentPickerModule: DocumentPickerSpec {
     }
 
     func save(uri: String, options: SaveOptions) async throws(DocumentPickerError) -> Bool {
-        guard let source = URL(string: uri), source.isFileURL,
-            (try? source.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true
-        else { throw .invalidInput(message: "\(uri) is not a file:// URI of a file.") }
+        guard let source = URL(string: uri), source.isFileURL else {
+            throw .invalidInput(message: "\(uri) is not a file:// URI.")
+        }
+        guard (try? source.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true,
+            FileManager.default.isReadableFile(atPath: source.path)
+        else { throw .unreadable }
         // Without `mimeType`, the source file's extension tells the type, as on Android.
         var suffix: String? = source.pathExtension
         if let mimeType = options.mimeType {
@@ -45,7 +48,7 @@ private enum FileTypes {
     static let everyFile: [UTType] = [.data, .package]
 
     /// A MIME type without parameters, as RFC 6838 names them.
-    private static let pattern = "^[a-z0-9][a-z0-9!#$&^_.+-]*/[a-z0-9][a-z0-9!#$&^_.+-]*$"
+    private static let pattern = "^[a-z0-9][a-z0-9!#$&^_.+-]*/[a-z0-9][a-z0-9!#$&^_.+-]*\\z"
 
     /// The types a MIME type or a wildcard such as `image/*` stands for.
     static func forPicking(_ mimeType: String) throws(DocumentPickerError) -> [UTType] {

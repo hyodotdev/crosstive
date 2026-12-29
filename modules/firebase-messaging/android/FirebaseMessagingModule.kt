@@ -1,5 +1,7 @@
 package io.github.hyodotdev.crosstive.firebasemessaging
 
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailability
 import com.google.android.gms.tasks.Task
@@ -32,7 +34,7 @@ class FirebaseMessagingModule : FirebaseMessagingSpec {
             val reported = async(start = CoroutineStart.UNDISPATCHED) { Received.registrations.first() }
             messaging.register().answer()
             val id = withTimeoutOrNull(REPORT_TIMEOUT_MS) { reported.await() }?.installationId
-                ?: throw FirebaseMessagingError.Unavailable("Firebase did not report the installation ID.")
+                ?: throw FirebaseMessagingError.Network()
             // Firebase may now refresh the registration at later starts by itself.
             messaging.isAutoInitEnabled = true
             id
@@ -54,20 +56,24 @@ class FirebaseMessagingModule : FirebaseMessagingSpec {
     }
 
     // Firebase registers the app before it changes a topic.
-    override suspend fun subscribe(topic: String) = change { subscribeToTopic(topic) }
+    override suspend fun subscribe(topic: String) = change(topic) { subscribeToTopic(topic) }
 
-    override suspend fun unsubscribe(topic: String) = change { unsubscribeFromTopic(topic) }
+    override suspend fun unsubscribe(topic: String) = change(topic) { unsubscribeFromTopic(topic) }
 
     /** Without a network Firebase keeps the change and answers only once it is made. */
-    private suspend fun change(request: FirebaseMessaging.() -> Task<Void>) = turn.withLock {
-        val task = messaging().request()
-        withTimeoutOrNull(REPORT_TIMEOUT_MS) {
-            task.answer()
-            true
-        } ?: throw FirebaseMessagingError.Failed(
-            "Firebase did not answer in 30 seconds. It makes the change once there is a network."
-        )
-        Unit
+    private suspend fun change(topic: String, request: FirebaseMessaging.() -> Task<Void>) {
+        if (!TOPIC.matches(topic)) {
+            throw FirebaseMessagingError.InvalidInput(
+                "`$topic` is not a topic; use letters, digits, and `-_.~%`."
+            )
+        }
+        turn.withLock {
+            val task = messaging().request()
+            withTimeoutOrNull(REPORT_TIMEOUT_MS) {
+                task.answer()
+                true
+            } ?: throw FirebaseMessagingError.Network()
+        }
     }
 
     override fun registered(): Flow<FirebaseRegistration> = Received.registrations
@@ -95,7 +101,11 @@ class FirebaseMessagingModule : FirebaseMessagingSpec {
             val error = task.exception
             when {
                 error != null -> continuation.resumeWithException(
-                    FirebaseMessagingError.Failed(error.message ?: error.toString())
+                    if (isOnline()) {
+                        FirebaseMessagingError.Failed(error.message ?: error.toString())
+                    } else {
+                        FirebaseMessagingError.Network()
+                    }
                 )
 
                 task.isCanceled -> continuation.resumeWithException(
@@ -107,7 +117,14 @@ class FirebaseMessagingModule : FirebaseMessagingSpec {
         }
     }
 
+    private fun isOnline(): Boolean {
+        val manager = context.getSystemService(ConnectivityManager::class.java)
+        return manager.getNetworkCapabilities(manager.activeNetwork)
+            ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+    }
+
     private companion object {
         const val REPORT_TIMEOUT_MS = 30_000L
+        val TOPIC = Regex("[A-Za-z0-9_.~%-]+")
     }
 }

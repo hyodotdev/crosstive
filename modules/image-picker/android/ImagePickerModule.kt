@@ -275,7 +275,7 @@ class ImagePickerModule : ImagePickerSpec {
                 AssetKind.VIDEO,
                 if (turned) height else width,
                 if (turned) width else height,
-                number(MediaMetadataRetriever.METADATA_KEY_DURATION).toDouble()
+                metadata.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toDoubleOrNull()
             )
         } catch (error: RuntimeException) {
             throw IOException("The video could not be read.", error)

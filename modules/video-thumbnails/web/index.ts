@@ -23,15 +23,16 @@ export async function generate(uri: string, options: ThumbnailOptions): Promise<
   video.playsInline = true;
   video.preload = 'auto';
   try {
-    const loaded = once(video, 'loadeddata');
+    const loaded = once(video, 'loadedmetadata');
     video.src = uri;
+    video.load();
     await loaded;
-    const seconds = Math.max(options.positionMs ?? 0, 0) / 1000;
-    if (seconds > 0) {
-      const sought = once(video, 'seeked');
-      video.currentTime = Math.min(seconds, video.duration || seconds);
-      await sought;
-    }
+    const position = options.positionMs ?? 0;
+    const seconds = Number.isFinite(position) ? Math.max(position, 0) / 1000 : 0;
+    // An iPhone loads no picture until something seeks.
+    const sought = once(video, 'seeked');
+    video.currentTime = Math.min(seconds, video.duration || seconds);
+    await sought;
     // A file with sound only has no size.
     if (video.videoWidth === 0 || video.videoHeight === 0) {
       throw error('unreadable');

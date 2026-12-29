@@ -154,7 +154,10 @@ final class ImagePickerModule: ImagePickerSpec {
             let (natural, transform) = try await track.load(.naturalSize, .preferredTransform)
             size = natural.applying(transform)
         }
-        return asset(file, kind: .video, size: size, durationMs: duration.seconds * 1000)
+        return asset(
+            file, kind: .video, size: size,
+            // Some files do not tell.
+            durationMs: duration.isNumeric ? duration.seconds * 1000 : nil)
     }
 
     private static func asset(

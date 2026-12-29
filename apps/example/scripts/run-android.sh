@@ -5,6 +5,9 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+# The build compares the native project with this repository's CLI, not a published one.
+cargo build --quiet --locked --manifest-path ../../Cargo.toml -p crosstive-cli
+export CROSSTIVE_BINARY="$PWD/../../target/debug/crosstive"
 SERIAL="${1:?usage: run-android.sh <adb-serial>}"
 ADB="${ANDROID_HOME:?ANDROID_HOME is not set}/platform-tools/adb"
 adb() { "$ADB" -s "$SERIAL" "$@"; }

@@ -60,7 +60,7 @@ async function read<T>(
     throw error('failed', {message: String(cause)});
   });
   const file = await openFile(library, uri, password).catch((cause: unknown) => {
-    throw error(reasonOf(cause));
+    throw error(reasonOf(cause, uri));
   });
   try {
     return await use(file.document);
@@ -87,14 +87,17 @@ async function describe(document: PdfDocument): Promise<PdfInfo> {
 }
 
 /** What an error of pdf.js means for the app. */
-function reasonOf(cause: unknown): PdfFailureReason {
+function reasonOf(cause: unknown, uri: string): PdfFailureReason {
   switch ((cause as Error).name) {
     case 'PasswordException':
       return 'wrong-password';
     case 'InvalidPDFException':
       return 'unreadable';
-    default:
+    // The server answered.
+    case 'ResponseException':
       return 'not-found';
+    default:
+      return URL.parse(uri, location.href)?.protocol.startsWith('http') ? 'network' : 'not-found';
   }
 }
 
@@ -132,7 +135,7 @@ export const PdfView: WebView<PdfViewProps, PdfViewEvents, PdfViewHandle> = ({re
     };
     open().catch((cause: unknown) => {
       if (!isOver) {
-        const reason = file ? 'unreadable' : reasonOf(cause);
+        const reason = file ? 'unreadable' : reasonOf(cause, uri ?? '');
         // A missing password is a question for the user, not a fault.
         if (reason !== 'wrong-password') {
           console.warn('Crosstive could not open the PDF file.', cause);

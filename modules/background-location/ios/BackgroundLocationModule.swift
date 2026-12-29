@@ -92,7 +92,7 @@ final class BackgroundLocationModule: BackgroundLocationSpec {
     private static func validate(_ areas: [Area]) throws(BackgroundLocationError) {
         let limit = 20
         guard areas.count <= limit else {
-            throw .invalidInput(message: "iOS watches \(limit) areas, not \(areas.count).")
+            throw .tooMany
         }
         guard Set(areas.map(\.id)).count == areas.count else {
             throw .invalidInput(message: "Two areas have the same id.")

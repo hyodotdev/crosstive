@@ -8,6 +8,9 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+# The build compares the native project with this repository's CLI, not a published one.
+cargo build --quiet --locked --manifest-path ../../Cargo.toml -p crosstive-cli
+export CROSSTIVE_BINARY="$PWD/../../target/debug/crosstive"
 UDID="${1:?usage: run-ios.sh <simulator-udid>}"
 BUNDLE_ID="$(node -p "require('./crosstive.json').ios.bundleIdentifier")"
 DERIVED="${EXAMPLE_BUILD_DIR:-$PWD/ios/build}/DerivedData"

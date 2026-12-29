@@ -80,16 +80,15 @@ final class Central: NSObject {
     // MARK: Finding
 
     func startScan(_ services: [String]?) async throws(BluetoothError) {
-        let ids = services?.map(CBUUID.init(checked:))
-        guard ids?.contains(nil) != true else {
-            throw .invalidInput(message: "A service is not a UUID.")
+        if let wrong = services?.first(where: { CBUUID(checked: $0) == nil }) {
+            throw .invalidInput(message: "`\(wrong)` is not a UUID.")
         }
         let call = CallOrder.current
         let manager = try await ready()
         guard !reloads.came(after: call), !scanStops.came(after: call) else { return }
         told = [:]
         manager.scanForPeripherals(
-            withServices: ids?.compactMap { $0 },
+            withServices: services?.compactMap(CBUUID.init(checked:)),
             options: [CBCentralManagerScanOptionAllowDuplicatesKey: true])
     }
 
