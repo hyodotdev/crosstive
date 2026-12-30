@@ -1,6 +1,6 @@
 {
   "name": "@crosstive/on-device-ai",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Text from the language model built into the device for React Native on iOS, Android, and the web.",
   "license": "MIT",
   "author": "hyodotdev",

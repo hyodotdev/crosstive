@@ -1,6 +1,6 @@
 {
   "name": "@crosstive/foldable",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "How far a folding phone is open and where its fold lies in the app's window, for React Native on iOS, Android, and the web.",
   "license": "MIT",
   "author": "hyodotdev",

@@ -1,6 +1,6 @@
 {
   "name": "@crosstive/speech-recognition",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Speech to text for React Native on iOS, Android, and the web.",
   "license": "MIT",
   "author": "hyodotdev",

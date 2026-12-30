@@ -1,6 +1,6 @@
 {
   "name": "@crosstive/calls",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Incoming and outgoing calls for React Native on iOS and Android, shown the way the phone shows its own: CallKit, call pushes, and Android's telephony library.",
   "license": "MIT",
   "author": "hyodotdev",

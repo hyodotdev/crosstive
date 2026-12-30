@@ -19,7 +19,7 @@
     },
     "modules/alarms": {
       "name": "@crosstive/alarms",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "peerDependencies": {
         "crosstive": "0.3.0",
         "react-native": ">=0.88.0",
@@ -67,7 +67,7 @@
     },
     "modules/audio": {
       "name": "@crosstive/audio",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "peerDependencies": {
         "crosstive": "0.3.0",
         "react-native": ">=0.88.0",
@@ -75,7 +75,7 @@
     },
     "modules/background-location": {
       "name": "@crosstive/background-location",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "peerDependencies": {
         "crosstive": "0.3.0",
         "react-native": ">=0.88.0",
@@ -99,7 +99,7 @@
     },
     "modules/bluetooth": {
       "name": "@crosstive/bluetooth",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "peerDependencies": {
         "crosstive": "0.3.0",
         "react-native": ">=0.88.0",
@@ -107,7 +107,7 @@
     },
     "modules/brightness": {
       "name": "@crosstive/brightness",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "peerDependencies": {
         "crosstive": "0.3.0",
         "react-native": ">=0.88.0",
@@ -123,7 +123,7 @@
     },
     "modules/calls": {
       "name": "@crosstive/calls",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "peerDependencies": {
         "crosstive": "0.3.0",
         "react-native": ">=0.88.0",
@@ -131,7 +131,7 @@
     },
     "modules/camera": {
       "name": "@crosstive/camera",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "peerDependencies": {
         "crosstive": "0.3.0",
         "react-native": ">=0.88.0",
@@ -147,7 +147,7 @@
     },
     "modules/composer": {
       "name": "@crosstive/composer",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "peerDependencies": {
         "crosstive": "0.3.0",
         "react-native": ">=0.88.0",
@@ -259,7 +259,7 @@
     },
     "modules/foldable": {
       "name": "@crosstive/foldable",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "peerDependencies": {
         "crosstive": "0.3.0",
         "react-native": ">=0.88.0",
@@ -363,7 +363,7 @@
     },
     "modules/live-activities": {
       "name": "@crosstive/live-activities",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "peerDependencies": {
         "crosstive": "0.3.0",
         "react-native": ">=0.88.0",
@@ -395,7 +395,7 @@
     },
     "modules/location": {
       "name": "@crosstive/location",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "peerDependencies": {
         "crosstive": "0.3.0",
         "react-native": ">=0.88.0",
@@ -443,7 +443,7 @@
     },
     "modules/notifications": {
       "name": "@crosstive/notifications",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "peerDependencies": {
         "crosstive": "0.3.0",
         "react-native": ">=0.88.0",
@@ -451,7 +451,7 @@
     },
     "modules/on-device-ai": {
       "name": "@crosstive/on-device-ai",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "peerDependencies": {
         "crosstive": "0.3.0",
         "react-native": ">=0.88.0",
@@ -507,7 +507,7 @@
     },
     "modules/screen-orientation": {
       "name": "@crosstive/screen-orientation",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "peerDependencies": {
         "crosstive": "0.3.0",
         "react-native": ">=0.88.0",
@@ -547,7 +547,7 @@
     },
     "modules/sockets": {
       "name": "@crosstive/sockets",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "peerDependencies": {
         "crosstive": "0.3.0",
         "react-native": ">=0.88.0",
@@ -563,7 +563,7 @@
     },
     "modules/speech-recognition": {
       "name": "@crosstive/speech-recognition",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "peerDependencies": {
         "crosstive": "0.3.0",
         "react-native": ">=0.88.0",
@@ -627,7 +627,7 @@
     },
     "modules/transfer": {
       "name": "@crosstive/transfer",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "peerDependencies": {
         "crosstive": "0.3.0",
         "react-native": ">=0.88.0",
@@ -651,7 +651,7 @@
     },
     "modules/video": {
       "name": "@crosstive/video",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "peerDependencies": {
         "crosstive": "0.3.0",
         "react-native": ">=0.88.0",
@@ -715,7 +715,7 @@
     },
     "modules/wifi": {
       "name": "@crosstive/wifi",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "peerDependencies": {
         "crosstive": "0.3.0",
         "react-native": ">=0.88.0",
