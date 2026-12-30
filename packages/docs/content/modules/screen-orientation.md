@@ -213,6 +213,8 @@ A refused `lock` leaves the lock that was in effect. `unlock`,
   React Native's `Modal` with `supportedOrientations`, decides while it is
   shown. When it allows none of the lock's ways, the lock gives way to it
   instead of stopping the app, and holds again when it closes.
+- **Android** turns the screen after the request, and `lock` resolves when it has
+  turned, or after one second.
 - **Android** sets the requested orientation of every screen of the app,
   including ones that open later, and gives each back the orientation it had
   on `unlock`. Android has no value for three ways: `all-but-down` is the

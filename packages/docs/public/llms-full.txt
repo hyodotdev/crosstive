@@ -8236,6 +8236,8 @@ A refused `lock` leaves the lock that was in effect. `unlock`,
   React Native's `Modal` with `supportedOrientations`, decides while it is
   shown. When it allows none of the lock's ways, the lock gives way to it
   instead of stopping the app, and holds again when it closes.
+- **Android** turns the screen after the request, and `lock` resolves when it has
+  turned, or after one second.
 - **Android** sets the requested orientation of every screen of the app,
   including ones that open later, and gives each back the orientation it had
   on `unlock`. Android has no value for three ways: `all-but-down` is the
@@ -45368,6 +45370,57 @@ A card names the packages of its release. One with `crosstive` moves everything,
 take it by [upgrading](/guides/upgrading). One without it is a fix to those packages for
 the `crosstive` you have: run [`npx crosstive add`](/cli/add) with their names. This site describes the
 latest code: a card can appear here shortly before its packages do.
+
+## True to the phone (2026-12-31)
+
+Fixes from checking the modules on real phones: an email with an attachment opens on Android, and events and results match what the phone did.
+
+### Modules
+
+- [Composer](/modules/composer) on Android: `mail` with an attachment or with `html` opens the mail app. It always failed with `unavailable`.
+- [Calls](/modules/calls): Android takes a call right after another ended, and no event comes for a call that is over.
+- [Alarms](/modules/alarms) on Android: an alarm that was moved to a later time does not ring at the old one.
+- [Notifications](/modules/notifications) on Android: a scheduled notification is no longer listed once it is shown.
+- [LiveActivities](/modules/live-activities) on Android: `start` and `update` return once the notification shows the change.
+- [ScreenOrientation](/modules/screen-orientation) on Android: `lock` returns once the screen has turned.
+- [Brightness](/modules/brightness) on iOS: `setBrightness` and `restore` return once the screen has the new value, and the user's own brightness comes back also when the two follow each other at once.
+- [Foldable](/modules/foldable) on iOS: an iPhone that does not fold no longer reports a fold.
+- [Location](/modules/location) and [BackgroundLocation](/modules/background-location) on iOS: a position or heading that iOS marks as invalid is left out, and `current` fails with `unavailable` instead of returning one.
+- [BackgroundLocation](/modules/background-location): no crossing arrives for an area you removed, and Android stops the updates when tracking ends.
+- [Bluetooth](/modules/bluetooth): `disconnect` returns after the last value has arrived, and a search that ended reports no device.
+- [Sockets](/modules/sockets) on iOS: the port of a closed UDP socket is free at once.
+- [OnDeviceAi](/modules/on-device-ai): `generate` right after `cancel` waits for the old answer to end. It failed with `busy`.
+- [Audio](/modules/audio): a recording on Android starts with a true level, and one on iOS keeps its length when it ends.
+- [Wifi](/modules/wifi) on iOS: `join` gives the phone up to five seconds to connect before it fails.
+- [Transfer](/modules/transfer) on iOS: an upload knows its `total` from the start, also when the server answers early.
+- [SpeechRecognition](/modules/speech-recognition) on iOS: the late end of a phone call no longer stops a recognition that started after it.
+- [Camera](/modules/camera) and [Video](/modules/video) on iOS: the event that tells they are ready comes once the picture is there.
+
+### Integration notes
+
+- Run `npx crosstive add` with the names of the modules your app has from the list below, install, and build again. `crosstive` itself stays at 0.3.0.
+
+### [Package Releases 0.3.1](https://github.com/hyodotdev/crosstive/releases/tag/v0.3.1)
+
+- `@crosstive/alarms`
+- `@crosstive/audio`
+- `@crosstive/background-location`
+- `@crosstive/bluetooth`
+- `@crosstive/brightness`
+- `@crosstive/calls`
+- `@crosstive/camera`
+- `@crosstive/composer`
+- `@crosstive/foldable`
+- `@crosstive/live-activities`
+- `@crosstive/location`
+- `@crosstive/notifications`
+- `@crosstive/on-device-ai`
+- `@crosstive/screen-orientation`
+- `@crosstive/sockets`
+- `@crosstive/speech-recognition`
+- `@crosstive/transfer`
+- `@crosstive/video`
+- `@crosstive/wifi`
 
 ## One word for one meaning (2026-12-29)
 
