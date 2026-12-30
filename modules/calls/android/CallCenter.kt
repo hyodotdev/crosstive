@@ -7,6 +7,7 @@ import androidx.core.telecom.CallException
 import androidx.core.telecom.CallsManager
 import io.github.hyodotdev.crosstive.Crosstive
 import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** The calls that are not over. */
@@ -51,13 +52,7 @@ internal object CallCenter {
         if (calls.putIfAbsent(session.key, session) != null) return
         Crosstive.scope.launch {
             try {
-                manager.addCall(
-                    session.attributes,
-                    onAnswer = { session.answer(isOwn = false, isTold = true) },
-                    onDisconnect = { session.didEnd(isOwn = false) },
-                    onSetActive = { session.held(false) },
-                    onSetInactive = { session.held(true) }
-                ) { session.run(this) }
+                run(session)
                 session.didEnd(isOwn = false)
             } catch (error: SecurityException) {
                 session.refuse(CallsError.NotConfigured())
@@ -68,6 +63,26 @@ internal object CallCenter {
             }
         }
         session.isAdded.await()
+    }
+
+    /** Android still counts a call for a moment after it ended, and refuses the next one until then. */
+    private suspend fun run(session: CallSession, triesLeft: Int = 10) {
+        try {
+            manager.addCall(
+                session.attributes,
+                onAnswer = { session.answer(isOwn = false, isTold = true) },
+                onDisconnect = { session.didEnd(isOwn = false) },
+                onSetActive = { session.held(false) },
+                onSetInactive = { session.held(true) }
+            ) { session.run(this) }
+            return
+        } catch (error: CallException) {
+            val isRefused = error.code == CallException.ERROR_UNKNOWN ||
+                error.code == CallException.ERROR_CALL_NOT_PERMITTED_AT_PRESENT_TIME
+            if (!isRefused || session.isAdded.isCompleted || triesLeft == 0) throw error
+        }
+        delay(200)
+        run(session, triesLeft - 1)
     }
 
     /** The address Android shows for [handle] where it shows one. */

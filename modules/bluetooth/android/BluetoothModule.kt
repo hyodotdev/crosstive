@@ -110,6 +110,7 @@ class BluetoothModule : BluetoothSpec {
 
     override suspend fun disconnect(device: String) {
         connections[device]?.close()
+        changes.delivered()
     }
 
     override fun disconnected(): Flow<Disconnection> = disconnections.flow

@@ -97,6 +97,8 @@ final class CaptureSession: NSObject, @unchecked Sendable {
                 setup = nil
                 try configure(next)
                 setup = settings.setup
+                // After the commit: until then the preview shows the camera before.
+                send(.configured(next.uniqueID, next.info))
             } catch {
                 stop()
                 return fail(.failed, error.localizedDescription)
@@ -143,7 +145,6 @@ final class CaptureSession: NSObject, @unchecked Sendable {
             session.isMultitaskingCameraAccessEnabled = true
         }
         device = next
-        send(.configured(next.uniqueID, next.info))
     }
 
     private func use(_ presets: [AVCaptureSession.Preset]) {

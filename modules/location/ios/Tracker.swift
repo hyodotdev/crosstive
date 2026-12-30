@@ -61,12 +61,13 @@ import CrosstiveRuntime
         nonisolated func locationManager(
             _: CLLocationManager, didUpdateHeading heading: CLHeading
         ) {
-            // Negative values mean that the system does not know.
+            // Negative values mean that the system does not know, here the whole heading.
+            guard heading.headingAccuracy >= 0 else { return }
             turned.send(
                 Heading(
                     magnetic: heading.magneticHeading,
                     geographic: heading.trueHeading < 0 ? nil : heading.trueHeading,
-                    accuracy: heading.headingAccuracy < 0 ? nil : heading.headingAccuracy))
+                    accuracy: heading.headingAccuracy))
         }
 
         nonisolated func locationManager(
@@ -74,7 +75,10 @@ import CrosstiveRuntime
         ) {
             MainActor.assumeIsolated {
                 guard isWatching else { return }
-                for location in locations { moved.send(Position(location)) }
+                // A negative accuracy means that the place is not valid.
+                for location in locations where location.horizontalAccuracy >= 0 {
+                    moved.send(Position(location))
+                }
             }
         }
 

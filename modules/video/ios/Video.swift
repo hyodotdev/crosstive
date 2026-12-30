@@ -739,9 +739,9 @@ public final class Video: UIView, VideoSpec {
     /// Sends `loaded` once the length and size are known. A stream lists no tracks,
     /// so its size comes from the player once the first picture arrives, unless it has only sound.
     private func sendLoad() {
-        guard !loadSent, let item, let asset else { return }
+        guard ready, !loadSent, let item, let asset else { return }
         let size = asset.size ?? item.presentationSize
-        guard size != .zero || asset.size == .zero || (ready && hasOnlySound(item)) else { return }
+        guard size != .zero || asset.size == .zero || hasOnlySound(item) else { return }
         loadSent = true
         events.loaded(
             VideoLoad(

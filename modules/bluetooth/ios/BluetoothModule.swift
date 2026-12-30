@@ -32,7 +32,10 @@ final class BluetoothModule: BluetoothSpec {
         try await central.connect(device, timeoutMs: options?.timeoutMs ?? 15000)
     }
 
-    func disconnect(device: String) async { await central.disconnect(device) }
+    func disconnect(device: String) async {
+        await central.disconnect(device)
+        await changes.delivered()
+    }
 
     func read(value: ValueId) async throws(BluetoothError) -> Data { try await central.read(value) }
 

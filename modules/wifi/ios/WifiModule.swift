@@ -31,11 +31,7 @@ final class WifiModule: WifiSpec, @unchecked Sendable {
     func join(network: WifiCredentials) async throws(WifiError) {
         let call = CallOrder.current
         let wasThere = try await apply(network, once: true)
-        // iOS reports success once it has tried, whether or not it worked.
-        guard let current = await NEHotspotNetwork.fetchCurrent(),
-            network.isPrefix == true
-                ? current.ssid.hasPrefix(network.name) : current.ssid == network.name
-        else {
+        guard let current = await Self.joined(network) else {
             // Otherwise iOS could still connect to it later.
             if !wasThere {
                 NEHotspotConfigurationManager.shared.removeConfiguration(forSSID: network.name)
@@ -44,6 +40,19 @@ final class WifiModule: WifiSpec, @unchecked Sendable {
         }
         lock.withLock { found[network.name] = current.ssid }
         if reloads.came(after: call) { await leave(name: network.name) }
+    }
+
+    /// iOS reports success once it has tried, whether or not it worked, and maybe while it connects.
+    private static func joined(_ network: WifiCredentials) async -> NEHotspotNetwork? {
+        for attempt in 0..<20 {
+            if attempt > 0 { try? await Task.sleep(nanoseconds: 250_000_000) }
+            guard let current = await NEHotspotNetwork.fetchCurrent() else { continue }
+            let isRight =
+                network.isPrefix == true
+                ? current.ssid.hasPrefix(network.name) : current.ssid == network.name
+            if isRight { return current }
+        }
+        return nil
     }
 
     func leave(name: String) async {

@@ -173,7 +173,7 @@ A case can be limited with two fields:
 | `live-activities`           | The user allows live activities, and the app is in front                                   |
 | `live-activities-denied`    | The user refused live activities, or notifications on Android                              |
 | `live-activities-push`      | iOS: the app is signed for push, on a device that reaches Apple                            |
-| `live-activities-removed`   | A person swipes the live activity away while the case waits                                |
+| `live-activities-removed`   | A person swipes the live activity away while the case waits. Android lets them from 14 on  |
 | `live-activities-system`    | The device is new enough for live activities, from iOS 16.2                                |
 | `local-network`             | The app may look around a network that carries multicast                                   |
 | `location`                  | The app may read the location, and the device has one                                      |

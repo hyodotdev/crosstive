@@ -12,6 +12,7 @@ protocol Fence: AnyObject, Sendable {
 }
 
 /// The areas, kept between launches.
+@MainActor
 enum StoredAreas {
     private static let key = "crosstive.background-location.areas"
 
@@ -23,11 +24,18 @@ enum StoredAreas {
             }
         }
         set {
+            known = Set(newValue.map(\.id))
             let circles = newValue.map { ($0.id, [$0.latitude, $0.longitude, $0.radius]) }
             UserDefaults.standard.set(
                 Dictionary(uniqueKeysWithValues: circles), forKey: key)
         }
     }
+
+    /// The areas since this start of the app, as `all` is empty before the first unlock.
+    private static var known: Set<String>?
+
+    /// Whether the app gave the area up. iOS may still tell of it.
+    static func isGone(_ id: String) -> Bool { known?.contains(id) == false }
 
     /// The ids of the areas the device was in, which tells a crossing from a first look.
     static var inside: Set<String> {
@@ -38,6 +46,7 @@ enum StoredAreas {
 
 extension Broadcast<AreaCrossing> {
     @MainActor fileprivate func report(_ id: String, entered: Bool, at date: Date) {
+        guard !StoredAreas.isGone(id) else { return }
         AppEvents.shared.startJavaScript()
         send(AreaCrossing(id: id, entered: entered, at: date.timeIntervalSince1970 * 1000))
     }
@@ -104,7 +113,7 @@ final class MonitorFence: Fence {
                     let id = event.identifier
                     let entered = event.state == .satisfied
                     let inside = StoredAreas.inside
-                    guard entered != inside.contains(id) else { continue }
+                    guard entered != inside.contains(id), !StoredAreas.isGone(id) else { continue }
                     StoredAreas.inside = entered ? inside.union([id]) : inside.subtracting([id])
                     crossed.report(id, entered: entered, at: event.date)
                 }

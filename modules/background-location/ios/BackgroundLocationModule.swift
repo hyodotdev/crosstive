@@ -86,7 +86,7 @@ final class BackgroundLocationModule: BackgroundLocationSpec {
         }.get()
     }
 
-    func areas() async -> [Area] { StoredAreas.all }
+    func areas() async -> [Area] { await StoredAreas.all }
     func crossed() -> AsyncStream<AreaCrossing> { fence.crossed.stream() }
 
     private static func validate(_ areas: [Area]) throws(BackgroundLocationError) {
@@ -175,6 +175,11 @@ private final class Permission: NSObject, CLLocationManagerDelegate {
     /// answer, so the end of its question is the app becoming active again.
     private func requestAlways() async {
         let center = NotificationCenter.default
+        if UIApplication.shared.applicationState != .active {
+            // The first question still closes, and the app does not leave the front twice.
+            let active = center.notifications(named: UIApplication.didBecomeActiveNotification)
+            _ = await Self.first(of: active, within: 2)
+        }
         let resigned = center.notifications(named: UIApplication.willResignActiveNotification)
         manager.requestAlwaysAuthorization()
         let isAsking = await Self.first(of: resigned, within: 0.6)

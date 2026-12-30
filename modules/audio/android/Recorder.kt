@@ -51,6 +51,8 @@ internal class Recorder(
             recorder.prepare(options?.quality ?: RecordingQuality.STANDARD)
             options?.microphone?.let { microphones.choose(it, recorder) }
             recorder.start()
+            // The first answer is always 0.
+            recorder.maxAmplitude
         } catch (error: Exception) {
             recorder.release()
             microphones.release()

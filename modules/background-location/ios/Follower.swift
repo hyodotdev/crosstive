@@ -71,9 +71,11 @@ final class Follower: NSObject, CLLocationManagerDelegate {
         _: CLLocationManager, didUpdateLocations locations: [CLLocation]
     ) {
         MainActor.assumeIsolated {
-            guard plan != nil else { return }
+            // A negative accuracy means that the place is not valid.
+            let valid = locations.filter { $0.horizontalAccuracy >= 0 }
+            guard plan != nil, !valid.isEmpty else { return }
             AppEvents.shared.startJavaScript()
-            moved.send(locations.map(TrackedPosition.init))
+            moved.send(valid.map(TrackedPosition.init))
         }
     }
 

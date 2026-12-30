@@ -58,12 +58,7 @@ internal class CallSession(val call: Call, @Volatile private var state: CallStat
             }
         }
         scope.launch {
-            scope.isMuted.distinctUntilChanged().collect {
-                if (it != muted) {
-                    muted = it
-                    CallEvents.muteChanged.send(MuteChange(id, it))
-                }
-            }
+            scope.isMuted.distinctUntilChanged().collect(::microphoneChanged)
         }
     }
 
@@ -77,8 +72,9 @@ internal class CallSession(val call: Call, @Volatile private var state: CallStat
     suspend fun answer(isOwn: Boolean, isTold: Boolean = false) {
         if (state != CallState.RINGING) return
         if (!isTold) check(scope?.answer(attributes.callType))
-        become(CallState.CONNECTED)
-        if (!isOwn) CallEvents.answered.send(CallId(id))
+        synchronized(this) {
+            if (become(CallState.CONNECTED) && !isOwn) CallEvents.answered.send(CallId(id))
+        }
     }
 
     suspend fun connect() {
@@ -92,9 +88,10 @@ internal class CallSession(val call: Call, @Volatile private var state: CallStat
     }
 
     /** Android did it, such as for a call of the phone. */
+    @Synchronized
     fun held(onHold: Boolean) {
-        become(if (onHold) CallState.ON_HOLD else CallState.CONNECTED)
-        CallEvents.holdChanged.send(HoldChange(id, onHold))
+        val isThere = become(if (onHold) CallState.ON_HOLD else CallState.CONNECTED)
+        if (isThere) CallEvents.holdChanged.send(HoldChange(id, onHold))
     }
 
     /** Android has one microphone switch for all calls. */
@@ -122,12 +119,23 @@ internal class CallSession(val call: Call, @Volatile private var state: CallStat
         if (!isOwn) CallEvents.ended.send(CallId(id))
     }
 
+    /** Returns whether the call is there. Android may still tell of one that is over. */
     @Synchronized
-    private fun become(next: CallState) {
-        if (isOver || state == next) return
+    private fun become(next: CallState): Boolean {
+        if (isOver) return false
+        if (state == next) return true
         state = next
         CallScreen.show(this, next)
         CallCenter.updateSound()
+        return true
+    }
+
+    /** Android tells the microphone, also as the app itself left it. */
+    @Synchronized
+    private fun microphoneChanged(muted: Boolean) {
+        if (isOver || muted == this.muted) return
+        this.muted = muted
+        CallEvents.muteChanged.send(MuteChange(id, muted))
     }
 
     private fun check(result: CallControlResult?) {

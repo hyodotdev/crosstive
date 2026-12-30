@@ -58,8 +58,13 @@
                         if self.lock.withLock({ self.isPaused }) { continue }
                         return self.interrupt("The system stopped the microphone.")
                     }
-                    let duration = self.recorder.currentTime
-                    self.lock.withLock { self.duration = duration }
+                    let now: TimeInterval? = self.lock.withLock {
+                        // An ended recording is at 0.
+                        guard !self.isEnded else { return nil }
+                        self.duration = self.recorder.currentTime
+                        return self.duration
+                    }
+                    guard let duration = now else { return }
                     self.recorder.updateMeters()
                     // Average power is in decibels, 0 at full scale.
                     let level = pow(10, self.recorder.averagePower(forChannel: 0) / 20)

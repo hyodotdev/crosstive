@@ -54,9 +54,6 @@
           "returns": "portrait"
         },
         {
-          "wait": 1500
-        },
-        {
           "call": "orientation",
           "returns": "portrait"
         },
@@ -83,18 +80,12 @@
           "args": ["landscape-left"]
         },
         {
-          "wait": 2000
-        },
-        {
           "call": "orientation",
           "returns": "landscape-left"
         },
         {
           "call": "lock",
           "args": ["landscape-right"]
-        },
-        {
-          "wait": 2000
         },
         {
           "call": "orientation",

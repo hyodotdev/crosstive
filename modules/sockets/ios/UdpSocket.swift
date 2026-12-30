@@ -13,6 +13,8 @@ final class UdpSocket: OpenSocket, @unchecked Sendable {
     private var isListening = false
     private var waiting: [CheckedContinuation<Result<Datagram?, SocketsError>, Never>] = []
     private var isClosed = false
+    /// Ends once the system has the port back.
+    private let ending = DispatchGroup()
 
     init(_ options: UdpOptions?) throws(SocketsError) {
         // A socket of the newer kind speaks both, but IPv4 alone has broadcasts and its own groups.
@@ -27,7 +29,11 @@ final class UdpSocket: OpenSocket, @unchecked Sendable {
         }
         self.descriptor = descriptor
         messages = DispatchSource.makeReadSource(fileDescriptor: descriptor, queue: queue)
-        messages.setCancelHandler { Darwin.close(descriptor) }
+        ending.enter()
+        messages.setCancelHandler { [ending] in
+            Darwin.close(descriptor)
+            ending.leave()
+        }
         messages.setEventHandler { [weak self] in self?.take() }
     }
 
@@ -77,6 +83,12 @@ final class UdpSocket: OpenSocket, @unchecked Sendable {
             self.messages.cancel()
             for continuation in self.waiting { continuation.resume(returning: .success(nil)) }
             self.waiting = []
+        }
+    }
+
+    func gone() async {
+        await withCheckedContinuation { continuation in
+            ending.notify(queue: queue) { continuation.resume() }
         }
     }
 

@@ -37,19 +37,32 @@ final class OnDeviceAiModule: OnDeviceAiSpec {
         try await requireModel()
         let model = SystemLanguageModel.default
         let pictures = try Pictures(options.images, for: model)
-        let texts = texts
-        return try await answers.one(for: call) {
+        // No text of an answer comes after its end, however it ended.
+        do throws(OnDeviceAiError) {
+            let answer = try await write(call, model, pictures.prompt(with: prompt), options)
+            await texts.delivered()
+            return answer
+        } catch {
+            await texts.delivered()
+            throw error
+        }
+    }
+
+    @available(iOS 26.0, *)
+    private func write(
+        _ call: Int, _ model: SystemLanguageModel, _ prompt: Prompt, _ options: GenerateOptions
+    ) async throws(OnDeviceAiError) -> String {
+        try await answers.one(for: call) { [texts] in
             let session = Self.session(model, options)
             var answer = ""
             for try await part in session.streamResponse(
-                to: pictures.prompt(with: prompt), options: Self.generation(options))
+                to: prompt, options: Self.generation(options))
             {
                 try Task.checkCancellation()
                 guard part.content != answer else { continue }
                 answer = part.content
                 texts.send(AiText(text: answer))
             }
-            await texts.delivered()
             return answer
         }
     }
@@ -199,8 +212,17 @@ final class OnDeviceAiModule: OnDeviceAiSpec {
 
 /// Lets one answer be written at a time, and stops it.
 private final class Answers: @unchecked Sendable {
+    /// An answer being written, or one that `cancel` stopped and that still ends.
+    private struct Running {
+        let number: Int
+        let stop: @Sendable () -> Void
+        let isStopped: @Sendable () -> Bool
+        let end: @Sendable () async -> Void
+    }
+
     private let lock = NSLock()
-    private var stop: (@Sendable () -> Void)?
+    private var running: Running?
+    private var count = 0
     /// The calls of `cancel`, for an answer that still begins.
     private let cancels = Stops()
 
@@ -208,15 +230,24 @@ private final class Answers: @unchecked Sendable {
     func one<Value: Sendable>(
         for call: Int, _ write: @escaping @Sendable () async throws -> Value
     ) async throws(OnDeviceAiError) -> Value {
-        let begun: Result<Task<Value, any Error>, OnDeviceAiError> = lock.withLock {
+        let begun: Result<(Int, Task<Value, any Error>), OnDeviceAiError> = lock.withLock {
             guard !cancels.came(after: call) else { return .failure(.cancelled) }
-            guard stop == nil else { return .failure(.busy) }
-            let task = Task { try await write() }
-            stop = { task.cancel() }
-            return .success(task)
+            let before = running
+            guard before?.isStopped() != false else { return .failure(.busy) }
+            let task = Task {
+                // The model takes a moment to stop.
+                await before?.end()
+                try Task.checkCancellation()
+                return try await write()
+            }
+            count += 1
+            running = Running(
+                number: count, stop: { task.cancel() }, isStopped: { task.isCancelled },
+                end: { _ = await task.result })
+            return .success((count, task))
         }
-        let task = try begun.get()
-        defer { lock.withLock { stop = nil } }
+        let (number, task) = try begun.get()
+        defer { lock.withLock { if running?.number == number { running = nil } } }
         do {
             let value = try await task.value
             if task.isCancelled { throw CancellationError() }
@@ -227,11 +258,11 @@ private final class Answers: @unchecked Sendable {
     }
 
     func cancel() {
-        let stop = lock.withLock {
+        let running = lock.withLock {
             cancels.add()
-            return self.stop
+            return self.running
         }
-        stop?()
+        running?.stop()
     }
 }
 

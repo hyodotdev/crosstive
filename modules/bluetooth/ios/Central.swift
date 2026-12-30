@@ -25,6 +25,7 @@ final class Central: NSObject {
     private let scanStops = Stops()
     private var disconnects: [UUID: Stops] = [:]
     nonisolated let reloads = Stops()
+    private var isScanning = false
     /// What `found` told of a device, without its signal, and when.
     private var told: [UUID: (device: FoundDevice, time: TimeInterval)] = [:]
 
@@ -87,6 +88,7 @@ final class Central: NSObject {
         let manager = try await ready()
         guard !reloads.came(after: call), !scanStops.came(after: call) else { return }
         told = [:]
+        isScanning = true
         manager.scanForPeripherals(
             withServices: services?.compactMap(CBUUID.init(checked:)),
             options: [CBCentralManagerScanOptionAllowDuplicatesKey: true])
@@ -98,6 +100,7 @@ final class Central: NSObject {
     }
 
     private func endScan() async {
+        isScanning = false
         if manager?.state == .poweredOn { manager?.stopScan() }
         await found.delivered()
     }
@@ -202,6 +205,8 @@ extension Central: @preconcurrency CBCentralManagerDelegate {
         _ central: CBCentralManager, didDiscover peripheral: CBPeripheral,
         advertisementData data: [String: Any], rssi: NSNumber
     ) {
+        // iOS still hands over what it found before the search ended.
+        guard isScanning else { return }
         let id = peripheral.identifier
         devices[id] = peripheral
         let services = data[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID] ?? []

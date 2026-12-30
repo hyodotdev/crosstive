@@ -148,10 +148,12 @@ final class Upload: Work, @unchecked Sendable {
         guard isFile == true, FileManager.default.isReadableFile(atPath: file.path) else {
             throw .unreadable
         }
-        guard let form else { return session.uploadTask(with: request, fromFile: file) }
         // URLSession sends a whole file with its length, so the form becomes one.
-        try form.write(file, to: part, isCancelled: isCancelled)
-        return session.uploadTask(with: request, fromFile: part)
+        if let form { try form.write(file, to: part, isCancelled: isCancelled) }
+        let body = form == nil ? file : part
+        // A server may answer before the first `sent`.
+        total = Int64((try? body.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
+        return session.uploadTask(with: request, fromFile: body)
     }
 
     func accept(_ response: HTTPURLResponse) {}

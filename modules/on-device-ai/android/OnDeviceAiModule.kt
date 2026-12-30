@@ -24,6 +24,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
@@ -103,18 +104,22 @@ class OnDeviceAiModule : OnDeviceAiSpec {
         val call = CallOrder.current()
         check(prompt, options)
         val model = requireModel()
-        return one(call) {
-            val request = request(model, prompt, options)
-            val answer = StringBuilder()
-            model.generateContentStream(request).collect { part ->
-                val added = part.candidates.firstOrNull()?.text.orEmpty()
-                if (added.isNotEmpty()) {
-                    answer.append(added)
-                    texts.send(AiText(answer.toString()))
+        try {
+            return one(call) {
+                val request = request(model, prompt, options)
+                val answer = StringBuilder()
+                model.generateContentStream(request).collect { part ->
+                    val added = part.candidates.firstOrNull()?.text.orEmpty()
+                    if (added.isNotEmpty()) {
+                        answer.append(added)
+                        texts.send(AiText(answer.toString()))
+                    }
                 }
+                answer.toString()
             }
+        } finally {
+            // No text of an answer comes after its end, however it ended.
             texts.delivered()
-            answer.toString()
         }
     }
 
@@ -235,13 +240,19 @@ class OnDeviceAiModule : OnDeviceAiSpec {
 
     /** Lets one answer be written at a time, which [cancel] stops, also when it came right after [call]. */
     private suspend fun <T> one(call: Long, write: suspend () -> T): T = supervisorScope {
-        val work = async(start = CoroutineStart.LAZY) { failing { write() } }
+        var before: Job? = null
+        val work = async(start = CoroutineStart.LAZY) {
+            // The model takes a moment to stop.
+            before?.join()
+            failing { write() }
+        }
         synchronized(this@OnDeviceAiModule) {
             val isCancelled = cancels.cameAfter(call)
-            if (isCancelled || running != null) {
+            if (isCancelled || running?.isCancelled == false) {
                 work.cancel()
                 throw if (isCancelled) OnDeviceAiError.Cancelled() else OnDeviceAiError.Busy()
             }
+            before = running
             running = work
         }
         try {
@@ -251,7 +262,7 @@ class OnDeviceAiModule : OnDeviceAiSpec {
             ensureActive()
             throw OnDeviceAiError.Cancelled()
         } finally {
-            synchronized(this@OnDeviceAiModule) { running = null }
+            synchronized(this@OnDeviceAiModule) { if (running === work) running = null }
         }
     }
 

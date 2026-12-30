@@ -62,7 +62,10 @@ final class Microphone {
             (UIApplication.didEnterBackgroundNotification, nil),
         ]
         observers = events.map { name, sender in
-            NotificationCenter.default.addObserver(forName: name, object: sender, queue: nil) { _ in
+            NotificationCenter.default.addObserver(forName: name, object: sender, queue: nil) {
+                // The end of an interruption comes late, maybe after the app listens again.
+                let type = $0.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+                if type == AVAudioSession.InterruptionType.ended.rawValue { return }
                 lost()
             }
         }

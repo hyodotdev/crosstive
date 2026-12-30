@@ -122,7 +122,7 @@ internal object LiveUpdates {
                 putLong(id, now + time)
             }
         }
-        if (post(id, call, last.build())) taken { id !in running() }
+        post(id, call, last.build())
     }
 
     /** Waits a moment for the system, which takes everything in later and which `running` asks. */
@@ -149,7 +149,9 @@ internal object LiveUpdates {
         }
         if (!isShown) return false
         val clock = clocks.remove(id)
-        taken { shown().any { it.tag == id } }
+        // One that ended with content may still show with the same id.
+        val isOngoing = notification.flags and Notification.FLAG_ONGOING_EVENT != 0
+        taken { shown().any { it.tag == id && it.isOngoing == isOngoing } }
         clock?.cancel()
         return true
     }

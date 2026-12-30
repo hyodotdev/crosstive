@@ -96,6 +96,8 @@ internal object AlarmBook {
             val leftMs = left(alarm)
             if (leftMs > 1000) return run(alarm, leftMs)
         }
+        // The app set a later time while Android already told of the old one.
+        if (alarm.state == AlarmState.SCHEDULED && alarm.nextMs - now() > 1000) return
         // Two alarms at once would ring over each other: the newer one counts.
         all().filter { it.state == AlarmState.RINGING }.forEach { stop(it.id) }
         val nextMs = if (alarm.weekdays.isEmpty()) alarm.nextMs else alarm.nextRing(now())

@@ -70,7 +70,13 @@ internal class Scanner(private val found: Broadcast<FoundDevice>) {
         private val told = mutableMapOf<String, Pair<Any, Long>>()
 
         override fun onScanResult(callbackType: Int, result: ScanResult) {
-            val device = result.toDevice()
+            synchronized(this@Scanner) {
+                // Android still hands over what it found before the search ended.
+                if (running?.second === this) tell(result.toDevice())
+            }
+        }
+
+        private fun tell(device: FoundDevice) {
             val now = SystemClock.elapsedRealtime()
             // A `ByteArray` equals only itself, a list what has the same content.
             val known = device.copy(signal = 0, manufacturerData = null) to device.manufacturerData?.toList()
@@ -92,7 +98,8 @@ internal class Scanner(private val found: Broadcast<FoundDevice>) {
         return FoundDevice(
             id = device.address,
             name = scanRecord?.deviceName ?: device.name,
-            signal = rssi,
+            // 127 stands for a signal that could not be measured.
+            signal = if (rssi == 127) -100 else rssi,
             services = scanRecord?.serviceUuids.orEmpty().map { it.uuid.text },
             manufacturerData = makers?.takeIf { it.size() > 0 }?.let {
                 val maker = it.keyAt(0)

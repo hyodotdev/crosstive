@@ -80,8 +80,7 @@ final class SocketsModule: SocketsSpec {
     func close(id: String) async {
         let socket = open.remove(id)
         socket?.close()
-        // Until then the port still takes devices.
-        await (socket as? TcpServer)?.gone()
+        await socket?.gone()
     }
 
     /// The next JavaScript does not know the IDs.
@@ -92,6 +91,12 @@ final class SocketsModule: SocketsSpec {
 protocol OpenSocket: AnyObject, Sendable {
     /// Ends it, and every call that waits for it.
     func close()
+    /// Returns once the port of a closed one is free.
+    func gone() async
+}
+
+extension OpenSocket {
+    func gone() async {}
 }
 
 /// What is open, by its ID.

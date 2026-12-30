@@ -532,6 +532,86 @@
       ]
     },
     {
+      "name": "the port of a closed UDP socket is free at once",
+      "platforms": ["ios", "android", "tvos"],
+      "steps": [
+        {
+          "call": "openUdp",
+          "saves": "first",
+          "returns": {
+            "id": {
+              "$type": "string"
+            },
+            "port": {
+              "$type": "number"
+            }
+          }
+        },
+        {
+          "call": "close",
+          "args": [
+            {
+              "$saved": "first.id"
+            }
+          ]
+        },
+        {
+          "call": "openUdp",
+          "args": [
+            {
+              "port": {
+                "$saved": "first.port"
+              }
+            }
+          ],
+          "saves": "again",
+          "returns": {
+            "id": {
+              "$type": "string"
+            },
+            "port": {
+              "$saved": "first.port"
+            }
+          }
+        },
+        {
+          "call": "close",
+          "args": [
+            {
+              "$saved": "again.id"
+            }
+          ]
+        },
+        {
+          "call": "openUdp",
+          "args": [
+            {
+              "port": {
+                "$saved": "first.port"
+              }
+            }
+          ],
+          "saves": "again",
+          "returns": {
+            "id": {
+              "$type": "string"
+            },
+            "port": {
+              "$saved": "first.port"
+            }
+          }
+        },
+        {
+          "call": "close",
+          "args": [
+            {
+              "$saved": "again.id"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "TLS reaches a server on the internet",
       "platforms": ["ios", "android", "tvos"],
       "needs": ["online"],

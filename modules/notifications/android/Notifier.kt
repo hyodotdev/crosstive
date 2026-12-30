@@ -177,17 +177,21 @@ internal object Notifier {
                 prepare(context, id, content.copy(imageUri = null))
             }
             // The app may have cancelled or replaced it meanwhile.
-            synchronized(this) { if (scheduled(context).optJSONObject(id)?.toString() == record) post() }
+            synchronized(this) {
+                if (scheduled(context).optJSONObject(id)?.toString() == record) {
+                    post()
+                    // Before JavaScript, which hears of it now, asks what is still scheduled.
+                    take(context, id)
+                }
+            }
         } catch (error: NotificationsError) {
             Log.w("Crosstive", "A scheduled notification could not show", error)
         } finally {
             synchronized(this) {
                 firing.remove(id)
-                val all = scheduled(context)
-                val kept = all.optJSONObject(id)
+                val kept = scheduled(context).optJSONObject(id)
                 if (kept?.toString() == record) {
-                    all.remove(id)
-                    preferences(context).edit().putString(SCHEDULED, all.toString()).apply()
+                    take(context, id)
                 } else if (kept != null && kept.getLong("atMs") <= System.currentTimeMillis()) {
                     // A `schedule` of the same id while this posted fell due, and its alarm was skipped.
                     arm(context, id, kept.getLong("atMs"))

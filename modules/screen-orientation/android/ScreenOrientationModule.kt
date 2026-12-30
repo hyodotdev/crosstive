@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * The Kotlin implementation of the ScreenOrientation module: the requested
@@ -71,6 +72,12 @@ class ScreenOrientationModule : ScreenOrientationSpec {
         val activity = lockable()
         this@ScreenOrientationModule.lock = lock
         applyLock(activity)
+        // The display turns after this, and not at all where the device shows the app between bars.
+        withTimeoutOrNull(TURN_MS) {
+            while (this@ScreenOrientationModule.lock == lock && read(display()) !in lock.allowed) {
+                delay(READ_INTERVAL_MS)
+            }
+        }
     }
 
     override suspend fun supports(lock: OrientationLock): Boolean = withContext(Dispatchers.Main) {
@@ -200,6 +207,9 @@ class ScreenOrientationModule : ScreenOrientationSpec {
         const val READS_AFTER_CHANGE = 40
         const val READ_INTERVAL_MS = 50L
 
+        /** The longest `lock` waits for the display. */
+        const val TURN_MS = 1_000L
+
         const val ALLOW_RESTRICTED_RESIZABILITY =
             "android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY"
 
@@ -227,6 +237,25 @@ class ScreenOrientationModule : ScreenOrientationSpec {
         }
     }
 }
+
+/** The ways a lock lets the display turn. */
+private val OrientationLock.allowed: Set<Orientation>
+    get() = when (this) {
+        OrientationLock.PORTRAIT -> setOf(Orientation.PORTRAIT)
+
+        OrientationLock.PORTRAIT_DOWN -> setOf(Orientation.PORTRAIT_DOWN)
+
+        OrientationLock.ANY_PORTRAIT -> setOf(Orientation.PORTRAIT, Orientation.PORTRAIT_DOWN)
+
+        OrientationLock.LANDSCAPE_LEFT -> setOf(Orientation.LANDSCAPE_LEFT)
+
+        OrientationLock.LANDSCAPE_RIGHT -> setOf(Orientation.LANDSCAPE_RIGHT)
+
+        OrientationLock.ANY_LANDSCAPE -> setOf(Orientation.LANDSCAPE_LEFT, Orientation.LANDSCAPE_RIGHT)
+
+        // Android may keep the display upside down for the first of these, see `requested`.
+        OrientationLock.ALL_BUT_DOWN, OrientationLock.ALL -> Orientation.entries.toSet()
+    }
 
 /**
  * The requested orientation for a lock. Locks with a choice follow the user's
