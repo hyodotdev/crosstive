@@ -27,7 +27,7 @@ final class BrightnessModule: BrightnessSpec {
     func javaScriptStopped() {
         // Only the JavaScript that is gone could restore what it set.
         let screen = screen
-        Task { @MainActor in screen.restore() }
+        Task { await screen.restore() }
     }
 }
 
@@ -83,36 +83,48 @@ private final class Screen {
         return Double(scene.screen.brightness)
     }
 
-    func set(_ value: Double) throws(BrightnessError) {
+    func set(_ value: Double) async throws(BrightnessError) {
         guard Self.foregroundScene() != nil else { throw .busy }
         // NaN is no brightness, so the screen stays as it is.
         guard !value.isNaN else { return }
         target = min(max(value, 0), 1)
         // While the app is inactive, as under Control Center, it applies when the app is active again.
-        applyIfActive()
+        await applyIfActive()?.value
     }
 
-    func restore() {
+    func restore() async {
         target = nil
-        putBack()
+        await putBack()?.value
     }
 
-    private func applyIfActive() {
+    @discardableResult
+    private func applyIfActive() -> Task<Void, Never>? {
         guard let target,
             let scene = Self.foregroundScene(),
             scene.activationState == .foregroundActive
-        else { return }
+        else { return nil }
         if changed == nil { changed = (scene.screen, scene.screen.brightness) }
-        scene.screen.brightness = CGFloat(target)
-        listeners.send(Double(scene.screen.brightness))
+        return change(scene.screen, to: CGFloat(target))
     }
 
     /// Gives the screen the user's brightness back and keeps `target` for when the app is active again.
-    private func putBack() {
-        guard let changed else { return }
-        changed.screen.brightness = changed.brightness
+    @discardableResult
+    private func putBack() -> Task<Void, Never>? {
+        guard let changed else { return nil }
         self.changed = nil
-        listeners.send(Double(changed.screen.brightness))
+        return change(changed.screen, to: changed.brightness)
+    }
+
+    /// Changes the screen at once. The task ends when it reads the new value: iOS answers with the
+    /// old one for some milliseconds.
+    private func change(_ screen: UIScreen, to brightness: CGFloat) -> Task<Void, Never> {
+        screen.brightness = brightness
+        return Task {
+            for _ in 0..<20 where abs(screen.brightness - brightness) > 0.01 {
+                try? await Task.sleep(nanoseconds: 10_000_000)
+            }
+            listeners.send(Double(screen.brightness))
+        }
     }
 
     /// The active scene, or else one in front but inactive, as under Control Center or a system alert.

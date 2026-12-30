@@ -232,10 +232,13 @@ final class CallCenter: NSObject, @unchecked Sendable {
         return id
     }
 
-    private func change(_ id: UUID, _ change: (inout Entry) -> Void) {
+    /// Returns whether the call is there. CallKit may still tell of one that is over.
+    @discardableResult
+    private func change(_ id: UUID, _ change: (inout Entry) -> Void) -> Bool {
         lock.withLock {
-            guard let index = calls.firstIndex(where: { $0.id == id }) else { return }
+            guard let index = calls.firstIndex(where: { $0.id == id }) else { return false }
             change(&calls[index])
+            return true
         }
     }
 
@@ -310,8 +313,8 @@ extension CallCenter: CXProviderDelegate {
     }
 
     func provider(_: CXProvider, perform action: CXSetMutedCallAction) {
-        change(action.callUUID) { $0.muted = action.isMuted }
-        if finish(action) {
+        let isThere = change(action.callUUID) { $0.muted = action.isMuted }
+        if finish(action), isThere {
             muteChanged.send(MuteChange(id: text(action), muted: action.isMuted))
         }
     }
@@ -319,8 +322,10 @@ extension CallCenter: CXProviderDelegate {
     func provider(_: CXProvider, perform action: CXSetHeldCallAction) {
         // A sound may have set the session up for itself meanwhile.
         if !action.isOnHold { prepareAudio() }
-        change(action.callUUID) { $0.state = action.isOnHold ? .onHold : .connected }
-        if finish(action) {
+        let isThere = change(action.callUUID) {
+            $0.state = action.isOnHold ? .onHold : .connected
+        }
+        if finish(action), isThere {
             holdChanged.send(HoldChange(id: text(action), onHold: action.isOnHold))
         }
     }
