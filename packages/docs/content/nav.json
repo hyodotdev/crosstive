@@ -25,6 +25,7 @@
     "pages": [
       "guides/navigation",
       "guides/libraries",
+      "guides/in-app-purchases",
       "guides/web",
       "guides/ai-assistants"
     ]

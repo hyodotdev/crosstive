@@ -24,6 +24,7 @@ Versions: crosstive 0.3.0.
 
 - [Add screens and navigation](https://crosstive.hyo.dev/guides/navigation): Each file under app/ is a screen at the URL of its path. Add stacks, tabs, a drawer, params, and links that are checked as you type.
 - [Use other React Native libraries](https://crosstive.hyo.dev/guides/libraries): Install any React Native library beside Crosstive modules, and move the setup its Expo config plugin did into crosstive.json or native/.
+- [Sell in-app purchases](https://crosstive.hyo.dev/guides/in-app-purchases): Sell digital goods and subscriptions through the App Store and Google Play with crosstive-iap, the OpenIAP library for Crosstive apps.
 - [Run on the web](https://crosstive.hyo.dev/guides/web): Bundle a Crosstive app for the browser, choose between one page, HTML files, and a server, and handle what a browser cannot do.
 - [Build with an AI assistant](https://crosstive.hyo.dev/guides/ai-assistants): Give a coding assistant the brief, the pages, and the checks it needs to change a Crosstive app, and review what it reports.
 

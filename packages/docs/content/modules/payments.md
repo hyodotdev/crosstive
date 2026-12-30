@@ -73,7 +73,7 @@ sees the number, and nothing is charged yet: your server sends the token to your
 such as Stripe, Adyen, or Toss Payments.
 
 This is for goods and services outside the app, such as tea or a taxi. Apple and Google want in-app
-purchases for digital goods. Use a library for those, such as [openiap](https://openiap.dev).
+purchases for digital goods: [sell those with `crosstive-iap`](/guides/in-app-purchases).
 
 ## Setup
 

@@ -38,7 +38,7 @@ charts there is [`@crosstive/ui`](/ui).
 | Your own drawing in 2D                | [`@shopify/react-native-skia`](https://shopify.github.io/react-native-skia/)                                               |
 | Your own shaders and 3D               | [`react-native-webgpu`](https://github.com/wcandillon/react-native-webgpu)                                                 |
 | A view cut out by another one's shape | [`@react-native-masked-view/masked-view`](https://github.com/callstack/masked-view)                                        |
-| Purchases through the app stores      | [`react-native-iap`](https://github.com/hyodotdev/openiap/tree/main/libraries/react-native-iap)                            |
+| Purchases through the app stores      | [`crosstive-iap`](/guides/in-app-purchases)                                                                                |
 | Errors reported to a service          | [`@sentry/react-native`](https://docs.sentry.io/platforms/react-native/), or your own server with `@crosstive/diagnostics` |
 
 A sheet from the bottom of the screen needs no library: the router
