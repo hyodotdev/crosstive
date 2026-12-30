@@ -96,6 +96,10 @@
           "returns": "landscape-right"
         },
         {
+          "call": "lock",
+          "args": ["portrait"]
+        },
+        {
           "call": "unlock"
         },
         {
