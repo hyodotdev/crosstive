@@ -75,8 +75,7 @@ import CrosstiveRuntime
         ) {
             MainActor.assumeIsolated {
                 guard isWatching else { return }
-                // A negative accuracy means that the place is not valid.
-                for location in locations where location.horizontalAccuracy >= 0 {
+                for location in locations where location.isValid {
                     moved.send(Position(location))
                 }
             }
@@ -109,6 +108,11 @@ extension LocationAccuracy {
         case .high: kCLLocationAccuracyBest
         }
     }
+}
+
+extension CLLocation {
+    /// A negative accuracy means that the place is not known.
+    var isValid: Bool { horizontalAccuracy >= 0 }
 }
 
 extension Position {

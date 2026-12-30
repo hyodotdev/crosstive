@@ -104,6 +104,7 @@ class TrackingService :
     }
 
     /** Stops, unless the app called `start` again meanwhile: that call needs the service. */
+    @SuppressLint("MissingPermission")
     private fun end(): Int {
         // Android destroys the service later, and would tell of positions until then.
         LocationManagerCompat.removeUpdates(manager, this)

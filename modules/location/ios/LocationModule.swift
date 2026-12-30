@@ -40,7 +40,8 @@ final class LocationModule: LocationSpec {
 
     func lastKnown() async throws(LocationError) -> Position? {
         try await check()
-        return CLLocationManager().location.map(Position.init)
+        guard let last = CLLocationManager().location, last.isValid else { return nil }
+        return Position(last)
     }
 
     #if os(iOS)
@@ -157,8 +158,8 @@ private final class LocationRequest: NSObject, CLLocationManagerDelegate {
     nonisolated func locationManager(
         _: CLLocationManager, didUpdateLocations locations: [CLLocation]
     ) {
-        guard let found = locations.last else { return }
-        MainActor.assumeIsolated { finish(.success(found)) }
+        let found = locations.last(where: \.isValid)
+        MainActor.assumeIsolated { finish(found.map { .success($0) } ?? .failure(.unavailable)) }
     }
 
     nonisolated func locationManager(_: CLLocationManager, didFailWithError error: any Error) {

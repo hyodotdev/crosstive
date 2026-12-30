@@ -242,9 +242,16 @@ final class CallCenter: NSObject, @unchecked Sendable {
         }
     }
 
-    private func forget(_ id: UUID) {
-        lock.withLock { calls.removeAll { $0.id == id } }
+    /// Returns whether the call was there.
+    @discardableResult
+    private func forget(_ id: UUID) -> Bool {
+        let wasThere = lock.withLock {
+            let count = calls.count
+            calls.removeAll { $0.id == id }
+            return calls.count < count
+        }
         resetMode()
+        return wasThere
     }
 
     /// Tells CallKit that the action is done, and says whether the user or the system wanted it.
@@ -301,15 +308,15 @@ extension CallCenter: CXProviderDelegate {
     }
 
     func provider(_: CXProvider, perform action: CXAnswerCallAction) {
-        prepareAudio()
-        change(action.callUUID) { $0.state = .connected }
-        if finish(action) { answered.send(CallId(id: text(action))) }
+        let isThere = change(action.callUUID) { $0.state = .connected }
+        if isThere { prepareAudio() }
+        if finish(action), isThere { answered.send(CallId(id: text(action))) }
     }
 
     func provider(_: CXProvider, perform action: CXEndCallAction) {
         let id = text(action)
-        forget(action.callUUID)
-        if finish(action) { ended.send(CallId(id: id)) }
+        let wasThere = forget(action.callUUID)
+        if finish(action), wasThere { ended.send(CallId(id: id)) }
     }
 
     func provider(_: CXProvider, perform action: CXSetMutedCallAction) {
@@ -320,11 +327,11 @@ extension CallCenter: CXProviderDelegate {
     }
 
     func provider(_: CXProvider, perform action: CXSetHeldCallAction) {
-        // A sound may have set the session up for itself meanwhile.
-        if !action.isOnHold { prepareAudio() }
         let isThere = change(action.callUUID) {
             $0.state = action.isOnHold ? .onHold : .connected
         }
+        // A sound may have set the session up for itself meanwhile.
+        if isThere, !action.isOnHold { prepareAudio() }
         if finish(action), isThere {
             holdChanged.send(HoldChange(id: text(action), onHold: action.isOnHold))
         }

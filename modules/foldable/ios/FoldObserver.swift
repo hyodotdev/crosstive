@@ -84,8 +84,9 @@
             super.layoutSubviews()
             let region = reservedRegions(kind: .division, options: .includeInactive).first
             guard isTold else { return }
-            // A device that does not fold may still tell a hinge, of an unknown status.
-            report(hinge.flatMap { $0.status == .unknown ? nil : FoldState($0, region) })
+            // A device that does not fold may still tell a hinge, of an unknown status and no fold.
+            let folds = hinge.map { $0.status != .unknown || region != nil } ?? false
+            report(folds ? hinge.map { FoldState($0, region) } : nil)
         }
     }
 

@@ -24,11 +24,12 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.supervisorScope
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONException
 import org.json.JSONObject
@@ -46,6 +47,9 @@ class OnDeviceAiModule : OnDeviceAiSpec {
 
     /** The answer that is being written. */
     private var running: Deferred<*>? = null
+
+    /** Held while the model writes, also while it stops. */
+    private val writing = Mutex()
 
     /** The calls of [cancel], for an answer that still begins. */
     private val cancels = Stops()
@@ -240,11 +244,9 @@ class OnDeviceAiModule : OnDeviceAiSpec {
 
     /** Lets one answer be written at a time, which [cancel] stops, also when it came right after [call]. */
     private suspend fun <T> one(call: Long, write: suspend () -> T): T = supervisorScope {
-        var before: Job? = null
         val work = async(start = CoroutineStart.LAZY) {
-            // The model takes a moment to stop.
-            before?.join()
-            failing { write() }
+            // After `cancel` the model takes a moment to stop.
+            writing.withLock { failing { write() } }
         }
         synchronized(this@OnDeviceAiModule) {
             val isCancelled = cancels.cameAfter(call)
@@ -252,7 +254,6 @@ class OnDeviceAiModule : OnDeviceAiSpec {
                 work.cancel()
                 throw if (isCancelled) OnDeviceAiError.Cancelled() else OnDeviceAiError.Busy()
             }
-            before = running
             running = work
         }
         try {

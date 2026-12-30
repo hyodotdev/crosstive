@@ -42,6 +42,9 @@ private final class Screen {
     /// The screen the module changed and the user's brightness before, while the app is active.
     private var changed: (screen: UIScreen, brightness: CGFloat)?
 
+    /// The user's brightness on its way back to the screen, which still reads the app's.
+    private var returning: (brightness: CGFloat, change: Task<Void, Never>)?
+
     /// The app-state observations; an iOS 26 token removes its observer when it is released.
     private var observers: [Any] = []
 
@@ -103,7 +106,9 @@ private final class Screen {
             let scene = Self.foregroundScene(),
             scene.activationState == .foregroundActive
         else { return nil }
-        if changed == nil { changed = (scene.screen, scene.screen.brightness) }
+        if changed == nil {
+            changed = (scene.screen, returning?.brightness ?? scene.screen.brightness)
+        }
         return change(scene.screen, to: CGFloat(target))
     }
 
@@ -112,7 +117,12 @@ private final class Screen {
     private func putBack() -> Task<Void, Never>? {
         guard let changed else { return nil }
         self.changed = nil
-        return change(changed.screen, to: changed.brightness)
+        let change = change(changed.screen, to: changed.brightness)
+        returning = (changed.brightness, change)
+        return Task {
+            await change.value
+            if returning?.change == change { returning = nil }
+        }
     }
 
     /// Changes the screen at once. The task ends when it reads the new value: iOS answers with the
