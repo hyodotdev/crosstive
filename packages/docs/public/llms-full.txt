@@ -12724,6 +12724,7 @@ them. The sound and the picture are yours, such as with a WebRTC library.
 
 Each call has an `id`, a UUID that your server gives it, so both sides name the same
 call. You get it back as you wrote it, and upper and lower case name the same call.
+Give every call a new one: iOS may end a call that takes the `id` of one that is just over.
 
 ```ts
 import { Calls } from "@crosstive/calls";
