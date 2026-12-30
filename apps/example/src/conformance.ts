@@ -96,6 +96,14 @@ import { pictureFiles } from "./picture";
 import { platform } from "./platform";
 import { videoClip } from "./videoClip";
 
+/** One empty page. */
+const emptyPdf = `%PDF-1.4
+1 0 obj <</Type /Catalog /Pages 2 0 R>> endobj
+2 0 obj <</Type /Pages /Kids [3 0 R] /Count 1>> endobj
+3 0 obj <</Type /Page /Parent 2 0 R /MediaBox [0 0 200 200]>> endobj
+trailer <</Root 1 0 R>>
+`;
+
 /** The URI of a picture with these bytes: a file, or a `blob:` URL on the web. */
 async function pictureFile(
   name: string,
@@ -122,6 +130,8 @@ export async function runConformance(
   const qr = await pictureFile("qr.png", pictureFiles.qr);
   const text = await pictureFile("text.jpg", pictureFiles.text);
   const upcA = await pictureFile("upc-a.png", pictureFiles.upcA);
+  const document = FileSystem.cacheDirectory() + "conformance-report.pdf";
+  await FileSystem.writeText(document, emptyPdf);
   const zip = FileSystem.cacheDirectory() + "conformance-zip";
   await FileSystem.makeDirectory(zip);
   await FileSystem.writeText(zip + "/letter.txt", "héllo!");
@@ -137,6 +147,7 @@ export async function runConformance(
     // Its second half is missing, so it fails while it plays.
     "broken-sound": mediaUri(require("../assets/broken-sound.m4a")),
     "day-ago": now - 24 * 60 * 60 * 1000,
+    document,
     now,
     "pdf-broken": broken,
     "pdf-file": mediaUri(require("../assets/coastal-walks.pdf")),
@@ -199,6 +210,7 @@ export async function runConformance(
       "clipboard-change",
       "speech-stop",
       "notification-arrival",
+      "document-file",
       "pdf-files",
       // Android reads text since version 15, or with a system update.
       ...(platform === "android" && Number(Platform.Version) < 35
