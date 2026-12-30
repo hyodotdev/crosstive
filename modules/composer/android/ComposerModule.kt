@@ -41,9 +41,7 @@ class ComposerModule : ComposerSpec {
             val html = mail.body?.takeIf { mail.html == true }
             // The link carries everything but files and styled text, and every mail app reads it.
             if (files.isEmpty() && html == null) return@whileOpen show(sendTo(mailto(mail)))
-            val intent = send(copy(files)).apply {
-                // Only apps that write email answer the selector.
-                selector = sendTo("mailto:")
+            val intent = send(copy(files)).onlyFor("mailto:").apply {
                 putExtra(Intent.EXTRA_EMAIL, mail.to.orEmpty().toTypedArray())
                 putExtra(Intent.EXTRA_CC, mail.cc.orEmpty().toTypedArray())
                 putExtra(Intent.EXTRA_BCC, mail.bcc.orEmpty().toTypedArray())
@@ -73,7 +71,7 @@ class ComposerModule : ComposerSpec {
             val intent = send(copy(files))
             // The app the user chose for texts; without one, any app that writes them.
             val chosen = Telephony.Sms.getDefaultSmsPackage(context)
-            if (chosen != null) intent.setPackage(chosen) else intent.selector = sendTo("smsto:")
+            if (chosen != null) intent.setPackage(chosen) else intent.onlyFor("smsto:")
             if (numbers.isNotEmpty()) intent.putExtra(ADDRESS, numbers)
             message.body?.let {
                 intent.putExtra(SMS_BODY, it)
@@ -84,6 +82,12 @@ class ComposerModule : ComposerSpec {
     }
 
     private fun sendTo(link: String) = Intent(Intent.ACTION_SENDTO, Uri.parse(link))
+
+    /**
+     * Leaves the choice to the apps that answer [link]. Android compares the type of this intent with
+     * theirs, and they name none.
+     */
+    private fun Intent.onlyFor(link: String) = setType(null).apply { selector = sendTo(link) }
 
     private fun hasApp(intent: Intent) = intent.resolveActivity(context.packageManager) != null
 
